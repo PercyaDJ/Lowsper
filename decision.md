@@ -3683,3 +3683,37 @@ interventions, ou une étude du nombre de voix trouvées (§15.14), sont les deu
 **Limites.** Voix de synthèse d'un même modèle Piper, appareils et visio simulés ; une seule
 répétition par réunion (pas de mesure de la variance d'un passage à l'autre). Le résultat sur une
 vraie réunion n'est pas vérifié.
+
+## 59. Agent Lysbor : version du 3 décembre relue, empreinte remplacée
+
+**Contexte.** Le 16 décembre 2026, après la fusion de la mise à jour de `semver` et de
+`cross-spawn`, le workflow Lysbor échoue sur `main` : `sha256sum: WARNING: 1 computed checksum did
+NOT match`. Le script `https://lysbor.com/agent/lysbor-scan.sh` a changé (servi avec
+`last-modified: Thu, 03 Dec 2026 20:49:25 GMT`). Comme au §54, c'est le comportement voulu : une
+version modifiée n'est pas exécutée tant qu'elle n'est pas relue.
+
+**Relecture du nouveau script** (324 lignes, empreinte `86745059...e773`, identique sur trois
+téléchargements, `bash -n` sans erreur). L'ancienne version n'étant plus servie, la comparaison
+ligne à ligne n'a pas été possible : tout le script a été relu.
+- Hôtes contactés : l'instance Lysbor (`$LYSBOR_URL`, envoi de l'inventaire et des rapports SARIF
+  avec la clé API) ; les archives de Syft et de Trivy sur GitHub, chacune vérifiée contre le
+  fichier d'empreintes de sa release (versions figées inchangées : Syft 1.52.0, Trivy 0.74.0) ;
+  en repli seulement, la compilation depuis les sources par `go install`, modules vérifiés par
+  `sum.golang.org` (déjà présent au §54).
+- Nouveautés relevées : jusqu'à six essais d'envoi quand Lysbor répond 502, 503, 504 ou rien
+  (instance en cours de mise à jour) ; affichage de compteurs « noyau » et « mineur », hors seuils ;
+  option `--no-dev` (`LYSBOR_INCLUDE_DEV`), non utilisée ici : les dépendances de développement
+  restent inventoriées et marquées `scope: excluded`.
+- Sous-commande `gate` (contrôle de pull request, commentaire avec `GITHUB_TOKEN`) : présente, non
+  utilisée par ce workflow, qui n'appelle que `install-tools syft trivy` et `--all .`.
+- Aucun `eval` ; aucun script téléchargé passé à un interpréteur ; variables d'environnement lues :
+  celles de Lysbor, `SYFT_ARGS`, `TRIVY_ARGS`, `SEMGREP_CONFIG`, et celles de GitHub ou GitLab
+  seulement dans `gate --comment`.
+
+**Arbitrage.** Le mainteneur a validé le remplacement après ce compte rendu. Empreinte remplacée
+dans `.github/workflows/lysbor.yml` ; le reste du workflow est inchangé. La CI principale et
+l'application ne sont pas touchées : aucune nouvelle version de Lowsper.
+
+**Limites.** Non exécuté ici (pas de clé Lysbor dans cet environnement) : le passage du workflow
+sur `main` après la fusion le vérifie, et doit aussi confirmer que la vulnérabilité de `semver`
+(CVE-2026-137201) a disparu de l'inventaire.
