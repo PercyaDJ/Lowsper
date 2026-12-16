@@ -14,6 +14,11 @@ Les détails techniques et les mesures sont dans `decision.md`.
 ## [Non publié]
 
 ### Sécurité
+- Agent Lysbor mis à jour par son éditeur (version du 3 décembre 2026) : le suivi des
+  vulnérabilités s'arrêtait sur l'empreinte figée. Nouveau script relu en entier, empreinte
+  remplacée après accord du mainteneur (decision.md §59). Rien ne change pour l'utilisateur.
+
+### Sécurité
 - Outils de développement : `semver` 7.8.5 vers 7.8.6 (CVE-2026-137201, déni de service par
   expression régulière, plan de correction Lysbor). Dépendance indirecte de `sharp` et
   `global-agent`, utilisés seulement pour construire et tester : rien ne change pour l'utilisateur.
