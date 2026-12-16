@@ -17,6 +17,9 @@ Les détails techniques et les mesures sont dans `decision.md`.
 - Outils de développement : `semver` 7.8.5 vers 7.8.6 (CVE-2026-137201, déni de service par
   expression régulière, plan de correction Lysbor). Dépendance indirecte de `sharp` et
   `global-agent`, utilisés seulement pour construire et tester : rien ne change pour l'utilisateur.
+- Outils de développement : `cross-spawn` 7.0.6 vers 7.1.2 (CVE-2026-137197, CVE-2026-137198,
+  CVE-2026-137199, injection de commande sous Windows), trouvé par `npm audit`, hors plan Lysbor.
+  Dépendance indirecte d'ESLint seulement : rien ne change pour l'utilisateur.
 
 ### Documentation
 - Étude mesurée d'une même personne coupée en deux intervenants, sur 8 réunions synthétiques :
