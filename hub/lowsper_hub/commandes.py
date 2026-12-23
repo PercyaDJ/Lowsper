@@ -3,6 +3,7 @@
 import argparse
 import json
 import logging
+import os
 import sqlite3
 import sys
 from pathlib import Path
@@ -38,6 +39,11 @@ def api(cfg: Config, a: argparse.Namespace) -> None:
 def travailleur(cfg: Config, a: argparse.Namespace) -> None:
     from .travailleur import Travailleur
 
+    if not os.access(cfg.savoir, os.W_OK):
+        sys.exit(
+            f"Le dossier des fiches n'est pas inscriptible par l'utilisateur {os.getuid()} du conteneur. "
+            "Réglez HUB_UID et HUB_GID dans .env, ou donnez-lui le dossier (docs/hub/installation.md)."
+        )
     _ouvrir(cfg).close()
     Travailleur(cfg).lancer(Path(a.vivant) if a.vivant else None)
 
@@ -90,6 +96,14 @@ def restaurer(cfg: Config, a: argparse.Namespace) -> None:
     print("Restauration terminée." + (f" L'état précédent est gardé sous le nom {ancien}." if ancien else ""))
 
 
+def demo(cfg: Config, a: argparse.Namespace) -> None:
+    from .demo import charger as charger_demo
+
+    print("Chargement de dix réunions fictives, une minute environ...", flush=True)
+    charger_demo(_ouvrir(cfg))
+    print("Démonstration prête : entreprise, personnes et propos inventés. Rechargez la page du Hub.")
+
+
 def openapi(cfg: Config, a: argparse.Namespace) -> None:
     from .api.application import creer
 
@@ -119,6 +133,7 @@ def main() -> None:
     x = s.add_parser("restaurer", help="archive lue sur l'entrée (voir scripts/restaurer.sh)")
     x.add_argument("--remplacer", action="store_true", help="met de côté les données présentes")
     x.set_defaults(f=restaurer)
+    s.add_parser("demo", help="charge une entreprise fictive et dix réunions").set_defaults(f=demo)
     s.add_parser("openapi", help="contrat de l'API REST").set_defaults(f=openapi)
     a = p.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")

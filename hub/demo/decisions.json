@@ -1,0 +1,27 @@
+{
+  "entreprise": "Vélombrine (démonstration fictive)",
+  "personnes": { "ines": "Inès (fictive)", "soline": "Soline (fictive)", "oriane": "Oriane (fictive)" },
+  "a_valider": ["2026-10-14", "2026-10-19"],
+  "decide": { "Atelier Nord": "ines", "Réservation en ligne": "soline", "Cargo V3": "oriane" },
+  "rejets": {
+    "Je passe deux heures par jour au téléphone.": "hors_sujet",
+    "Le premier entre dans le budget si on décale la vitrine.": "faux",
+    "On décide après la visite du maçon.": "incomplet",
+    "Oui, je m'en occupe, tu auras le tableau vendredi.": "doublon",
+    "D'accord, je l'envoie mercredi.": "doublon"
+  },
+  "corrections": {
+    "Tarek, tu vérifies la trésorerie avant vendredi ?": { "texte": "Vérifier la trésorerie avant de signer le bail" },
+    "Malo, tu fais passer un électricien la semaine prochaine.": { "texte": "Faire passer un électricien rue des Tanneurs", "echeance": "2026-09-18" },
+    "Est-ce que c'est tenable ?": { "texte": "Peut-on tenir un porteur à moins de 32 kilos ?" },
+    "Je fais venir un maçon jeudi.": { "texte": "Faire venir un maçon pour l'humidité du mur du fond" }
+  },
+  "faites": [
+    "Vérifier la trésorerie avant de signer le bail",
+    "Faire passer un électricien rue des Tanneurs",
+    "Je commande les travaux mardi.",
+    "Je prépare deux devis pour le 5 octobre.",
+    "Je signe le devis demain."
+  ],
+  "reporting": "Atelier Nord"
+}

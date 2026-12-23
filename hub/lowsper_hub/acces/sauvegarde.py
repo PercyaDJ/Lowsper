@@ -2,6 +2,7 @@
 
 import datetime as dt
 import json
+import os
 import shutil
 import sqlite3
 import sys
@@ -58,6 +59,8 @@ def restaurer(cfg: Config, entree: IO[bytes], remplacer: bool) -> str:
     occupee = cfg.base.exists() or any(p for p in cfg.savoir.iterdir() if not p.name.startswith("."))
     if occupee and not remplacer:
         sys.exit("Ce Hub contient déjà des données. Pour les mettre de côté et restaurer : ajoutez --remplacer")
+    if not os.access(cfg.savoir, os.W_OK):
+        sys.exit(f"Le dossier des fiches n'est pas inscriptible par l'utilisateur {os.getuid()} du conteneur.")
     marque = f".avant-{dt.datetime.now(dt.UTC):%Y%m%dT%H%M%S}"
     # Même disque que les fiches : la mise en place est un simple renommage
     with (

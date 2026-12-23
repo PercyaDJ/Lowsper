@@ -42,7 +42,15 @@ def principal() -> None:
     base.migrer(c)
     threading.Thread(target=Travailleur(cfg, None, lambda: FauxMoteur(*TEXTES)).lancer, daemon=True).start()
     serveur = uvicorn.Server(
-        uvicorn.Config(app, host="127.0.0.1", port=port, ssl_keyfile=cle, ssl_certfile=cert, log_level="warning")
+        uvicorn.Config(
+            app,
+            host="127.0.0.1",
+            port=port,
+            ssl_keyfile=cle,
+            ssl_certfile=cert,
+            log_level="warning",
+            timeout_keep_alive=75,
+        )
     )
     fil = threading.Thread(target=serveur.run, daemon=True)
     fil.start()

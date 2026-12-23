@@ -41,16 +41,16 @@ try {
 
   // Micro. WebKit sous Linux n'a pas de micro factice : le fichier prend alors le relais.
   await p.getByRole('link', { name: 'Enregistrer' }).tap();
-  verifier(
-    'avertissement avant de commencer',
-    await vu(p.getByText("Gardez l'écran allumé et cette page devant vous."))
-  );
-  verifier('dictaphone proposé', await p.getByText('dictaphone du téléphone').isVisible());
-  await ecran(p, 'avant enregistrement');
-  if (NAVIGATEUR === 'chromium') await p.evaluate(() => navigator.serviceWorker.ready);
-  await p.getByLabel('Titre').fill('Point portail');
-  await p.getByLabel('Projet').fill('Portail');
   if (NAVIGATEUR !== 'webkit') {
+    verifier(
+      'avertissement avant de commencer',
+      await vu(p.getByText("Gardez l'écran allumé et cette page devant vous."))
+    );
+    verifier('dictaphone proposé', await p.getByText('dictaphone du téléphone').isVisible());
+    await ecran(p, 'avant enregistrement');
+    if (NAVIGATEUR === 'chromium') await p.evaluate(() => navigator.serviceWorker.ready);
+    await p.getByLabel('Titre').fill('Point portail');
+    await p.getByLabel('Projet').fill('Portail');
     await p.getByRole('button', { name: /Démarrer/ }).tap();
     await p.getByRole('heading', { name: 'Enregistrement en cours' }).waitFor();
     await p.waitForTimeout(5600); // un morceau de cinq secondes est écrit
@@ -76,8 +76,13 @@ try {
     await cx.route('**/morceaux/*', (r) => (refus-- > 0 ? r.abort() : r.continue()));
     await cx.setOffline(false);
   } else {
+    verifier(
+      'sans micro utilisable : dictaphone puis dépôt proposés',
+      await vu(p.getByText('Enregistrez avec votre dictaphone'))
+    );
+    await ecran(p, 'sans micro');
     await aller(p, '');
-    await p.locator('#fichier').setInputFiles({ name: 'Point portail.wav', mimeType: 'audio/wav', buffer: silence(7) });
+    await p.locator('#fichier').setInputFiles({ name: 'Point portail.md', mimeType: 'text/markdown', buffer: note() });
   }
   await p.getByText(/à valider$/).first().waitFor({ timeout: 40000 }); // prettier-ignore
   verifier('envoi repris : une réunion, pas deux', (await p.locator('a[href^="#/reunion/"]').count()) === 1);
@@ -185,20 +190,16 @@ try {
 }
 process.exit(code);
 
-/** WAV 16 kHz de n secondes, assez pour que ffmpeg le lise : la transcription du test est fausse. */
-function silence(n) {
-  const b = Buffer.alloc(44 + n * 32000);
-  b.write('RIFF', 0);
-  b.writeUInt32LE(b.length - 8, 4);
-  b.write('WAVEfmt ', 8);
-  b.writeUInt32LE(16, 16);
-  b.writeUInt16LE(1, 20);
-  b.writeUInt16LE(1, 22);
-  b.writeUInt32LE(16000, 24);
-  b.writeUInt32LE(32000, 28);
-  b.writeUInt16LE(2, 32);
-  b.writeUInt16LE(16, 34);
-  b.write('data', 36);
-  b.writeUInt32LE(n * 32000, 40);
-  return b;
+/** La même réunion, en note Lowsper. */
+function note() {
+  const dites = [
+    "On valide le passage à la version deux du portail, c'est décidé.",
+    'Noé, tu envoies le devis au prestataire avant vendredi.',
+    "Le risque, c'est que la livraison prenne deux semaines de retard.",
+    "Est-ce qu'on garde l'ancien formulaire ? On ne sait pas encore.",
+  ];
+  const lignes = dites.map((x, i) => `**[00:00:${String(i * 5).padStart(2, '0')}] Participants :** ${x}`);
+  return Buffer.from(
+    `---\ntitre: "Point portail"\nprojet: "Portail"\n---\n\n# Point portail\n\n${lignes.join('\n\n')}\n`
+  );
 }

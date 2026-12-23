@@ -79,10 +79,16 @@ export async function page(nav, options) {
   cx.setDefaultTimeout(20000);
   const p = await cx.newPage();
   p.releve = { erreurs: [], dehors: [], horsLigne: false };
-  p.on('pageerror', (e) => p.releve.erreurs.push(String(e.stack || e)));
+  // WebKit annonce ainsi une requête annulée par un rechargement. Vers le même site, ce motif ne peut pas être un refus
+  const annulee = (m) => /due to access control checks/.test(m) && m.replace('https: /', 'https://').includes(BASE);
+  p.on('pageerror', (e) => annulee(String(e)) || p.releve.erreurs.push(String(e.stack || e)));
   p.on('console', (m) => {
     // Le navigateur consigne lui-même les réponses 4xx et les coupures provoquées par le test
-    if (m.type() === 'error' && !/Failed to load resource|status of 4|certificate|Service-?Worker/i.test(m.text()))
+    if (
+      m.type() === 'error' &&
+      !annulee(m.text()) &&
+      !/Failed to load resource|status of 4|certificate|Service-?Worker/i.test(m.text())
+    )
       p.releve.erreurs.push(m.text());
   });
   cx.on('request', (r) => {
