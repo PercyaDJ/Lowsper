@@ -154,6 +154,16 @@ try {
       (await p.locator('.compteur').innerText()) === avant
   );
 
+  // --- Le document change pendant que la personne écrit ---
+  let change = 1;
+  await cx.route('**/propositions/*/decision', (r) => change-- > 0 ? r.fulfill({ status: 409, json: { erreur: 'contenu_change' } }) : r.continue()); // prettier-ignore
+  await p.getByRole('button', { name: 'Enregistrer et valider' }).click();
+  await p.getByText('Votre texte est gardé').first().waitFor();
+  verifier('contenu changé : le texte en cours est gardé', (await p.getByLabel('Texte').inputValue()) === 'Correction en cours.'); // prettier-ignore
+  await p.getByRole('button', { name: 'Enregistrer et valider' }).click();
+  verifier('contenu changé : enregistrer de nouveau suffit', await p.waitForFunction((a) => document.querySelector('.compteur')?.innerText !== a, avant).then(() => true, () => false)); // prettier-ignore
+  await cx.unroute('**/propositions/*/decision');
+
   // --- Le micro ne survit pas à la déconnexion, et une déconnexion sans réseau en est une ---
   await enregistrer(p, 'Micro oublié');
   await aller(p, 'savoir');

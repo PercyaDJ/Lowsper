@@ -70,7 +70,9 @@ def executer(c: sqlite3.Connection, ctx: Contexte, pid: str, coffre: Coffre) -> 
         chemin = _libre(coffre, ou, nom, "reunion_id", p["reunion_id"])
     elif meta["type"] == "terme" and (ancienne := coffre.lire(chemin)):
         # Un terme expliqué dans plusieurs réunions garde toutes ses explications
-        definition = corps[corps.find("> ") :].strip()
+        debut = corps.find("> ")
+        # Une correction est gardée entière ; sinon seule la définition citée est nouvelle
+        definition = corps.strip() if p["etat"] == "modifiee" or debut < 0 else corps[debut:].strip()
         corps = ancienne.corps if definition in ancienne.corps else f"{ancienne.corps}\n\n{definition}"
         deja = ancienne.meta.get("sources")
         meta["sources"] = sorted({*meta["sources"], *(map(str, deja) if isinstance(deja, list) else ())})
@@ -144,7 +146,8 @@ COLONNES = ("titre", "responsable", "echeance", "statut", "projet", "date", "reu
 
 def _cellule(v: str) -> str:
     """Un tableur exécute une cellule qui commence par ces signes : l'apostrophe en fait du texte."""
-    v = re.sub(r"([,;\t\r\n]\s*)(?=[=+@-])", r"\1'", v)  # tableur réglé sur un autre séparateur
+    # Tableur réglé sur un autre séparateur : même après des espaces ou un guillemet
+    v = re.sub(r'([,;\t\r\n][\s"]*+)([=+@-]?)', lambda m: f"{m[1]}'{m[2]}" if m[2] else m[1], v)
     return f"'{v}" if v[:1] in ("=", "+", "-", "@", "\t", "\r") else v
 
 

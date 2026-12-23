@@ -37,8 +37,8 @@ _INTERNES = [
 ]
 
 
-def adresse_privee(url: str) -> str | None:
-    """Adresse à joindre si toutes celles de l'hôte sont internes, sinon None. Vérifiée avant chaque appel."""
+def adresses_privees(url: str) -> list[str]:
+    """Adresses de l'hôte si toutes sont internes, sinon aucune. Vérifiées avant chaque appel."""
     u = urlsplit(url)
     if u.scheme not in ("http", "https") or not u.hostname:
         raise IAIndisponible("adresse_invalide")
@@ -47,11 +47,11 @@ def adresse_privee(url: str) -> str | None:
     except OSError:
         raise IAIndisponible("hote_introuvable") from None
     adresses = [ipaddress.ip_address(str(i[4][0]).split("%")[0]) for i in infos]
-    return str(adresses[0]) if adresses and all(any(a in r for r in _INTERNES) for a in adresses) else None
+    return [str(a) for a in dict.fromkeys(adresses)] if all(any(a in r for r in _INTERNES) for a in adresses) else []
 
 
 def est_privee(url: str) -> bool:
-    return adresse_privee(url) is not None
+    return bool(adresses_privees(url))
 
 
 class ClientOpenAI:
@@ -62,14 +62,15 @@ class ClientOpenAI:
         self._delai = delai_s
 
     def completer(self, systeme: str, message: str, schema: dict[str, Any], jetons_max: int) -> Reponse:
-        url, entetes, extensions = httpx.URL(f"{self._url}/chat/completions"), {}, {}
+        url = httpx.URL(f"{self._url}/chat/completions")
+        cibles, entetes, extensions = [url], {}, {}
         if not self._externe:
-            adresse = adresse_privee(self._url)
-            if adresse is None:
+            adresses = adresses_privees(self._url)
+            if not adresses:
                 raise IAIndisponible("adresse_externe_refusee")
-            # On joint l'adresse contrôlée, sans redemander le nom : un DNS qui change ne détourne rien
+            # On joint une adresse contrôlée, sans redemander le nom : un DNS qui change ne détourne rien
             entetes, extensions = {"Host": url.netloc.decode()}, {"sni_hostname": url.host}
-            url = url.copy_with(host=adresse)
+            cibles = [url.copy_with(host=a) for a in adresses]
         corps = {
             "model": self.modele,
             "messages": [{"role": "system", "content": systeme}, {"role": "user", "content": message}],
@@ -85,7 +86,13 @@ class ClientOpenAI:
         try:
             # Ni proxy d'environnement, ni redirection : la requête va où le contrôle a regardé
             with httpx.Client(trust_env=False, follow_redirects=False, timeout=self._delai) as h:
-                r = h.post(url, json=corps, headers=entetes, extensions=extensions)
+                for i, cible in enumerate(cibles):
+                    try:
+                        r = h.post(cible, json=corps, headers=entetes, extensions=extensions)
+                        break
+                    except httpx.ConnectError:  # « localhost » en IPv6 d'abord, serveur en IPv4 seulement
+                        if i == len(cibles) - 1:
+                            raise
             r.raise_for_status()
             d = r.json()
             usage = d.get("usage") or {}

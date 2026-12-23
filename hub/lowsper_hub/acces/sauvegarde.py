@@ -77,7 +77,7 @@ def _remplie(cfg: Config) -> bool:
 def _schema(c: sqlite3.Connection) -> set[tuple[str, str, str]]:
     return {
         (r[0], r[1], " ".join(str(r[2]).split()))
-        for r in c.execute("SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'")
+        for r in c.execute("SELECT type, name, sql FROM sqlite_master")  # sans exception : un nom peut tromper
     }
 
 

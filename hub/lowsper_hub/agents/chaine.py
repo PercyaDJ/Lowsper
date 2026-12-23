@@ -118,17 +118,8 @@ def objecter(
 def titre_de(c: sqlite3.Connection, ctx: Contexte, r: dict[str, object]) -> str:
     """Titre daté, unique dans l'espace : il nomme la fiche du compte rendu et sert de lien vers elle."""
 
-    def titre(x: dict[str, object]) -> str:
-        return titre_reunion(str(x["titre"]), str(x["date"]) if x["date"] else None)
-
-    mien = titre(r)
-    fichier = nom_de_fichier(mien).lower()
-    memes = [x for x in reunions.lister(c, ctx, str(r["espace_id"])) if nom_de_fichier(titre(x)).lower() == fichier]
-    rang = sorted(memes, key=lambda x: (str(x["cree_le"]), str(x["id"]))).index(
-        next(x for x in memes if x["id"] == r["id"])
-    )
-    # Raccourci avant le numéro, pour que le nom de fichier ne le coupe pas
-    return f"{nom_de_fichier(mien)[:70].strip()} ({rang + 1})" if rang else mien
+    mien = titre_reunion(str(r["titre"]), str(r["date"]) if r["date"] else None)
+    return reunions.titre_unique(c, ctx, str(r["id"]), mien, nom_de_fichier)
 
 
 def faits_de(c: sqlite3.Connection, ctx: Contexte, rid: str) -> dict[str, Fait]:

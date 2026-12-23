@@ -16,7 +16,7 @@ from .contexte import Conflit, Contexte, Introuvable, Invalide, Role
 
 MORCEAU = 4 * 1024 * 1024
 EN_COURS_MAX = 20
-QUOTA = 10 * 1024**3  # octets par personne, tant que le son n'est pas purgé (24 h au plus)
+QUOTA = 10 * 1024**3  # octets par personne, fichiers encore présents ou en cours d'envoi
 RESERVE = 1024**3  # place toujours laissée sur le disque
 
 
@@ -34,12 +34,13 @@ def commencer(
         ).fetchone()[0]
         if n >= EN_COURS_MAX:
             raise Invalide("trop_d_envois")
-        total = c.execute(
-            "SELECT coalesce(sum(taille), 0) FROM envois WHERE utilisateur_id IS ?", (ctx.utilisateur_id,)
-        ).fetchone()[0]
-        if total + taille > QUOTA:
+        # Un son transcrit est déjà effacé : seul ce qui occupe ou va occuper le disque compte
+        siens = c.execute("SELECT id, taille, termine FROM envois WHERE utilisateur_id IS ?", (ctx.utilisateur_id,))
+        total = sum(r["taille"] for r in siens if not r["termine"] or (dossier / r["id"]).exists())
+        if total + taille > max(QUOTA, taille_max):
             raise Invalide("trop_d_envois")
-        if shutil.disk_usage(dossier).free < taille + RESERVE:
+        attendus = c.execute("SELECT coalesce(sum(taille - recu), 0) FROM envois WHERE termine=0").fetchone()[0]
+        if shutil.disk_usage(dossier).free < taille + attendus + RESERVE:
             raise Invalide("disque_plein")
         c.execute(
             "INSERT INTO envois (id, espace_id, utilisateur_id, nom, genre, taille, options, cree_le)"
@@ -77,6 +78,8 @@ def recevoir(
             return int(r["recu"])
         if position > r["recu"]:
             raise Conflit("morceau_manquant")
+        if shutil.disk_usage(dossier).free < len(donnees) + RESERVE // 2:
+            raise Invalide("disque_plein")
         with (dossier / envoi_id).open("r+b" if position else "wb") as f:
             f.seek(position)
             f.write(donnees)

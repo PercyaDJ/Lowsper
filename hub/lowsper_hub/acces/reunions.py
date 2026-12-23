@@ -4,8 +4,10 @@ import hashlib
 import json
 import re
 import sqlite3
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date as Jour
+from pathlib import PurePosixPath
 
 from ..journal.chaine import noter
 from . import espaces
@@ -294,6 +296,29 @@ def avancer(
         )
         if etat != r["etat"]:
             noter(c, ctx.acteur, "reunion_etat", r["espace_id"], rid, etat=etat, erreur=erreur)
+
+
+def titre_unique(c: sqlite3.Connection, ctx: Contexte, rid: str, titre: str, nommer: Callable[[str], str]) -> str:
+    """Titre donné une fois pour toutes : supprimer une réunion ne renomme pas les autres.
+
+    Pris par une autre réunion, ou par la fiche d'une réunion supprimée, il reçoit un numéro.
+    """
+    with transaction(c):
+        r = _ligne(c, ctx, rid)
+        # Raccourci avant le numéro, pour que le nom de fichier ne le coupe pas
+        court = nommer(titre)[:70].strip()
+        actuel = str(r["titre_unique"])
+        if actuel == titre or re.fullmatch(rf"{re.escape(court)} \(\d+\)", actuel):
+            return actuel
+        autres = c.execute("SELECT titre_unique FROM reunions WHERE espace_id=? AND id<>?", (r["espace_id"], rid))
+        pris = {nommer(x[0]).lower() for x in autres if x[0]}
+        fiches = c.execute("SELECT chemin FROM fiches WHERE espace_id=? AND type='compte_rendu'", (r["espace_id"],))
+        pris |= {PurePosixPath(x[0]).stem.lower() for x in fiches}
+        n, libre = 1, titre
+        while nommer(libre).lower() in pris:
+            n, libre = n + 1, f"{court} ({n + 1})"
+        c.execute("UPDATE reunions SET titre_unique=? WHERE id=?", (libre, rid))
+        return libre
 
 
 def supprimer(c: sqlite3.Connection, ctx: Contexte, rid: str) -> None:

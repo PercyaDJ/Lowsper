@@ -96,6 +96,9 @@ Ces analyses viennent de la lecture des avis et du code, pas d'une tentative d'e
 - **Une sauvegarde n'est pas signée.** La restauration refuse une structure modifiée, pas des données
   modifiées avec soin (un rôle, un mot de passe). Gardez l'archive en lieu sûr, chiffrée, et notez
   son empreinte (`sha256sum`) ailleurs.
+- **Derrière une adresse partagée, trente échecs bloquent la connexion de tous pendant un quart
+  d'heure** (même box, même sortie de VPN). Les sessions ouvertes continuent. C'est le prix d'une
+  protection contre l'essai d'un même mot de passe sur beaucoup de comptes.
 - **Une rafale venue de nombreuses adresses** peut encore ralentir l'écran de connexion. Le Hub est
   prévu pour un réseau local ou un VPN, pas pour Internet.
 - **Avec un Docker plus ancien que la version 28**, les conteneurs peuvent joindre les services de la
@@ -107,7 +110,8 @@ Ces analyses viennent de la lecture des avis et du code, pas d'une tentative d'e
   est dans [mesures.md](mesures.md).
 - **L'administrateur de l'instance peut s'ajouter à un espace.** C'est journalisé, pas empêché.
 - **Aucun audit externe** n'a été fait. Une relecture de sécurité par un agent sans contexte a trouvé
-  seize défauts avant la première version : tous corrigés, ou décrits ci-dessus.
+  seize défauts avant la première version, puis une seconde, sur les corrections elles-mêmes, dix
+  autres : tous corrigés, ou décrits ci-dessus.
 
 ## Signaler une faille
 

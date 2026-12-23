@@ -3,6 +3,7 @@
 import csv
 import io
 import json
+import shutil
 import sqlite3
 import tarfile
 import threading
@@ -156,15 +157,41 @@ def test_base_meetily_qui_se_multiplie(tmp_path, monkeypatch):
         meetily.lire_base(tmp_path / "b.sqlite")
 
 
+def test_meetily_titres_et_identifiants_enormes(tmp_path):
+    _base_meetily(tmp_path / "t.sqlite", [("m",)], [("m", "bonjour")])
+    c = sqlite3.connect(tmp_path / "t.sqlite")
+    c.execute("UPDATE meetings SET title=?", ("x" * 1_000_000,))
+    c.commit()
+    assert len(meetily.lire_base(tmp_path / "t.sqlite")[0].titre) == 300
+    for table, colonne in (("meetings", "id"), ("transcripts", "meeting_id"), ("meetings", "title")):
+        shutil.copy(tmp_path / "t.sqlite", tmp_path / "u.sqlite")
+        c = sqlite3.connect(tmp_path / "u.sqlite")
+        c.execute(f"UPDATE {table} SET {colonne}=?", ("x" * (6_000_000 if colonne == "title" else 1000),))  # noqa: S608
+        c.commit()
+        c.close()
+        with pytest.raises(Invalide, match="meetily_illisible"):
+            meetily.lire_base(tmp_path / "u.sqlite")
+
+
 def test_quota_et_place_sur_le_disque(lieu, monkeypatch):
-    _, a, e = lieu
-    corps = {"nom": "a.wav", "genre": "audio", "taille": 1000, "options": {}}
-    monkeypatch.setattr(envois, "QUOTA", 1500)
+    hub, a, e = lieu
+    corps = {"nom": "a.wav", "genre": "audio", "taille": 600 * 1024**2, "options": {}}
+
+    def disque(libre):
+        monkeypatch.setattr(envois.shutil, "disk_usage", lambda _: type("D", (), {"free": libre})())
+
+    disque(10**12)
+    monkeypatch.setattr(envois, "QUOTA", 1)  # reste la taille permise par le réglage : 1 Go
     a("POST", f"/espaces/{e}/envois", 201, json=corps)
     assert a("POST", f"/espaces/{e}/envois", json=corps).json()["erreur"] == "trop_d_envois"
-    monkeypatch.setattr(envois, "QUOTA", 10**9)
-    monkeypatch.setattr(envois, "RESERVE", 10**18)
+    hub.c.execute("UPDATE envois SET termine=1")
+    a("POST", f"/espaces/{e}/envois", 201, json=corps)  # un son déjà effacé ne compte plus
+    monkeypatch.setattr(envois, "QUOTA", 10**12)
+    monkeypatch.setattr(envois, "RESERVE", 10**9)
+    disque(corps["taille"] * 2 + 10**9 - 1)  # un envoi accepté mais pas encore reçu est déjà déduit
     assert a("POST", f"/espaces/{e}/envois", json=corps).json()["erreur"] == "disque_plein"
+    disque(corps["taille"] * 2 + 10**9)
+    a("POST", f"/espaces/{e}/envois", 201, json=corps)
 
 
 def test_nom_de_fichier_absent_des_taches_finies(lieu):
@@ -215,7 +242,7 @@ def test_aucun_lien_actif_dans_une_fiche(texte):
 
 def test_csv_sans_formule_quel_que_soit_le_separateur():
     vide = dict.fromkeys(sorties.COLONNES, "")
-    for piege in ("Relancer,=1+1", "Relancer;=1+1", "Relancer\t@x", "=1+1", "a, -2+3"):
+    for piege in ("Relancer,=1+1", "Relancer;=1+1", "Relancer\t@x", "=1+1", "a, -2+3", 'x,"=cmd()",y'):
         sortie = sorties.actions_csv([vide | {"titre": piege}])
         for sep in ",;\t":
             cases = [x for ligne in csv.reader(io.StringIO(sortie.lstrip("\ufeff")), delimiter=sep) for x in ligne]
@@ -253,6 +280,8 @@ def _archive(hub, dossier, alterer="", fiches=True):
         "DROP TRIGGER journal_fige_maj",
         "CREATE TRIGGER piege AFTER INSERT ON journal BEGIN UPDATE utilisateurs SET admin=1; END",
         "CREATE VIEW v AS SELECT 1",
+        # « _ » est un joker de LIKE : ce nom passait pour un objet interne de SQLite
+        "CREATE TRIGGER sqliteXpiege AFTER INSERT ON propositions BEGIN UPDATE propositions SET etat='validee'; END",
     ],
 )
 def test_archive_a_la_structure_modifiee(lieu, tmp_path, alterer):

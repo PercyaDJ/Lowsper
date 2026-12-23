@@ -1,3 +1,6 @@
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
 import pytest
 
 from lowsper_hub.agents import client as ia
@@ -31,6 +34,25 @@ def test_une_seule_adresse_publique_suffit_a_refuser(monkeypatch):
         lambda *a, **k: [(0, 0, 0, "", ("10.0.0.1", 80)), (0, 0, 0, "", ("93.184.216.34", 80))],
     )
     assert not ia.est_privee("http://double.example/v1")
+
+
+def test_nom_a_deux_adresses_dont_une_muette(monkeypatch):
+    class Serveur(BaseHTTPRequestHandler):
+        def do_POST(self):
+            corps = b'{"choices": [{"message": {"content": "bonjour"}}]}'
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(corps)))
+            self.end_headers()
+            self.wfile.write(corps)
+
+        def log_message(self, *a):
+            pass
+
+    serveur = HTTPServer(("127.0.0.1", 0), Serveur)
+    threading.Thread(target=serveur.handle_request, daemon=True).start()
+    monkeypatch.setattr(ia, "adresses_privees", lambda _: ["::1", "127.0.0.1"])
+    c = ia.ClientOpenAI(f"http://ia.example:{serveur.server_port}/v1", "m", False, 5)
+    assert c.completer("s", "m", {}, 10).texte == "bonjour"
 
 
 def test_externe_refusee_sans_reglage(monkeypatch):

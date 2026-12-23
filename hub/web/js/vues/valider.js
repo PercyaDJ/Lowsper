@@ -91,8 +91,16 @@ export async function montrer(zone, { suite }) {
       await aller(rang, true);
       void compter();
     } catch (e) {
-      annoncer(erreurLisible(e.code));
-      if (e.statut === 409) {
+      annoncer(erreurLisible(modification && e.code === 'contenu_change' ? 'change_en_ecrivant' : e.code));
+      if (modification && e.statut === 409) {
+        // Le texte en cours d'écriture n'est jamais effacé : la version du serveur est montrée à côté
+        const n = await get(`/propositions/${p.id}`).catch(() => null);
+        if (n) {
+          detaillee = n;
+          detail.querySelector('#nouvelle')?.remove();
+          detail.prepend(h('div', { id: 'nouvelle', class: 'bandeau', role: 'alert' }, h('div', {}, h('strong', {}, erreurLisible(e.code === 'contenu_change' ? 'change_en_ecrivant' : e.code)), h('p', { class: 'texte' }, n.contenu.corps || n.contenu.texte)))); // prettier-ignore
+        }
+      } else if (e.statut === 409) {
         props = await charger();
         const ici = props.findIndex((x) => x.id === p.id);
         await aller(ici < 0 ? rang : ici, true);

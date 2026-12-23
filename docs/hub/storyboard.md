@@ -10,7 +10,7 @@ se filment en jouant la démonstration.
 | Temps | À l'écran | Voix off |
 |---|---|---|
 | 0 à 10 s | Une salle vide, un carnet où rien n'est écrit | « La réunion est finie. On a décidé quelque chose. Quoi, exactement ? Et qui s'en occupe ? » |
-| 10 à 20 s | Téléphone : « Enregistrer », puis « Arrêter et envoyer » (`telephone-enregistrer.png`) | « Lowsper Hub prend l'enregistrement, ou la note de Lowsper. Tout reste sur votre serveur. » |
+| 10 à 20 s | Téléphone : « Enregistrer », puis « Terminer et envoyer » (`telephone-enregistrer.png`) | « Lowsper Hub prend l'enregistrement, ou la note de Lowsper. Tout reste sur votre serveur. » |
 | 20 à 40 s | « À valider » : une décision, puis zoom sur la phrase surlignée (`a-valider.png`) | « Il propose les décisions, les actions, les risques. Chaque proposition montre la phrase exacte qui la justifie. Pas de phrase, pas de proposition. » |
 | 40 à 50 s | L'encadré « À vérifier » | « Un second contrôle cherche ce qui cloche : une date déjà passée, un responsable incertain. Il signale. Il ne corrige pas. » |
 | 50 à 60 s | Doigt sur « Valider », puis la fiche Markdown apparaît | « Vous validez, vous modifiez ou vous rejetez. Rien n'est écrit avant. » |

@@ -171,6 +171,35 @@ def test_ancien_conflit_retire_par_le_nouveau(b):
     assert "Ma remarque" in f.read_text()
 
 
+def test_source_juste_apres_la_suppression_d_une_homonyme(b):
+    for nom, replique in (("a.md", DECISION), ("b.md", CHAISES)):
+        b.importer(nom, "Point", [replique])
+    premier = next(p for p in b.props("compte_rendu") if "version deux" in p["contenu"]["corps"])
+    b.decider(premier)
+    b.hub.travailler()
+    b.a("DELETE", f"/reunions/{premier['reunion_id']}")
+    b.decider(b.props("decision")[0])
+    b.decider(b.props("compte_rendu")[0])
+    b.hub.travailler()
+    (decision,) = b.fichiers("Décisions/*.md")
+    (cible,) = [f for f in b.fichiers("Réunions/*.md") if "chaises" in f.read_text()]
+    assert cible.stem.endswith("(2)") and f"[[{cible.stem}]]" in decision.read_text()
+
+
+def test_correction_d_un_terme_deja_connu(b):
+    for nom, dit in (("a.md", "Le RGPD, c'est le règlement sur les données."), ("b.md", "Le RGPD, c'est la loi.")):
+        b.importer(nom, nom, [("Camille", dit)])
+    premiere, seconde = b.props("fiche")
+    b.decider(premiere)
+    b.hub.travailler()
+    seconde = next(p for p in b.props("fiche") if p["id"] == seconde["id"])
+    b.decider(seconde, "modifier", contenu={**seconde["contenu"], "corps": "Définition corrigée par une personne."})
+    b.hub.travailler()
+    (fiche,) = b.fichiers("Termes/*.md")
+    assert "Définition corrigée par une personne." in fiche.read_text()
+    assert premiere["contenu"]["corps"].strip()[:40] in fiche.read_text()
+
+
 def test_meme_terme_dans_deux_reunions(b):
     b.importer("a.md", "A", [("Camille", "Le RGPD, c'est le règlement sur les données personnelles.")])
     b.importer("b.md", "B", [("Noé", "Le RGPD, c'est la loi que tout le monde oublie.")])

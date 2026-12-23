@@ -3836,7 +3836,8 @@ donne le chiffre à croire. Les deux sont publiés.
 
 ## 66. Lowsper Hub : ce que les relectures ont changé (décembre 2026)
 
-Trois relectures par des agents sans contexte, avec des scripts de preuve. Les choix qui en sortent :
+Quatre relectures par des agents sans contexte, avec des scripts de preuve ; la dernière portait sur
+les corrections des trois premières et y a trouvé dix défauts. Les choix qui en sortent :
 
 - **On valide ce qu'on a lu.** Chaque proposition porte l'empreinte de son contenu ; la décision la
   renvoie. Si le contenu a changé entre-temps, rien n'est écrit et l'écran montre la nouvelle version.
@@ -3862,3 +3863,10 @@ Trois relectures par des agents sans contexte, avec des scripts de preuve. Les c
   qu'un téléphone à l'écran éteint s'arrête en retard.
 - **Se déconnecter sans réseau** est mémorisé et exécuté avant toute autre demande au serveur.
 - Ces cas sont rejoués par `hub/tests/e2e/incidents.mjs`.
+- **Le titre unique d'une réunion est donné une fois** (`titre_unique`, migration 0002). Recalculé à
+  chaque lecture, il changeait quand une réunion homonyme était supprimée, et une source désignait
+  alors la mauvaise fiche.
+- **Une saisie en cours n'est jamais effacée par un rafraîchissement** : si le document a changé, la
+  nouvelle version s'affiche au-dessus du formulaire, qui reste tel quel.
+- **La structure d'une sauvegarde est comparée sans aucune exception de nom.** Un filtre `LIKE
+  'sqlite_%'` laissait passer un déclencheur nommé `sqliteX…`, parce que `_` y est un joker.
