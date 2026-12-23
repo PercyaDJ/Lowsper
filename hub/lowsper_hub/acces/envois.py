@@ -1,0 +1,114 @@
+"""Envois par morceaux : reprise après coupure, contrôle d'intégrité, taille bornée."""
+
+import hashlib
+import json
+import os
+import sqlite3
+import time
+from pathlib import Path
+from typing import Any
+
+from ..journal.chaine import noter
+from .base import nouvel_id, transaction
+from .contexte import Conflit, Contexte, Introuvable, Invalide, Role
+
+MORCEAU = 4 * 1024 * 1024
+EN_COURS_MAX = 20
+
+
+def commencer(
+    c: sqlite3.Connection, ctx: Contexte, espace_id: str, nom: str, genre: str, taille: int, options: dict[str, Any],
+    taille_max: int,
+) -> str:  # fmt: skip
+    ctx.exiger(espace_id, Role.MEMBRE)
+    if not 0 < taille <= taille_max:
+        raise Invalide("fichier_trop_grand" if taille > 0 else "fichier_vide")
+    eid = nouvel_id()
+    with transaction(c):
+        n = c.execute(
+            "SELECT count(*) FROM envois WHERE utilisateur_id IS ? AND termine=0", (ctx.utilisateur_id,)
+        ).fetchone()[0]
+        if n >= EN_COURS_MAX:
+            raise Invalide("trop_d_envois")
+        c.execute(
+            "INSERT INTO envois (id, espace_id, utilisateur_id, nom, genre, taille, options, cree_le)"
+            " VALUES (?,?,?,?,?,?,?,?)",
+            (eid, espace_id, ctx.utilisateur_id, Path(nom).name[:200], genre, taille, json.dumps(options), time.time()),
+        )
+        noter(c, ctx.acteur, "envoi_commence", espace_id, eid, genre=genre, taille=taille)
+    return eid
+
+
+def lire(c: sqlite3.Connection, ctx: Contexte, envoi_id: str) -> sqlite3.Row:
+    """Un envoi n'est visible que de la personne qui l'a commencé."""
+    r = c.execute("SELECT * FROM envois WHERE id=?", (envoi_id,)).fetchone()
+    if not r or r["utilisateur_id"] != ctx.utilisateur_id:
+        raise Introuvable
+    ctx.exiger(r["espace_id"], Role.MEMBRE)
+    return r  # type: ignore[no-any-return]
+
+
+def recevoir(
+    c: sqlite3.Connection, ctx: Contexte, envoi_id: str, position: int, donnees: bytes, empreinte: str, dossier: Path
+) -> int:
+    """Ajoute un morceau. Un morceau déjà reçu est accepté sans effet. Retourne le total reçu."""
+    if hashlib.sha256(donnees).hexdigest() != empreinte:
+        raise Invalide("morceau_altere")
+    with transaction(c):
+        r = lire(c, ctx, envoi_id)
+        if r["termine"]:
+            raise Conflit("envoi_termine")
+        attendu = min(MORCEAU, r["taille"] - position)
+        if position % MORCEAU or position < 0 or len(donnees) != attendu:
+            raise Invalide("morceau_invalide")
+        if position < r["recu"]:
+            return int(r["recu"])
+        if position > r["recu"]:
+            raise Conflit("morceau_manquant")
+        with (dossier / envoi_id).open("r+b" if position else "wb") as f:
+            f.seek(position)
+            f.write(donnees)
+            f.truncate()
+            f.flush()
+            os.fsync(f.fileno())
+        c.execute(
+            "UPDATE envois SET recu=recu+?, empreintes=empreintes||? WHERE id=?", (len(donnees), empreinte, envoi_id)
+        )
+        return int(r["recu"]) + len(donnees)
+
+
+def verifier(c: sqlite3.Connection, ctx: Contexte, envoi_id: str, empreinte: str) -> sqlite3.Row:
+    """Fin d'envoi : tout est reçu, et l'empreinte des empreintes de morceaux est celle de l'expéditeur."""
+    r = lire(c, ctx, envoi_id)
+    if r["recu"] != r["taille"]:
+        raise Conflit("envoi_incomplet")
+    if hashlib.sha256(r["empreintes"].encode()).hexdigest() != empreinte:
+        raise Invalide("fichier_altere")
+    return r
+
+
+def terminer(c: sqlite3.Connection, envoi_id: str, reunion_id: str | None) -> None:
+    c.execute("UPDATE envois SET termine=1, reunion_id=? WHERE id=?", (reunion_id, envoi_id))
+
+
+def abandonner(c: sqlite3.Connection, ctx: Contexte, envoi_id: str, dossier: Path) -> None:
+    r = lire(c, ctx, envoi_id)
+    if r["termine"]:
+        raise Conflit("envoi_termine")
+    with transaction(c):
+        c.execute("DELETE FROM envois WHERE id=?", (envoi_id,))
+        noter(c, ctx.acteur, "envoi_abandonne", r["espace_id"], envoi_id)
+    (dossier / envoi_id).unlink(missing_ok=True)
+
+
+def expires(c: sqlite3.Connection, avant: float) -> list[tuple[str, str | None]]:
+    """Pour la purge : envois plus anciens que la limite, quel que soit leur état."""
+    return [(r[0], r[1]) for r in c.execute("SELECT id, reunion_id FROM envois WHERE cree_le < ?", (avant,))]
+
+
+def oublier(c: sqlite3.Connection, envoi_id: str) -> None:
+    c.execute("DELETE FROM envois WHERE id=?", (envoi_id,))
+
+
+def connus(c: sqlite3.Connection) -> set[str]:
+    return {r[0] for r in c.execute("SELECT id FROM envois")}

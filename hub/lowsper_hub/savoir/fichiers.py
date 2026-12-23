@@ -1,0 +1,163 @@
+"""Fiches Markdown : lisibles sans le Hub, compatibles Obsidian, jamais écrasées si modifiées à la main.
+
+Chaque fiche porte dans son en-tête l'empreinte de ce que le Hub a écrit. Si le fichier ne lui
+correspond plus, une personne l'a modifié : le Hub propose alors sa version au lieu de l'écrire.
+"""
+
+import difflib
+import hashlib
+import json
+import os
+import re
+import tempfile
+import unicodedata
+from collections.abc import Iterator
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from ..acces.contexte import Invalide
+from ..ingestion.notes import en_tete_yaml
+
+TAILLE_MAX = 2_000_000
+_RESERVES = re.compile(r"^(con|prn|aux|nul|com\d|lpt\d)$", re.I)
+_EMPREINTE = re.compile(r'^empreinte: "([0-9a-f]{64})"\n', re.M)
+
+
+def nom_de_fichier(titre: str, defaut: str = "sans titre") -> str:
+    """Nom valide sous Windows, macOS, Linux et dans un lien Obsidian."""
+    s = "".join(" " if unicodedata.category(c)[0] == "C" else c for c in unicodedata.normalize("NFC", titre))
+    s = re.sub(r"[/\\:]", "-", s)
+    s = re.sub(r'[<>"|?*#^\[\]«»]', "", s)
+    s = " ".join(s.split())
+    if len(s) > 80:
+        s = s[:80].rsplit(" ", 1)[0] or s[:80]
+    s = s.strip(" .,;-") or defaut
+    return f"_{s}" if _RESERVES.match(s.split(".")[0]) else s
+
+
+def lien(titre: str) -> str:
+    return f"[[{nom_de_fichier(titre)}]]"
+
+
+def texte_sur(s: str) -> str:
+    """Texte venu d'une réunion, écrit dans une fiche : aucun HTML, lien ou image ne survit."""
+    s = " ".join(s.split())
+    s = s.replace("<", "‹").replace(">", "›")
+    s = re.sub(r"!?\[\[", "[ [", s)
+    s = re.sub(r"\]\s*\(", "] (", s).replace("![", "! [")
+    return re.sub(r"\b(https?|ftp|file|javascript|data|obsidian)://?", r"\1 : ", s, flags=re.I)
+
+
+def _yaml(v: Any) -> str:
+    # Une chaîne JSON est une chaîne YAML valide : aucun piège de deux-points, dièse ou oui/non
+    if isinstance(v, list):
+        return "".join(f"\n  - {json.dumps(str(x), ensure_ascii=False)}" for x in v)
+    if isinstance(v, bool | int | float):
+        return f" {json.dumps(v)}"
+    return f" {json.dumps(str(v), ensure_ascii=False)}"
+
+
+def composer(meta: dict[str, Any], corps: str) -> str:
+    """Fiche complète, avec son empreinte."""
+    tete = "".join(f"{k}:{_yaml(v)}\n" for k, v in meta.items() if v not in (None, "", []) and k != "empreinte")
+    sans = f"---\n{tete}---\n\n{corps.strip()}\n"
+    h = hashlib.sha256(sans.encode()).hexdigest()
+    return sans.replace("---\n", f'---\nempreinte: "{h}"\n', 1)
+
+
+def modifie_a_la_main(texte: str) -> bool:
+    m = _EMPREINTE.search(texte[:4096])
+    if not m or not texte.startswith("---\n"):
+        return True
+    sans = texte[: m.start()] + texte[m.end() :]
+    return hashlib.sha256(sans.encode()).hexdigest() != m[1]
+
+
+@dataclass(frozen=True)
+class Fiche:
+    chemin: str
+    meta: dict[str, Any]
+    corps: str
+    empreinte: str
+
+
+class FichierModifie(Exception):
+    """Le fichier a été modifié à la main depuis la dernière écriture du Hub."""
+
+    def __init__(self, chemin: str, actuel: str) -> None:
+        super().__init__(chemin)
+        self.chemin = chemin
+        self.actuel = actuel
+
+
+class Coffre:
+    """Le dossier de fiches d'un espace. Aucun chemin ne peut en sortir."""
+
+    def __init__(self, savoir: Path, dossier: str) -> None:
+        self.racine = (savoir / dossier).resolve()
+        if savoir.resolve() not in self.racine.parents:
+            raise Invalide("chemin_interdit")
+
+    def _chemin(self, relatif: str) -> Path:
+        p = self.racine / relatif
+        if self.racine not in p.resolve().parents or p.is_symlink():
+            raise Invalide("chemin_interdit")
+        return p
+
+    def lire_texte(self, relatif: str) -> str | None:
+        p = self._chemin(relatif)
+        if not p.is_file():
+            return None
+        if p.stat().st_size > TAILLE_MAX:
+            raise Invalide("fiche_trop_grande")
+        return p.read_text("utf-8", errors="replace")
+
+    def lire(self, relatif: str) -> Fiche | None:
+        t = self.lire_texte(relatif)
+        if t is None:
+            return None
+        meta, corps = en_tete_yaml(t)
+        return Fiche(relatif, meta, corps.strip(), hashlib.sha256(t.encode()).hexdigest())
+
+    def ecrire(self, relatif: str, contenu: str, attendu: str | None = None) -> None:
+        """Écriture atomique. attendu : empreinte du fichier que la personne a accepté de remplacer."""
+        p = self._chemin(relatif)
+        actuel = self.lire_texte(relatif)
+        if actuel is not None and actuel != contenu:
+            accepte = attendu is not None and hashlib.sha256(actuel.encode()).hexdigest() == attendu
+            if modifie_a_la_main(actuel) and not accepte:
+                raise FichierModifie(relatif, actuel)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=p.parent, prefix=".hub-", suffix=".tmp")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
+                f.write(contenu)
+                f.flush()
+                os.fsync(f.fileno())
+            Path(tmp).chmod(0o640)
+            Path(tmp).replace(p)
+        except BaseException:
+            Path(tmp).unlink(missing_ok=True)
+            raise
+
+    def parcourir(self) -> Iterator[Fiche]:
+        """Toutes les fiches lisibles. Les liens symboliques et les dossiers cachés sont ignorés."""
+        if not self.racine.is_dir():
+            return
+        for p in sorted(self.racine.rglob("*.md")):
+            rel = p.relative_to(self.racine).as_posix()
+            if any(m.startswith(".") for m in rel.split("/")):
+                continue
+            try:
+                f = self.lire(rel)
+            except (Invalide, OSError):
+                continue
+            if f:
+                yield f
+
+
+def differences(actuel: str, nouveau: str) -> str:
+    return "\n".join(
+        difflib.unified_diff(actuel.splitlines(), nouveau.splitlines(), "fichier actuel", "version du Hub", lineterm="")
+    )[:50_000]
