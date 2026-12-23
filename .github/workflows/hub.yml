@@ -1,0 +1,88 @@
+# Contrôles de Lowsper Hub (hub/), séparés de ceux de la page Lowsper. Mêmes contrôles que
+# hub/scripts/verifier.sh. Les mesures avec de vrais modèles restent manuelles (docs/hub/mesures.md).
+name: Hub
+
+on:
+  pull_request:
+    paths: ["hub/**", "app/js/extract.js", "app/js/notes.js", "app/js/transcript.js", "tools/test/corpus/*.json", "tools/eslint.hub.config.js", "tools/package-lock.json", ".github/workflows/hub.yml"]
+  push:
+    branches: [main]
+    paths: ["hub/**", "app/js/**", ".github/workflows/hub.yml"]
+  schedule:
+    - cron: "17 5 * * 1" # failles publiées depuis : chaque lundi
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hub-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  code:
+    name: Lint, types, tests, sécurité, parcours
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: hub
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tools/package-lock.json
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.32"
+          python-version: "3.12"
+      - name: Dépendances
+        run: |
+          uv sync --locked
+          npm ci --ignore-scripts --prefix ../tools
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Navigateurs
+        working-directory: tools
+        run: npx playwright-core install --with-deps chromium firefox webkit
+      - name: Contrôles du code
+        run: scripts/verifier.sh lint format js types unitaires traductions integration securite e2e
+      - name: Mêmes parcours sous Firefox et WebKit
+        run: |
+          for n in firefox webkit; do for p in ordinateur telephone; do NAVIGATEUR=$n node tests/e2e/$p.mjs; done; done
+      - name: Détail en cas d'échec
+        if: failure()
+        run: tail -n 40 tests/sortie/*.log
+
+  conteneurs:
+    name: Images, essai complet, non-fuite, audit (${{ matrix.machine }})
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: hub
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.32"
+          python-version: "3.12"
+      - run: uv sync --locked
+      - name: Images, démarrage, sauvegarde, restauration, non-fuite, audit
+        run: scripts/verifier.sh images conteneurs non-fuite audit
+      - name: Détail en cas d'échec
+        if: failure()
+        run: tail -n 60 tests/sortie/*.log
+      - name: Liste des composants (SBOM CycloneDX)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-${{ matrix.machine }}
+          path: hub/dist/*.cdx.json
