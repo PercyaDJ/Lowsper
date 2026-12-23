@@ -7,6 +7,7 @@ import threading
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from functools import partial
 from pathlib import Path
 
 from .acces import base, envois, espaces, reunions, savoir, taches
@@ -131,6 +132,9 @@ class Travailleur:
                 reunions.avancer(c, ctx, objet, "echec", erreur=code)
             except Introuvable:
                 return
+        elif genre == "importer":
+            envois.refuser(c, objet, code)
+            (self.cfg.audio / objet).unlink(missing_ok=True)
 
     def _coffre(self, c: sqlite3.Connection, ctx: Contexte, eid: str) -> Coffre:
         return Coffre(self.cfg.savoir, str(espaces.lire(c, ctx, eid)["dossier"]))
@@ -140,6 +144,10 @@ class Travailleur:
     def _transcrire(self, c: sqlite3.Connection, ctx: Contexte, t: taches.Tache) -> None:
         rid, envoi = t.objet, str(t.charge["envoi"])
         source, pcm = self.cfg.audio / envoi, self.cfg.audio / f"{envoi}.pcm"
+        if reunions.lire(c, ctx, rid)["etat"] in ("analyse", "prete"):
+            # Arrêt juste après la fin de la transcription : il ne restait que le son à effacer
+            self._effacer_sons(c, ctx, rid)
+            return
         if not source.is_file():
             raise Invalide("audio_expire")
         reunions.avancer(c, ctx, rid, "transcription")
@@ -157,6 +165,7 @@ class Travailleur:
         def enregistrer(i: int, total: int, repliques: list[reunions.Replique], langue: str) -> None:
             if not source.is_file():
                 raise Invalide("audio_expire")
+            reunions.annoncer_troncons(c, ctx, rid, total)
             reunions.ajouter_troncon(c, ctx, rid, i, repliques)
             reunions.avancer(c, ctx, rid, "transcription", (i + 1) / total, langue=langue or None)
 
@@ -165,18 +174,21 @@ class Travailleur:
             self._moteur, pcm, langue, str(espaces.lire(c, ctx, t.espace_id)["vocabulaire"]),
             reunions.troncons_faits(c, ctx, rid), enregistrer,
         )  # fmt: skip
-        reunions.reindexer(c, ctx, rid)
-        # Transcription enregistrée : le son n'a plus de raison d'exister
-        self._effacer(c, envoi)
         if not reunions.repliques(c, ctx, rid):
+            self._effacer_sons(c, ctx, rid)
             raise Invalide("audio_sans_parole")
-        reunions.avancer(c, ctx, rid, "analyse", 1.0)
-        taches.ajouter(c, "analyser", t.espace_id, rid)
+        with base.transaction(c):
+            reunions.reindexer(c, ctx, rid)
+            reunions.avancer(c, ctx, rid, "analyse", 1.0)
+            taches.ajouter(c, "analyser", t.espace_id, rid)
+        # Transcription enregistrée : le son n'a plus de raison d'exister
+        self._effacer_sons(c, ctx, rid)
 
     def _analyser(self, c: sqlite3.Connection, ctx: Contexte, t: taches.Tache) -> None:
         reunions.avancer(c, ctx, t.objet, "analyse", 1.0)
         chaine.analyser(c, ctx, self.cfg, self.client, t.objet)
-        reunions.avancer(c, ctx, t.objet, "prete", 1.0)
+        manque = reunions.incomplete(c, ctx, t.objet)
+        reunions.avancer(c, ctx, t.objet, "prete", 1.0, erreur="texte_incomplet" if manque else None)
 
     def _reporting(self, c: sqlite3.Connection, ctx: Contexte, t: taches.Tache) -> None:
         coffre = self._coffre(c, ctx, t.espace_id)
@@ -200,29 +212,36 @@ class Travailleur:
     def _importer(self, c: sqlite3.Connection, ctx: Contexte, t: taches.Tache) -> None:
         """Note ou base Meetily déposée : importée, puis effacée (elle peut contenir des clés d'API)."""
         chemin = self.cfg.audio / t.objet
-        try:
-            if t.charge["type"] == "meetily":
-                trouvees = importer.base_meetily(c, ctx, t.espace_id, chemin)
-                rid = trouvees[0][0]
-            else:
-                rid, _ = importer.note(c, ctx, t.espace_id, chemin, f"depot/{t.charge['nom']}")
-            envois.rattacher(c, t.objet, rid)
-        except Invalide as e:
-            envois.refuser(c, t.objet, e.code)
-            raise
-        finally:
-            chemin.unlink(missing_ok=True)
+        if t.charge["type"] == "meetily":
+            rid = importer.base_meetily(c, ctx, t.espace_id, chemin)[0][0]
+        else:
+            rid, _ = importer.note(c, ctx, t.espace_id, chemin, None, str(t.charge["nom"]))
+        envois.rattacher(c, t.objet, rid)
+        # Effacé ici ou dans _echec, jamais avant un nouvel essai
+        chemin.unlink(missing_ok=True)
 
     # --- Entretien ---
 
     def entretenir(self, c: sqlite3.Connection) -> None:
-        self._surveillance.passer(c)
-        self.purger(c)
-        for eid in espaces.identifiants(c):
-            ctx = Contexte.systeme("travailleur", eid)
-            savoir.synchroniser(c, ctx, eid, self._coffre(c, ctx, eid))
+        """La purge du son passe d'abord, et une étape en erreur n'arrête pas les autres."""
+        etapes: list[Callable[[], object]] = [lambda: self.purger(c), lambda: self._surveillance.passer(c)]
+        etapes += [partial(self._synchroniser, c, eid) for eid in espaces.identifiants(c)]
+        for etape in etapes:
+            try:
+                etape()
+            except Exception as e:
+                journal.error("entretien erreur=%s ligne=%s", type(e).__name__, _ligne(e))
 
-    def _effacer(self, c: sqlite3.Connection, envoi: str) -> None:
+    def _synchroniser(self, c: sqlite3.Connection, eid: str) -> None:
+        ctx = Contexte.systeme("travailleur", eid)
+        savoir.synchroniser(c, ctx, eid, self._coffre(c, ctx, eid))
+
+    def _effacer_sons(self, c: sqlite3.Connection, ctx: Contexte, rid: str) -> None:
+        """Tous les envois de la réunion : un même son a pu être envoyé deux fois après un échec."""
+        for envoi in envois.de_reunion(c, ctx, rid):
+            self._effacer(envoi)
+
+    def _effacer(self, envoi: str) -> None:
         for suffixe in (".pcm", ".part", ""):
             (self.cfg.audio / f"{envoi}{suffixe}").unlink(missing_ok=True)
 
@@ -232,7 +251,7 @@ class Travailleur:
         for envoi, espace_id, rid in envois.expires(c, time.time() - self.cfg.audio_heures * 3600):
             presents = [p for s in ("", ".pcm", ".part") if (p := self.cfg.audio / f"{envoi}{s}").exists()]
             n += len(presents)
-            self._effacer(c, envoi)
+            self._effacer(envoi)
             envois.oublier(c, envoi)
             if rid and presents:
                 ctx = Contexte.systeme("purge", espace_id)

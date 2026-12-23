@@ -3,7 +3,10 @@
 import hashlib
 import secrets
 import sqlite3
+import threading
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 
 from argon2 import PasswordHasher
@@ -16,6 +19,7 @@ from .contexte import Contexte, Interdit, Introuvable, Invalide, Role, moindre
 _HACHEUR = PasswordHasher()  # Argon2id, paramètres par défaut de la bibliothèque (RFC 9106)
 # Vérifié quand le compte n'existe pas : même durée de réponse
 _LEURRE = _HACHEUR.hash(secrets.token_hex(16))
+_CALCULS = threading.BoundedSemaphore(2)
 
 SESSION_DUREE = 12 * 3600.0
 SESSION_INACTIVITE = 2 * 3600.0
@@ -35,12 +39,24 @@ def _h(secret: str) -> str:
     return hashlib.sha256(secret.encode()).hexdigest()
 
 
-def _mot_de_passe_valide(mot: str) -> str:
+@contextmanager
+def _calcul() -> Iterator[None]:
+    """Argon2 prend 64 Mo par calcul : deux à la fois au plus, pour qu'une rafale ne vide pas la mémoire."""
+    if not _CALCULS.acquire(timeout=10):
+        raise TropDEssais
+    try:
+        yield
+    finally:
+        _CALCULS.release()
+
+
+def _hacher(mot: str) -> str:
     if len(mot) < MOT_DE_PASSE_MIN or len(set(mot)) < 5:
         raise Invalide("mot_de_passe_faible")
     if len(mot) > 256:
         raise Invalide("mot_de_passe_long")
-    return _HACHEUR.hash(mot)
+    with _calcul():
+        return _HACHEUR.hash(mot)
 
 
 # --- Jetons à usage unique -------------------------------------------------------------------------
@@ -79,16 +95,25 @@ def jeton_secours(c: sqlite3.Connection, identifiant: str) -> str:
         return _jeton_unique(c, r["id"])
 
 
-def _consommer(c: sqlite3.Connection, jeton: str, premier: bool) -> str | None:
+def _verifier_jeton(c: sqlite3.Connection, jeton: str, premier: bool) -> sqlite3.Row:
     r = c.execute("SELECT * FROM jetons_uniques WHERE empreinte=?", (_h(jeton),)).fetchone()
     if not r or r["expire_le"] < time.time() or (r["utilisateur_id"] is None) != premier:
         raise Invalide("jeton_invalide")
+    return r  # type: ignore[no-any-return]
+
+
+def _consommer(c: sqlite3.Connection, jeton: str, premier: bool) -> str | None:
+    r = _verifier_jeton(c, jeton, premier)
     c.execute("DELETE FROM jetons_uniques WHERE empreinte=?", (r["empreinte"],))
     return str(r["utilisateur_id"]) if r["utilisateur_id"] else None
 
 
 def creer_premier_admin(c: sqlite3.Connection, jeton: str, identifiant: str, nom: str, mot: str) -> str:
-    empreinte = _mot_de_passe_valide(mot)
+    if initialisee(c):
+        raise Invalide("deja_initialise")
+    # Le jeton d'abord : sans lui, aucun calcul coûteux
+    _verifier_jeton(c, jeton, premier=True)
+    empreinte = _hacher(mot)
     with transaction(c):
         if initialisee(c):
             raise Invalide("deja_initialise")
@@ -101,7 +126,8 @@ def creer_premier_admin(c: sqlite3.Connection, jeton: str, identifiant: str, nom
 
 def activer(c: sqlite3.Connection, jeton: str, mot: str) -> str:
     """Choix du mot de passe avec un lien d'activation. Les sessions ouvertes sont fermées."""
-    empreinte = _mot_de_passe_valide(mot)
+    _verifier_jeton(c, jeton, premier=False)
+    empreinte = _hacher(mot)
     with transaction(c):
         uid = _consommer(c, jeton, premier=False)
         c.execute("UPDATE utilisateurs SET empreinte=? WHERE id=?", (empreinte, uid))
@@ -135,7 +161,8 @@ def connexion(c: sqlite3.Connection, identifiant: str, mot: str, adresse: str = 
         raise TropDEssais
     u = c.execute("SELECT * FROM utilisateurs WHERE identifiant=? AND actif=1", (identifiant.strip(),)).fetchone()
     try:
-        _HACHEUR.verify(u["empreinte"] if u and u["empreinte"] else _LEURRE, mot[:256])
+        with _calcul():
+            _HACHEUR.verify(u["empreinte"] if u and u["empreinte"] else _LEURRE, mot[:256])
         bon = bool(u and u["empreinte"])
     except (VerificationError, InvalidHashError):
         bon = False

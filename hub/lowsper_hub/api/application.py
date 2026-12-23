@@ -74,7 +74,13 @@ def creer(cfg: Config, client: ClientIA | None = None, web: Path | None = None) 
         if "transfer-encoding" in requete.headers or not longueur.isdigit() or int(longueur) > MORCEAU + 65536:
             rep = _erreur(413, "requete_trop_grande")
         else:
-            rep = await suite(requete)
+            try:
+                rep = await suite(requete)
+            except Exception as e:
+                # Ici et non dans un gestionnaire : la réponse garde ses en-têtes de sécurité, et le message
+                # de l'exception, qui peut contenir du texte de réunion, n'atteint aucun journal
+                journal.error("erreur interne type=%s", type(e).__name__)
+                rep = _erreur(500, "erreur_interne")
         for k, v in ENTETES.items():
             rep.headers[k] = v
         if requete.url.path.startswith("/api/"):
@@ -107,11 +113,6 @@ def creer(cfg: Config, client: ClientIA | None = None, web: Path | None = None) 
     async def occupee(_r: Request, e: sqlite3.OperationalError) -> Response:
         journal.error("base erreur=%s", type(e).__name__)
         return _erreur(503, "reessayer")
-
-    @app.exception_handler(Exception)
-    async def imprevue(_r: Request, e: Exception) -> Response:
-        journal.error("erreur interne type=%s", type(e).__name__)
-        return _erreur(500, "erreur_interne")
 
     dossier = web or Path(os.environ.get("HUB_WEB", Path(__file__).parents[2] / "web"))
     if dossier.is_dir():

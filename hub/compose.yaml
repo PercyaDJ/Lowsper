@@ -108,7 +108,7 @@ services:
       start_period: 60s
 
   # Lancés à la main par scripts/installer-modeles.sh, jamais par « up ». Le premier est le seul
-  # conteneur du Hub qui parle à Internet ; il ne voit ni la base, ni le son, ni les fiches.
+  # à télécharger quelque chose ; il ne voit ni la base, ni le son, ni les fiches.
   telechargeur:
     <<: *commun
     restart: "no"

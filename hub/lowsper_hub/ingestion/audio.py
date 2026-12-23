@@ -5,7 +5,6 @@ Le fichier vient d'un inconnu. ffmpeg reçoit une liste fermée de conteneurs, n
 l'image, il est en plus compilé sans réseau et avec les seuls décodeurs utiles.
 """
 
-import re
 import resource
 import subprocess
 from pathlib import Path
@@ -44,7 +43,7 @@ def decoder(entree: Path, sortie: Path, duree_max_s: float) -> float:
             commande,
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
-            stderr=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
             timeout=delai,
             preexec_fn=bornes,  # noqa: PLW1509
             env={"PATH": "/usr/local/bin:/usr/bin:/bin"},
@@ -55,8 +54,9 @@ def decoder(entree: Path, sortie: Path, duree_max_s: float) -> float:
     duree = sortie.stat().st_size / OCTETS_PAR_S if sortie.exists() else 0.0
     if duree > duree_max_s:
         raise Invalide("audio_trop_long")
-    # Un fichier tronqué rend ce qui est lisible : on le garde s'il contient du son
     if duree < 0.1:
-        raison = re.sub(r"[^\w ]", " ", r.stderr.decode(errors="replace")).split()[-6:]
-        raise Invalide("audio_illisible", " ".join(raison)[:80] if b"No such" not in r.stderr else "")
+        raise Invalide("audio_illisible")
+    if r.returncode:
+        # Disque plein, mémoire ou temps de calcul épuisés : ne pas présenter un début pour le tout
+        raise Invalide("audio_interrompu")
     return duree

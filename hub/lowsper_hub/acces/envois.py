@@ -90,10 +90,10 @@ def verifier(c: sqlite3.Connection, ctx: Contexte, envoi_id: str, empreinte: str
 
 
 def abandonner(c: sqlite3.Connection, ctx: Contexte, envoi_id: str, dossier: Path) -> None:
-    r = lire(c, ctx, envoi_id)
-    if r["termine"]:
-        raise Conflit("envoi_termine")
     with transaction(c):
+        r = lire(c, ctx, envoi_id)
+        if r["termine"]:
+            raise Conflit("envoi_termine")
         c.execute("DELETE FROM envois WHERE id=?", (envoi_id,))
         noter(c, ctx.acteur, "envoi_abandonne", r["espace_id"], envoi_id)
     (dossier / envoi_id).unlink(missing_ok=True)
@@ -107,12 +107,11 @@ def rattacher(c: sqlite3.Connection, envoi_id: str, reunion_id: str) -> None:
     c.execute("UPDATE envois SET termine=1, reunion_id=? WHERE id=?", (reunion_id, envoi_id))
 
 
-def de_reunion(c: sqlite3.Connection, ctx: Contexte, reunion_id: str) -> str | None:
-    """Son encore présent d'une réunion, pour relancer une transcription en échec."""
+def de_reunion(c: sqlite3.Connection, ctx: Contexte, reunion_id: str) -> list[str]:
+    """Tous les envois rattachés à une réunion, du plus récent au plus ancien."""
     espace_id = reunions.lire(c, ctx, reunion_id)["espace_id"]
     ctx.exiger(str(espace_id), Role.MEMBRE)
-    r = c.execute("SELECT id FROM envois WHERE reunion_id=? ORDER BY cree_le DESC LIMIT 1", (reunion_id,)).fetchone()
-    return str(r[0]) if r else None
+    return [r[0] for r in c.execute("SELECT id FROM envois WHERE reunion_id=? ORDER BY cree_le DESC", (reunion_id,))]
 
 
 def refuser(c: sqlite3.Connection, envoi_id: str, code: str) -> None:

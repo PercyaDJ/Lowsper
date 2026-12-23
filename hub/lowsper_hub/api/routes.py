@@ -251,7 +251,9 @@ def appels_ia(eid: Id, c: Base, moi: Moi) -> list[dict[str, Any]]:
 
 
 @routeur.get("/journal", tags=["administration"])
-def lire_journal(c: Base, moi: Moi, espace: str | None = None, avant: int | None = None) -> list[dict[str, Any]]:
+def lire_journal(
+    c: Base, moi: Moi, espace: str | None = None, avant: Annotated[int, Query(ge=1, le=2**62)] | None = None
+) -> list[dict[str, Any]]:
     return registre.lister(c, moi, espace, avant)
 
 
@@ -361,9 +363,9 @@ def relancer_reunion(rid: Id, c: Base, cfg: Cfg, moi: Moi) -> None:
 
 @routeur.delete("/reunions/{rid}", tags=["réunions"], status_code=204)
 def supprimer_reunion(rid: Id, c: Base, cfg: Cfg, moi: Moi) -> None:
-    envoi = envois.de_reunion(c, moi, rid)
+    sons = envois.de_reunion(c, moi, rid)
     reunions.supprimer(c, moi, rid)
-    if envoi:
+    for envoi in sons:
         for suffixe in ("", ".pcm", ".part"):
             (cfg.audio / f"{envoi}{suffixe}").unlink(missing_ok=True)
 

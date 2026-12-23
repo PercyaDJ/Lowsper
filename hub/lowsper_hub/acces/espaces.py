@@ -50,6 +50,8 @@ def creer(c: sqlite3.Connection, ctx: Contexte, nom: str, langue: str = "fr") ->
             "genre UNINDEXED, objet UNINDEXED, rang UNINDEXED, titre, texte,"
             ' tokenize="unicode61 remove_diacritics 2")'
         )
+        # Sans ce réglage, les mots d'une réunion supprimée resteraient lisibles dans le fichier de la base
+        c.execute(f"INSERT INTO {index_de(eid)}({index_de(eid)}, rank) VALUES ('secure-delete', 1)")  # noqa: S608
         c.execute("INSERT INTO membres VALUES (?,?,?)", (eid, uid, Role.ADMINISTRATEUR.value))
         noter(c, ctx.acteur, "espace_cree", eid)
     return eid

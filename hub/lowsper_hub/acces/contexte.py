@@ -1,4 +1,5 @@
-"""Qui demande, et ce qu'il a le droit de faire. Toute fonction de acces/ reçoit un Contexte."""
+"""Qui demande, et ce qu'il a le droit de faire. Toute fonction de acces/ appelée pour une
+personne reçoit un Contexte. S'en passent : la file de tâches, la purge du son et la surveillance des notes."""
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field

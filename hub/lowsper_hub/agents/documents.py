@@ -16,10 +16,9 @@ from ..savoir.fichiers import lien, texte_sur
 from .client import ClientIA
 from .controles import ancree
 from .moteur import Agent, Appel, SortieInvalide, appeler
-from .textes import TEXTES, horodatage, titre_reunion
+from .textes import TEXTES, horodatage
 
 GENRES = ("decision", "action", "risque", "question")
-SANS_NOM = regex.compile(r"^(vous|you|participants?|intervenant.*|speaker.*|\?|)$", regex.I)
 
 
 @dataclass(frozen=True)
@@ -344,7 +343,3 @@ def reporting(langue: str, projet: str, jour: str, faits: Sequence[Fait], synthe
     if not faits:
         out.append(t["aucun"])
     return "\n".join(out).strip() + "\n"
-
-
-def titre_date(titre: str, date: str | None) -> str:
-    return titre_reunion(titre, date)

@@ -7,6 +7,7 @@ import hashlib
 import re
 from collections.abc import Callable
 from dataclasses import replace
+from datetime import date as Jour
 from itertools import zip_longest
 from typing import Any
 
@@ -87,6 +88,10 @@ def lire_note(texte: str, nom: str) -> Source:
     s = lecteur(meta, corps, nom)
     if not s.repliques:
         raise Invalide("note_sans_replique")
+    try:
+        s.date = s.date and Jour.fromisoformat(s.date).isoformat()
+    except ValueError:
+        s.date = None  # 31 février : date inconnue plutôt que réunion refusée
     s.empreinte = empreinte(texte)
     s.langue = s.langue or langue_de(r.texte for r in s.repliques)
     return s

@@ -28,7 +28,7 @@ def api(cfg: Config, a: argparse.Namespace) -> None:
 
     from .api.application import creer
 
-    # X-Forwarded-For : la façade est seule à pouvoir joindre ce port, sur un réseau interne
+    # X-Forwarded-For : port non publié. Seuls la façade et les conteneurs du Hub joignent ce réseau interne
     uvicorn.run(
         creer(cfg), host=a.hote, port=a.port, access_log=False, server_header=False, proxy_headers=True,
         forwarded_allow_ips="*", timeout_keep_alive=30,

@@ -1,9 +1,11 @@
 """Réunions et répliques."""
 
+import hashlib
 import json
 import re
 import sqlite3
-from dataclasses import dataclass, field
+from dataclasses import dataclass
+from datetime import date as Jour
 
 from ..journal.chaine import noter
 from . import espaces
@@ -35,7 +37,6 @@ class Source:
     duree: float | None = None
     notes: str = ""
     etat: str = "analyse"
-    avertissements: list[str] = field(default_factory=list)
 
 
 def _titre(t: str) -> str:
@@ -43,9 +44,12 @@ def _titre(t: str) -> str:
 
 
 def _date(d: str | None) -> str | None:
-    if d and not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])", d):
-        raise Invalide("date_invalide")
-    return d or None
+    if not d:
+        return None
+    try:
+        return Jour.fromisoformat(d).isoformat()
+    except ValueError:
+        raise Invalide("date_invalide") from None
 
 
 def enregistrer(c: sqlite3.Connection, ctx: Contexte, espace_id: str, s: Source) -> tuple[str, str]:
@@ -124,6 +128,33 @@ def _ajouter(c: sqlite3.Connection, rid: str, rang: int, repliques: list[Repliqu
         "INSERT INTO repliques VALUES (?,?,?,?,?,?)",
         [(rid, rang + i, r.debut, r.fin, r.intervenant, r.texte) for i, r in enumerate(repliques)],
     )
+
+
+def ecartee(c: sqlite3.Connection, ctx: Contexte, espace_id: str, s: Source) -> bool:
+    """Note supprimée dans le Hub : la surveillance du dossier ne la fait pas revenir."""
+    ctx.exiger(espace_id)
+    return (
+        c.execute(
+            "SELECT 1 FROM notes_ecartees WHERE espace_id=? AND empreinte IN (?,?)",
+            (espace_id, _cle(s.cle), s.empreinte),
+        ).fetchone()
+        is not None
+    )
+
+
+def _cle(cle: str) -> str:
+    return hashlib.sha256(cle.encode()).hexdigest()
+
+
+def annoncer_troncons(c: sqlite3.Connection, ctx: Contexte, rid: str, total: int) -> None:
+    _ligne(c, ctx, rid, Role.MEMBRE)
+    c.execute("UPDATE reunions SET troncons_total=? WHERE id=?", (total, rid))
+
+
+def incomplete(c: sqlite3.Connection, ctx: Contexte, rid: str) -> bool:
+    """Le son a disparu avant la fin de la transcription : le texte s'arrête en route."""
+    r = _ligne(c, ctx, rid)
+    return bool(r["troncons"] < r["troncons_total"])
 
 
 def troncons_faits(c: sqlite3.Connection, ctx: Contexte, rid: str) -> int:
@@ -257,6 +288,11 @@ def supprimer(c: sqlite3.Connection, ctx: Contexte, rid: str) -> None:
     with transaction(c):
         espaces.indexer(c, r["espace_id"], "reunion", rid, [])
         c.execute("UPDATE envois SET reunion_id=NULL WHERE reunion_id=?", (rid,))
+        if r["source"] == "note":
+            c.executemany(
+                "INSERT OR IGNORE INTO notes_ecartees VALUES (?,?)",
+                [(r["espace_id"], e) for e in (_cle(r["cle_source"]), r["empreinte_source"])],
+            )
         c.execute("DELETE FROM taches WHERE objet=? AND etat='attente'", (rid,))
         c.execute("DELETE FROM reunions WHERE id=?", (rid,))
         noter(c, ctx.acteur, "reunion_supprimee", r["espace_id"], rid)

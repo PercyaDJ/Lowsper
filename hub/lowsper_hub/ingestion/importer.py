@@ -19,14 +19,27 @@ def enregistrer(c: sqlite3.Connection, ctx: Contexte, eid: str, s: reunions.Sour
     return rid, issue
 
 
-def note(c: sqlite3.Connection, ctx: Contexte, eid: str, chemin: Path, nom: str) -> tuple[str, str]:
+def note(
+    c: sqlite3.Connection, ctx: Contexte, eid: str, chemin: Path, nom: str | None, titre: str = ""
+) -> tuple[str, str]:
+    """nom : chemin dans le dossier surveillé. Sans nom, la note a été déposée à la main."""
     if chemin.stat().st_size > notes.TAILLE_MAX:
         raise Invalide("note_trop_grande")
     try:
         texte = chemin.read_text("utf-8")
     except UnicodeDecodeError:
         raise Invalide("note_illisible") from None
-    return enregistrer(c, ctx, eid, notes.lire_note(texte, nom))
+    try:
+        s = notes.lire_note(texte, nom or titre)
+        if nom is None:
+            # Deux notes différentes peuvent porter le même nom de fichier : le contenu fait l'identité
+            s.cle = f"depot:{s.empreinte}"
+        elif reunions.ecartee(c, ctx, eid, s):
+            raise Invalide("note_ecartee")
+        return enregistrer(c, ctx, eid, s)
+    except (ValueError, OverflowError):
+        # Valeur absurde dans le fichier (nombre géant, caractère impossible à enregistrer)
+        raise Invalide("note_illisible") from None
 
 
 def base_meetily(c: sqlite3.Connection, ctx: Contexte, eid: str, chemin: Path) -> list[tuple[str, str]]:
@@ -57,6 +70,7 @@ class Surveillance:
         return n
 
     def _fichier(self, c: sqlite3.Connection, ctx: Contexte, eid: str, p: Path, rel: str) -> int:
+        etat = (0, 0)
         try:
             s = p.stat()
             etat = (s.st_size, s.st_mtime_ns)
@@ -70,6 +84,10 @@ class Surveillance:
             # Tout fichier Markdown n'est pas une réunion : ignoré, sans bloquer les autres
             self._vus[eid, rel] = etat
             journal.info("note ignorée espace=%s code=%s", eid, e.code)
-        except OSError as e:
+        except (OSError, sqlite3.OperationalError) as e:
             journal.warning("note illisible espace=%s erreur=%s", eid, type(e).__name__)
+        except Exception as e:
+            # Un fichier imprévu ne doit arrêter ni les autres, ni la purge du son
+            self._vus[eid, rel] = etat
+            journal.error("note en erreur espace=%s erreur=%s", eid, type(e).__name__)
         return 0

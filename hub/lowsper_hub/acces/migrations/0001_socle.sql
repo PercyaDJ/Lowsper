@@ -88,11 +88,19 @@ CREATE TABLE reunions (
   etat TEXT NOT NULL CHECK (etat IN ('attente', 'transcription', 'analyse', 'prete', 'echec')),
   avancement REAL NOT NULL DEFAULT 0,
   troncons INTEGER NOT NULL DEFAULT 0,  -- morceaux de son déjà transcrits : reprise après arrêt
+  troncons_total INTEGER NOT NULL DEFAULT 0,
   erreur TEXT,
   cree_par TEXT,
   cree_le TEXT NOT NULL,
   maj_le TEXT NOT NULL,
   UNIQUE (espace_id, cle_source)
+);
+-- Notes supprimées dans le Hub mais toujours dans le dossier surveillé : ne pas les réimporter.
+-- Empreintes seulement : ni nom de fichier, ni texte.
+CREATE TABLE notes_ecartees (
+  espace_id TEXT NOT NULL REFERENCES espaces(id) ON DELETE CASCADE,
+  empreinte TEXT NOT NULL,
+  PRIMARY KEY (espace_id, empreinte)
 );
 CREATE INDEX reunions_espace ON reunions(espace_id, date);
 CREATE TABLE repliques (

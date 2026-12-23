@@ -2,6 +2,7 @@ import time
 
 import pytest
 from aides import MOT
+from argon2.exceptions import VerificationError
 
 from lowsper_hub.acces import comptes
 from lowsper_hub.acces.contexte import Invalide
@@ -116,3 +117,30 @@ def test_compte_desactive_perd_tout(hub):
     assert hub.navigateur().get(f"/api/espaces/{eid}/reunions", headers=porteur).status_code == 401
     moi = a("GET", "/session", 200)["id"]
     assert a("PATCH", f"/utilisateurs/{moi}", json={"actif": False, "admin": True}).json()["erreur"] == "dernier_admin"
+
+
+def test_limite_par_compte_toutes_adresses(hub):
+    """Trente essais sur un compte, même en changeant d'adresse à chaque fois."""
+    hub.admin()
+    for i in range(comptes.ESSAIS_MAX_COMPTE):
+        with pytest.raises(Invalide):
+            comptes.connexion(hub.c, "admin", "mauvais", f"10.0.0.{i}")
+    with pytest.raises(comptes.TropDEssais):
+        comptes.connexion(hub.c, "admin", MOT, "10.0.1.1")
+
+
+def test_compte_inexistant_meme_calcul(hub, monkeypatch):
+    hub.admin()
+    vus = []
+
+    class Espion:
+        def verify(self, empreinte, mot):
+            vus.append(empreinte[:30])
+            raise VerificationError
+
+    monkeypatch.setattr(comptes, "_HACHEUR", Espion())
+    for nom in ("admin", "personne"):
+        with pytest.raises(Invalide):
+            comptes.connexion(hub.c, nom, "mauvais")
+    # Un calcul dans les deux cas, avec les mêmes paramètres Argon2
+    assert len(vus) == 2 and vus[0] == vus[1]

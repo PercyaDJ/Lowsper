@@ -37,7 +37,7 @@ Chaque ligne relie une menace à un contrôle et au test qui le vérifie. Les te
 | N° | Menace | Contrôle | Test |
 |---|---|---|---|
 | M1 | Prise de contrôle à l'installation (identifiant par défaut) | Aucun compte par défaut. Premier administrateur créé avec un jeton à usage unique, affiché seulement par une commande lancée sur le serveur | `securite/test_comptes.py` |
-| M2 | Mot de passe deviné ou volé | Argon2id, 12 caractères au moins, cinq échecs par quart d'heure et par compte, même réponse et même durée si le compte n'existe pas | `securite/test_comptes.py` |
+| M2 | Mot de passe deviné ou volé | Argon2id, 12 caractères au moins, par quart d'heure cinq échecs par compte et par adresse, trente par compte toutes adresses confondues ; compte inexistant : même réponse, même calcul (la durée elle-même n'est pas mesurée) | `securite/test_comptes.py` |
 | M3 | Session volée ou rejouée | Cookie `__Host-`, `HttpOnly`, `Secure`, `SameSite=Strict` ; seule l'empreinte de la session est en base ; révocation immédiate, expiration | `securite/test_comptes.py` |
 | M4 | Requête forgée depuis un autre site (CSRF) | `SameSite=Strict`, jeton CSRF exigé pour toute écriture, contrôle de l'en-tête `Origin` | `securite/test_comptes.py` |
 | M5 | Lecture d'un autre espace (IDOR) | Une seule couche d'accès (`acces/`), qui reçoit l'identité et refuse avant de lire ; même réponse « introuvable » que l'objet existe ou non | `securite/test_cloisonnement.py` |
@@ -47,13 +47,13 @@ Chaque ligne relie une menace à un contrôle et au test qui le vérifie. Les te
 | M9 | Contenu actif dans l'interface (XSS) | CSP sans `unsafe-inline`, texte posé par `textContent` seulement | `securite/test_entetes.py`, `e2e/` |
 | M10 | Audio hostile (décodeur) | ffmpeg réduit à sept formats, compilé sans réseau, lancé dans un sous-processus borné en temps, mémoire et taille ; conteneur non root, en lecture seule | `integration/test_audio.py` |
 | M11 | Base Meetily hostile, ou contenant des clés d'API | Ouverture en lecture seule, liste blanche de tables par l'autorisateur SQLite, schéma contrôlé, copie supprimée après import | `integration/test_meetily.py` |
-| M12 | Son conservé trop longtemps | Supprimé dès la transcription, au plus tard après le délai réglé, échec compris | `integration/test_audio.py` |
+| M12 | Son conservé trop longtemps | Supprimé dès la transcription, au plus tard après le délai réglé, échec compris ; la purge passe avant tout autre entretien | `integration/test_audio.py`, `integration/test_robustesse.py` |
 | M13 | Journal modifié après coup | Ajout seul (déclencheurs), chaînage par empreinte, commande de vérification | `unitaires/test_journal.py` |
-| M14 | Contenu de réunion dans les journaux techniques | Les journaux ne reçoivent que des identifiants, des codes et des compteurs | `securite/test_cloisonnement.py` |
+| M14 | Contenu de réunion dans les journaux techniques | Les journaux ne reçoivent que des identifiants, des codes et des compteurs, jamais le message d'une exception | `securite/test_attaques.py`, `integration/test_robustesse.py` |
 | M15 | Envoi vers une IA en ligne par erreur de réglage | Adresse hors réseau privé refusée, sauf réglage explicite, avec bandeau permanent | `securite/test_ia_locale.py` |
 | M16 | Écriture hors du dossier prévu (traversée de chemin) | Noms de fichiers construits par le code, chemin résolu puis comparé à la racine, liens symboliques refusés | `unitaires/test_fiches.py` |
 | M17 | Dépendance, image ou modèle altéré | Versions et empreintes figées, SBOM, audit, modèles vérifiés par SHA-256 | `scripts/verifier.sh`, `.github/workflows/hub.yml` |
-| M18 | Saturation (fichiers énormes, requêtes en rafale) | Taille et durée maximales, morceaux bornés, limites de mémoire des conteneurs | `integration/test_envois.py` |
+| M18 | Saturation (fichiers énormes, requêtes en rafale) | Taille et durée maximales, morceaux bornés, limites de mémoire des conteneurs, deux calculs de mot de passe à la fois au plus | `integration/test_envois.py`, `integration/test_robustesse.py` |
 
 ## Limites assumées
 
