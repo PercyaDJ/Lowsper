@@ -140,6 +140,9 @@ networks:
   public: {}
   interne:
     internal: true # aucune route vers Internet
+    driver_opts:
+      # Ni vers la machine qui héberge Docker, et ses autres services (Docker 28 ou plus récent)
+      com.docker.network.bridge.gateway_mode_ipv4: isolated
 
 volumes:
   donnees: {}

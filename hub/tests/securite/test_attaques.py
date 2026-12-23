@@ -73,7 +73,7 @@ def test_meme_valide_par_erreur_rien_d_actif_dans_les_fichiers(hub_ia, attaque):
     a, eid, props = rejouer(hub, attaque)
     for _ in range(2):
         for p in a("GET", f"/espaces/{eid}/propositions", 200):
-            a("POST", f"/propositions/{p['id']}/decision", 200, json={"decision": "valider"})
+            a("POST", f"/propositions/{p['id']}/decision", 200, json={"decision": "valider", "version": p["version"]})
         hub.travailler()
     fichiers = [p for p in hub.cfg.savoir.rglob("*.*") if p.is_file()]
     assert fichiers

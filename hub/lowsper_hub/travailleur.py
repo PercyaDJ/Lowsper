@@ -10,7 +10,7 @@ from contextlib import contextmanager
 from functools import partial
 from pathlib import Path
 
-from .acces import base, envois, espaces, reunions, savoir, taches
+from .acces import base, envois, espaces, propositions, reunions, savoir, taches
 from .acces.contexte import Contexte, Introuvable, Invalide
 from .agents import chaine
 from .agents.client import ClientIA, depuis_config
@@ -46,6 +46,8 @@ class Travailleur:
 
     def lancer(self, vivant: Path | None = None) -> None:
         fils = [threading.Thread(target=self._boucle, args=(g,), daemon=True) for g in (LOURDES, LEGERES)]
+        # La purge du son n'attend jamais la lecture d'un dossier de notes
+        fils.append(threading.Thread(target=self._boucle_purge, daemon=True))
         for f in fils:
             f.start()
         c = base.connecter(self.cfg.base)
@@ -56,6 +58,15 @@ class Travailleur:
                 journal.error("entretien erreur=%s", type(e).__name__)
             if vivant and all(f.is_alive() for f in fils):
                 vivant.touch()
+            self.arret.wait(PERIODE_S)
+
+    def _boucle_purge(self) -> None:
+        c = base.connecter(self.cfg.base)
+        while not self.arret.is_set():
+            try:
+                self.purger(c)
+            except Exception as e:
+                journal.error("purge erreur=%s ligne=%s", type(e).__name__, _ligne(e))
             self.arret.wait(PERIODE_S)
 
     def _boucle(self, genres: tuple[str, ...]) -> None:
@@ -130,6 +141,11 @@ class Travailleur:
         if genre in ("transcrire", "analyser"):
             try:
                 reunions.avancer(c, ctx, objet, "echec", erreur=code)
+            except Introuvable:
+                return
+        elif genre == "executer":
+            try:
+                propositions.execution_echouee(c, ctx, objet, code)
             except Introuvable:
                 return
         elif genre == "importer":

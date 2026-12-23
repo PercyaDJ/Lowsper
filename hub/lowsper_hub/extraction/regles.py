@@ -201,7 +201,8 @@ MOTS_FR = frozenset(
 _BLANCS = regex.compile(f"{_ESPACE}+")
 _MOTS = regex.compile(r"[\p{L}\p{N}]+")
 _MOTS_LETTRES = regex.compile(r"[\p{L}']+")
-_FIN = regex.compile(f'[.!?…]+["»”)]*(?={_ESPACE})')
+# Même résultat que le JavaScript, sans temps quadratique sur « !!!!!!!… » : une suite n'est lue qu'une fois
+_FIN = regex.compile(f'(?<![.!?…])[.!?…]++["»”)]*+(?={_ESPACE})')
 _INTERROGATIVE = regex.compile(rf"\?{_ESPACE}*$")
 _BORDS = "\t\n\v\f\r \u00a0\u1680\u2028\u2029\u202f\u205f\u3000\ufeff" + "".join(map(chr, range(0x2000, 0x200B)))
 

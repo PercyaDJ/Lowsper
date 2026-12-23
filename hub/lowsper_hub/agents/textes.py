@@ -29,6 +29,7 @@ TEXTES = {
         "ouvertes": "Actions ouvertes",
         "retard": "Actions en retard",
         "faites": "Actions terminées",
+        "autres": "Autres actions",
         "ouverte": "ouverte",
         "faite": "faite",
         "abandonnee": "abandonnée",
@@ -62,6 +63,7 @@ TEXTES = {
         "ouvertes": "Open actions",
         "retard": "Overdue actions",
         "faites": "Completed actions",
+        "autres": "Other actions",
         "ouverte": "open",
         "faite": "done",
         "abandonnee": "dropped",
@@ -89,4 +91,4 @@ def horodatage(s: float) -> str:
 
 
 def titre_reunion(titre: str, date: str | None) -> str:
-    return f"{date} {titre}" if date and date not in titre else titre
+    return (f"{date} {titre}" if date and date not in titre else titre)[:200]

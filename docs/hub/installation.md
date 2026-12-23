@@ -14,7 +14,7 @@ Proxmox, ni sur un vrai téléphone.
 | Processeur | 2 cœurs | 4 cœurs ou plus |
 | Mémoire pour Docker | 5 Go | 14 Go |
 | Disque | 5 Go | 15 Go |
-| Logiciel | Docker 25 ou plus, Compose 2.21 ou plus (essayé avec 29.10 et 5.8) | idem |
+| Logiciel | Docker 28 ou plus conseillé (25 et 26 possibles, voir [les limites](securite.md#limites-assumées) ; pas 27), Compose 2.21 ou plus (essayé avec 29.10 et 5.8) | idem |
 
 La mémoire vient des limites de `compose.yaml` (4,8 Go sans IA, 8 Go de plus avec). La
 durée des traitements selon le modèle est dans [mesures.md](mesures.md).
@@ -90,8 +90,8 @@ suivez les commandes Linux.
 
 1. Installez un VPN sur le serveur et sur le téléphone : WireGuard, ou Tailscale qui se règle en
    quelques minutes.
-2. Dans `.env` : `HUB_ADRESSE=` l'adresse du serveur **dans le VPN**, `HUB_NOM=` le nom tapé dans le
-   navigateur. Puis `docker compose up -d --wait`.
+2. Dans `.env` : `HUB_ADRESSE=` l'adresse du serveur **dans le VPN**, `HUB_NOM=` le nom, ou
+   l'adresse, que vous taperez dans le navigateur. Puis `docker compose up -d --wait`.
 3. Ouvrez `https://<nom>:8443` sur le téléphone, connectez-vous, puis ajoutez l'application à
    l'écran d'accueil (menu de partage sur iPhone, menu du navigateur sur Android).
 
@@ -123,6 +123,9 @@ Ces chemins de menus viennent de la documentation des systèmes et ne sont *pas 
 ```
 HUB_CERTIFICAT=/certificats/hub.crt /certificats/hub.key
 ```
+
+La façade n'est pas root : elle doit pouvoir lire la clé. Donnez-la-lui, et à elle seule :
+`sudo chown 10001 dossiers/certificats/hub.key && sudo chmod 400 dossiers/certificats/hub.key`.
 
 ## Notes Lowsper et Meetily
 
@@ -165,7 +168,8 @@ scripts/mettre-a-jour.sh --retour <archive affichée>   # en cas de problème
 |---|---|
 | `travailleur is unhealthy` | `docker compose logs travailleur`. Souvent le dossier des fiches : `sudo chown -R 1000:1000 dossiers/savoir` |
 | « Modèle de transcription absent » | `scripts/installer-modeles.sh` |
-| Mot de passe perdu | `docker compose exec app lowsper-hub jeton-secours <identifiant>` |
+| La façade s'arrête, `hub.key: permission denied` | La clé n'est pas lisible par elle : voir [HTTPS](#https) |
+| Mot de passe perdu | `docker compose exec app lowsper-hub jeton-secours <identifiant>`, puis « J'ai un jeton » sur l'écran de connexion |
 | Micro refusé sur le téléphone | L'adresse doit être en `https://` et le certificat accepté |
 | Transcription lente | `HUB_MODELE_WHISPER=base`, plus rapide et moins précis |
 | Une fiche a disparu de la recherche | `docker compose exec travailleur lowsper-hub reconstruire` |

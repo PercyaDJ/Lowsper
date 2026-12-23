@@ -34,6 +34,11 @@ def cle_element(reunion_id: str, citation: str) -> str:
     return cle(reunion_id, " ".join(citation.lower().split()))
 
 
+def version(p: sqlite3.Row) -> str:
+    """Empreinte de ce qui est affiché : on ne valide que ce que l'on a lu."""
+    return cle(p["contenu_final"] or p["contenu"], p["citation"] or "")
+
+
 def proposer(
     c: sqlite3.Connection,
     ctx: Contexte,
@@ -95,9 +100,9 @@ def proposer(
                     c.execute("UPDATE propositions SET rang=? WHERE id=?", (rang, ancien["id"]))
                 return None
             c.execute(
-                "UPDATE propositions SET contenu=?, citation=?, rang=?, controles=?, type=?, origine=?, agent=?"
-                " WHERE id=?",
-                (*valeurs, type, origine, agent, ancien["id"]),
+                "UPDATE propositions SET contenu=?, citation=?, rang=?, controles=?, type=?, origine=?, agent=?,"
+                " contenu_final=CASE WHEN ? THEN NULL ELSE contenu_final END WHERE id=?",
+                (*valeurs, type, origine, agent, versions, ancien["id"]),
             )
             c.execute("DELETE FROM objections WHERE proposition_id=?", (ancien["id"],))
             return str(ancien["id"])
@@ -132,18 +137,35 @@ def objecter(
 
 
 def perimer_absentes(
-    c: sqlite3.Connection, ctx: Contexte, reunion_id: str, types: Iterable[str], cles: set[str]
+    c: sqlite3.Connection, ctx: Contexte, reunion_id: str, types: Iterable[str], cles: set[str], garder_ia: bool
 ) -> None:
-    """Après une nouvelle analyse : retire de la liste les propositions ouvertes que la source ne porte plus."""
-    reunions.lire(c, ctx, reunion_id)
+    """Après une nouvelle analyse : retire les éléments ouverts qu'elle ne retrouve plus.
+
+    Un élément décidé reste tant que sa phrase est dans la réunion. garder_ia : l'IA n'a pas répondu
+    cette fois, son silence ne prouve rien.
+    """
     with transaction(c):
+        textes = [r["texte"] for r in reunions.repliques(c, ctx, reunion_id)]
         for t in types:
             for p in c.execute(
-                "SELECT id, cle, etat FROM propositions WHERE reunion_id=? AND type=? AND perimee=0",
+                "SELECT id, cle, etat, origine, citation FROM propositions WHERE reunion_id=? AND type=? AND perimee=0",
                 (reunion_id, t),
             ).fetchall():
-                if p["cle"] not in cles:
+                if p["cle"] in cles:
+                    continue
+                protegee = p["etat"] != "controlee" or (garder_ia and p["origine"] == "ia")
+                if not protegee or not any(p["citation"] in x for x in textes):
                     c.execute("UPDATE propositions SET perimee=1 WHERE id=?", (p["id"],))
+
+
+def perimer_conflits(c: sqlite3.Connection, ctx: Contexte, espace_id: str, chemin: str, sauf: str | None) -> None:
+    """Un seul conflit ouvert par fichier : le plus récent."""
+    ctx.exiger(espace_id, Role.MEMBRE)
+    c.execute(
+        "UPDATE propositions SET perimee=1 WHERE espace_id=? AND type='conflit' AND etat='controlee'"
+        " AND json_extract(contenu, '$.chemin')=? AND id IS NOT ?",
+        (espace_id, chemin, sauf),
+    )
 
 
 def _ligne(c: sqlite3.Connection, ctx: Contexte, pid: str, role: Role = Role.LECTEUR) -> sqlite3.Row:
@@ -159,6 +181,7 @@ def _vue(c: sqlite3.Connection, p: sqlite3.Row) -> dict[str, Any]:
     d["contenu"] = json.loads(p["contenu_final"] or p["contenu"])
     d["controles"] = json.loads(p["controles"])
     d["perimee"] = bool(p["perimee"])
+    d["version"] = version(p)
     d["objections"] = [
         dict(o)
         for o in c.execute(
@@ -224,8 +247,12 @@ def decider(
     contenu: dict[str, Any] | None = None,
     motif: str | None = None,
     commentaire: str = "",
+    lue: str | None = None,
 ) -> str:
-    """Décision d'une personne, présente dans une session. Retourne le nouvel état."""
+    """Décision d'une personne, présente dans une session. Retourne le nouvel état.
+
+    lue : version affichée à cette personne. Un contenu remplacé entre-temps doit être relu.
+    """
     uid = ctx.exiger_humain()
     p = _ligne(c, ctx, pid, Role.MEMBRE)
     if decision not in TRANSITIONS:
@@ -239,10 +266,17 @@ def decider(
     if decision == "rejeter" and motif not in MOTIFS:
         raise Invalide("motif_manquant")
     with transaction(c):
-        etat = c.execute("SELECT etat FROM propositions WHERE id=?", (pid,)).fetchone()[0]
-        if etat not in depuis:
+        p = _ligne(c, ctx, pid, Role.MEMBRE)
+        if p["etat"] not in depuis:
             raise Conflit("deja_decidee")
         rouvre = decision == "rouvrir"
+        if p["perimee"] and decision in ("valider", "modifier"):
+            raise Conflit("perimee")
+        if not rouvre and lue != version(p):
+            raise Conflit("contenu_change")
+        if decision == "valider" and p["contenu_final"]:
+            # Correction d'une personne, revenue dans la liste après un échec d'écriture
+            final, vers = p["contenu_final"], "modifiee"
         c.execute(
             "UPDATE propositions SET etat=?, contenu_final=?, motif=?, commentaire=?, decide_par=?, decide_le=?"
             " WHERE id=?",
@@ -270,6 +304,19 @@ def decider(
             # Le compte rendu et l'e-mail suivent les décisions prises sur les éléments
             ajouter_tache(c, "documents", p["espace_id"], p["reunion_id"])
     return vers
+
+
+def execution_echouee(c: sqlite3.Connection, ctx: Contexte, pid: str, code: str) -> None:
+    """Le fichier n'a pas pu être écrit : la proposition revient dans la liste, avec la raison."""
+    p = _ligne(c, ctx, pid, Role.MEMBRE)
+    with transaction(c):
+        if c.execute(
+            "UPDATE propositions SET etat='controlee', decide_par=NULL, decide_le=NULL"
+            " WHERE id=? AND etat IN ('validee', 'modifiee')",
+            (pid,),
+        ).rowcount:
+            noter(c, ctx.acteur, "execution_echouee", p["espace_id"], pid, erreur=code)
+            objecter(c, ctx, pid, "ecriture_impossible", 3)
 
 
 def executee(c: sqlite3.Connection, ctx: Contexte, pid: str, sorties: list[tuple[str, str]]) -> None:

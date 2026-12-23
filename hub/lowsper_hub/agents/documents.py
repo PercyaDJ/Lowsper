@@ -246,10 +246,7 @@ def definitions(
         for m in (x for d in _DEFINITIONS for x in d.finditer(droite)):
             trouves.setdefault(m[1], (rang, p))
     # Seules les phrases qui portent un sigle ou une formule d'explication sont soumises à l'IA
-    formule = regex.compile(
-        r"c'est[- ]à[- ]dire|veut dire|signifie|on appelle|stands for|means|we call|definition|définition", regex.I
-    )
-    candidates = [(r, p) for r, p in plat if formule.search(p.replace("’", "'")) and len(p.split()) >= 5][:40]
+    candidates = [(r, p) for r, p in plat if _FORMULE.search(p.replace("’", "'")) and len(p.split()) >= 5][:40]
     if client and candidates:
         schema = {
             "type": "object",
@@ -326,6 +323,7 @@ def reporting(langue: str, projet: str, jour: str, faits: Sequence[Fait], synthe
         ("retard", retard),
         ("ouvertes", [f for f in actions if f.statut == "ouverte" and f not in retard]),
         ("faites", [f for f in actions if f.statut == "faite"]),
+        ("autres", [f for f in actions if f.statut not in ("ouverte", "faite")]),
         *((g, [f for f in faits if f.genre == g]) for g in ("decision", "risque", "question")),
     ]
     for cle, liste in groupes:

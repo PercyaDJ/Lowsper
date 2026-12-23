@@ -1,6 +1,7 @@
 """Comptes, sessions, jetons. Aucun secret n'est gardé en clair : seulement son empreinte."""
 
 import hashlib
+import ipaddress
 import secrets
 import sqlite3
 import threading
@@ -20,6 +21,8 @@ _HACHEUR = PasswordHasher()  # Argon2id, paramètres par défaut de la biblioth�
 # Vérifié quand le compte n'existe pas : même durée de réponse
 _LEURRE = _HACHEUR.hash(secrets.token_hex(16))
 _CALCULS = threading.BoundedSemaphore(2)
+# Au-delà, refus immédiat : une connexion qui attend occupe un fil dont tout le Hub a besoin
+_ATTENTE = threading.BoundedSemaphore(6)
 
 SESSION_DUREE = 12 * 3600.0
 SESSION_INACTIVITE = 2 * 3600.0
@@ -27,6 +30,7 @@ JETON_UNIQUE_DUREE = 72 * 3600.0
 MOT_DE_PASSE_MIN = 12
 ESSAIS_MAX = 5  # par compte et par adresse
 ESSAIS_MAX_COMPTE = 30  # par compte, toutes adresses : un tiers ne bloque pas un compte en cinq essais
+ESSAIS_MAX_ADRESSE = 30  # par adresse, tous comptes : un même mot de passe essayé sur chacun
 ESSAIS_FENETRE = 15 * 60.0
 
 
@@ -42,12 +46,13 @@ def _h(secret: str) -> str:
 @contextmanager
 def _calcul() -> Iterator[None]:
     """Argon2 prend 64 Mo par calcul : deux à la fois au plus, pour qu'une rafale ne vide pas la mémoire."""
-    if not _CALCULS.acquire(timeout=10):
+    if not _ATTENTE.acquire(blocking=False):
         raise TropDEssais
     try:
-        yield
+        with _CALCULS:
+            yield
     finally:
-        _CALCULS.release()
+        _ATTENTE.release()
 
 
 def _hacher(mot: str) -> str:
@@ -124,14 +129,20 @@ def creer_premier_admin(c: sqlite3.Connection, jeton: str, identifiant: str, nom
     return uid
 
 
+def _tout_fermer(c: sqlite3.Connection, uid: str) -> None:
+    """Sessions et jetons d'API : un accès volé ne survit pas au changement de mot de passe."""
+    c.execute("DELETE FROM sessions WHERE utilisateur_id=?", (uid,))
+    c.execute("UPDATE jetons_api SET revoque=1 WHERE utilisateur_id=?", (uid,))
+
+
 def activer(c: sqlite3.Connection, jeton: str, mot: str) -> str:
-    """Choix du mot de passe avec un lien d'activation. Les sessions ouvertes sont fermées."""
+    """Choix du mot de passe avec un lien d'activation. Sessions et jetons d'API sont révoqués."""
     _verifier_jeton(c, jeton, premier=False)
     empreinte = _hacher(mot)
     with transaction(c):
         uid = _consommer(c, jeton, premier=False)
         c.execute("UPDATE utilisateurs SET empreinte=? WHERE id=?", (empreinte, uid))
-        c.execute("DELETE FROM sessions WHERE utilisateur_id=?", (uid,))
+        _tout_fermer(c, str(uid))
         noter(c, f"utilisateur:{uid}", "mot_de_passe_defini", objet=uid)
     return str(uid)
 
@@ -145,9 +156,20 @@ class Session:
     csrf: str
 
 
+def _reseau(adresse: str) -> str:
+    """Une box IPv6 dispose de milliards d'adresses : on compte par réseau."""
+    try:
+        a = ipaddress.ip_address(adresse)
+    except ValueError:
+        return adresse
+    return str(ipaddress.ip_network((a, 64), strict=False)) if a.version == 6 else adresse
+
+
 def connexion(c: sqlite3.Connection, identifiant: str, mot: str, adresse: str = "") -> Session:
     compte = _h(identifiant.strip().casefold())
-    limites = {_h(f"{compte}|{adresse}"): ESSAIS_MAX, compte: ESSAIS_MAX_COMPTE}
+    reseau = _h(f"adresse|{_reseau(adresse)}")
+    limites = {_h(f"{compte}|{adresse}"): ESSAIS_MAX, compte: ESSAIS_MAX_COMPTE, reseau: ESSAIS_MAX_ADRESSE}
+    instant = time.time()
     # L'essai est compté avant la vérification : des requêtes simultanées ne passent pas la limite
     with transaction(c):
         c.execute("DELETE FROM tentatives WHERE quand < ?", (time.time() - ESSAIS_FENETRE,))
@@ -156,7 +178,7 @@ def connexion(c: sqlite3.Connection, identifiant: str, mot: str, adresse: str = 
             for cle, maxi in limites.items()
         )
         if not trop:
-            c.executemany("INSERT INTO tentatives VALUES (?,?)", [(cle, time.time()) for cle in limites])
+            c.executemany("INSERT INTO tentatives VALUES (?,?)", [(cle, instant) for cle in limites])
     if trop:
         raise TropDEssais
     u = c.execute("SELECT * FROM utilisateurs WHERE identifiant=? AND actif=1", (identifiant.strip(),)).fetchone()
@@ -171,7 +193,8 @@ def connexion(c: sqlite3.Connection, identifiant: str, mot: str, adresse: str = 
             noter(c, f"utilisateur:{u['id']}" if u else "inconnu", "connexion_refusee")
         raise Invalide("identifiants_incorrects")
     with transaction(c):
-        c.executemany("DELETE FROM tentatives WHERE cle=?", [(cle,) for cle in limites])
+        c.executemany("DELETE FROM tentatives WHERE cle=?", [(cle,) for cle in limites if cle != reseau])
+        c.execute("DELETE FROM tentatives WHERE cle=? AND quand=?", (reseau, instant))
         c.execute("DELETE FROM sessions WHERE expire_le < ?", (time.time(),))
         s = Session(secrets.token_urlsafe(32), secrets.token_urlsafe(32))
         t = time.time()
@@ -291,7 +314,7 @@ def modifier(c: sqlite3.Connection, ctx: Contexte, uid: str, actif: bool, admin:
         if not c.execute("SELECT 1 FROM utilisateurs WHERE admin=1 AND actif=1").fetchone():
             raise Invalide("dernier_admin")
         if not actif:
-            c.execute("DELETE FROM sessions WHERE utilisateur_id=?", (uid,))
+            _tout_fermer(c, uid)
         noter(c, ctx.acteur, "compte_modifie", objet=uid, actif=actif, admin=admin)
 
 
@@ -342,13 +365,15 @@ def creer_jeton_api(
 
 
 def lister_jetons_api(c: sqlite3.Connection, ctx: Contexte) -> list[dict[str, object]]:
+    """Les siens ; tous pour l'administrateur, qui doit pouvoir les révoquer."""
     uid = ctx.exiger_humain()
     return [
         dict(r)
         for r in c.execute(
-            "SELECT id, nom, espace_id, role, cree_le, expire_le FROM jetons_api"
-            " WHERE utilisateur_id=? AND revoque=0 AND expire_le>? ORDER BY cree_le",
-            (uid, time.time()),
+            "SELECT j.id, j.nom, j.espace_id, j.role, j.cree_le, j.expire_le, u.nom AS personne, e.nom AS espace"
+            " FROM jetons_api j JOIN utilisateurs u ON u.id=j.utilisateur_id JOIN espaces e ON e.id=j.espace_id"
+            " WHERE (j.utilisateur_id=? OR ?) AND j.revoque=0 AND j.expire_le>? ORDER BY j.cree_le",
+            (uid, int(ctx.admin), time.time()),
         )
     ]
 

@@ -82,6 +82,9 @@ try {
   await p.getByText('No speech found in this note.').waitFor();
   verifier('note sans réplique : refus expliqué, fichier gardé', (await locaux(p)) === 2);
   await p.getByRole('button', { name: 'Discard' }).click();
+  await p.getByRole('dialog').getByRole('button', { name: 'Discard' }).click();
+  await p.getByText('No speech found in this note.').waitFor({ state: 'detached' });
+  verifier('abandon confirmé : fichier effacé', (await locaux(p)) === 0);
 
   // Tout au clavier
   await aller(p, 'valider');

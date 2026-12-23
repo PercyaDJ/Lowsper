@@ -44,9 +44,11 @@ def texte_sur(s: str) -> str:
     """Texte venu d'une réunion, écrit dans une fiche : aucun HTML, lien ou image ne survit."""
     s = " ".join(s.split())
     s = s.replace("<", "‹").replace(">", "›")
-    s = re.sub(r"!?\[\[", "[ [", s)
+    s = re.sub(r"\[(?=\[)", "[ ", s)
     s = re.sub(r"\]\s*\(", "] (", s).replace("![", "! [")
-    return re.sub(r"\b(https?|ftp|file|javascript|vbscript|data|obsidian):/{0,2}", r"\1 : ", s, flags=re.I)
+    s = re.sub(r"\bwww\.", "www .", s, flags=re.I).replace("\\\\", "\\ \\")
+    s = re.sub(r"\b([a-z][a-z0-9+.-]{0,30})://", r"\1 : ", s, flags=re.I)
+    return re.sub(r"\b(javascript|vbscript|data|file|mailto|tel|sms|obsidian):", r"\1 : ", s, flags=re.I)
 
 
 def _yaml(v: Any) -> str:
@@ -111,7 +113,11 @@ class Coffre:
             return None
         if p.stat().st_size > TAILLE_MAX:
             raise Invalide("fiche_trop_grande")
-        return p.read_text("utf-8", errors="replace")
+        try:
+            return p.read_text("utf-8")
+        except UnicodeDecodeError:
+            # Réenregistrée dans un autre codage : la réécrire détruirait ses accents
+            raise Invalide("fiche_pas_utf8") from None
 
     def lire(self, relatif: str) -> Fiche | None:
         t = self.lire_texte(relatif)
@@ -126,7 +132,7 @@ class Coffre:
         actuel = self.lire_texte(relatif)
         if actuel is not None and actuel != contenu:
             accepte = attendu is not None and hashlib.sha256(actuel.encode()).hexdigest() == attendu
-            if modifie_a_la_main(actuel) and not accepte:
+            if not accepte and (attendu is not None or modifie_a_la_main(actuel)):
                 raise FichierModifie(relatif, actuel)
         p.parent.mkdir(parents=True, exist_ok=True)
         fd, tmp = tempfile.mkstemp(dir=p.parent, prefix=".hub-", suffix=".tmp")
@@ -136,6 +142,9 @@ class Coffre:
                 f.flush()
                 os.fsync(f.fileno())
             Path(tmp).chmod(0o640)
+            # Une retouche faite pendant l'écriture gagne : il ne reste que l'instant du remplacement
+            if (maintenant := self.lire_texte(relatif)) != actuel:
+                raise FichierModifie(relatif, maintenant or "")
             Path(tmp).replace(p)
         except BaseException:
             Path(tmp).unlink(missing_ok=True)

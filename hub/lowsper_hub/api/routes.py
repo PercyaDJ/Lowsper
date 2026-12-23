@@ -3,6 +3,7 @@
 import json
 import secrets
 import sqlite3
+import threading
 from collections.abc import Iterator
 from pathlib import PurePosixPath
 from typing import Annotated, Any
@@ -275,7 +276,8 @@ def commencer_envoi(eid: Id, corps: k.NouvelEnvoi, c: Base, cfg: Cfg, moi: Moi) 
         moi.exiger(eid)
         raise Invalide("format_non_pris_en_charge")
     maxi = {"audio": cfg.audio_taille_mo, "note": 5, "meetily": 1024}[corps.genre] * 1024 * 1024
-    envoi = envois.commencer(c, moi, eid, corps.nom, corps.genre, corps.taille, corps.options.model_dump(), maxi)
+    options = corps.options.model_dump()
+    envoi = envois.commencer(c, moi, eid, corps.nom, corps.genre, corps.taille, options, maxi, cfg.audio)
     return {"id": envoi, "recu": 0, "morceau": envois.MORCEAU}
 
 
@@ -385,7 +387,10 @@ def lire_proposition(pid: Id, c: Base, moi: Moi) -> dict[str, Any]:
 
 @routeur.post("/propositions/{pid}/decision", tags=["propositions"])
 def decider(pid: Id, corps: k.Decision, c: Base, moi: Moi) -> dict[str, str]:
-    return {"etat": propositions.decider(c, moi, pid, corps.decision, corps.contenu, corps.motif, corps.commentaire)}
+    etat = propositions.decider(
+        c, moi, pid, corps.decision, corps.contenu, corps.motif, corps.commentaire, corps.version
+    )
+    return {"etat": etat}
 
 
 def _telecharger(contenu: str | bytes, type_: str, nom: str) -> Response:
@@ -434,6 +439,9 @@ def _passages(c: sqlite3.Connection, moi: Contexte, eid: str, mots: list[str], t
     return sortie
 
 
+_IA_LIBRE = threading.Lock()
+
+
 def _extrait(corps: str, mots: list[str]) -> str:
     """Ligne de la fiche qui contient le plus de mots cherchés, sans marques Markdown."""
     lignes = [regex.sub(r"[>*#|\[\]]+", " ", x).strip(" -") for x in corps.split("\n")]
@@ -458,10 +466,19 @@ def question(eid: Id, corps: k.Question, r: Request, c: Base, cfg: Cfg, moi: Moi
     par_cle = {(t["genre"], t["objet"], t["rang"]): t for t in trouves}
     passages = [repondeur.Passage(t["genre"], t["objet"], t["rang"], t["titre"], t["texte"]) for t in trouves]
     tracer = chaine.traceur(c, Contexte.systeme("question", eid), eid, None)
+    # Une question à l'IA à la fois : les suivantes ont tout de suite la réponse par mots
     client = chaine.pour(r.app.state.client, cfg, "repondeur")
-    retenus, methode = repondeur.repondre(client, corps.question, passages, langue, tracer)
+    libre = client is not None and _IA_LIBRE.acquire(blocking=False)
+    try:
+        retenus, methode = repondeur.repondre(client if libre else None, corps.question, passages, langue, tracer)
+    finally:
+        if libre:
+            _IA_LIBRE.release()
     proches = [] if retenus else repondeur.proches(corps.question, passages)
-    lire = lambda liste: [par_cle[p.genre, p.objet, p.rang] for p in liste]  # noqa: E731
+
+    def lire(liste: list[repondeur.Passage]) -> list[dict[str, Any]]:
+        return [par_cle[p.genre, p.objet, p.rang] for p in liste]
+
     return {"passages": lire(retenus), "proches": lire(proches), "methode": methode}
 
 

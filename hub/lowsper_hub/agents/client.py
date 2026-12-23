@@ -30,8 +30,15 @@ class ClientIA(Protocol):
     def completer(self, systeme: str, message: str, schema: dict[str, Any], jetons_max: int) -> Reponse: ...
 
 
-def est_privee(url: str) -> bool:
-    """Vrai si toutes les adresses de l'hôte sont internes. Vérifié avant chaque appel."""
+# Liste écrite, et non « is_private » : Python y range aussi des adresses qui mènent dehors (2002::/16)
+_INTERNES = [
+    ipaddress.ip_network(r)
+    for r in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "fc00::/7", "::1/128")
+]
+
+
+def adresse_privee(url: str) -> str | None:
+    """Adresse à joindre si toutes celles de l'hôte sont internes, sinon None. Vérifiée avant chaque appel."""
     u = urlsplit(url)
     if u.scheme not in ("http", "https") or not u.hostname:
         raise IAIndisponible("adresse_invalide")
@@ -40,7 +47,11 @@ def est_privee(url: str) -> bool:
     except OSError:
         raise IAIndisponible("hote_introuvable") from None
     adresses = [ipaddress.ip_address(str(i[4][0]).split("%")[0]) for i in infos]
-    return all((a.is_private or a.is_loopback) and not a.is_unspecified for a in adresses)
+    return str(adresses[0]) if adresses and all(any(a in r for r in _INTERNES) for a in adresses) else None
+
+
+def est_privee(url: str) -> bool:
+    return adresse_privee(url) is not None
 
 
 class ClientOpenAI:
@@ -51,8 +62,14 @@ class ClientOpenAI:
         self._delai = delai_s
 
     def completer(self, systeme: str, message: str, schema: dict[str, Any], jetons_max: int) -> Reponse:
-        if not self._externe and not est_privee(self._url):
-            raise IAIndisponible("adresse_externe_refusee")
+        url, entetes, extensions = httpx.URL(f"{self._url}/chat/completions"), {}, {}
+        if not self._externe:
+            adresse = adresse_privee(self._url)
+            if adresse is None:
+                raise IAIndisponible("adresse_externe_refusee")
+            # On joint l'adresse contrôlée, sans redemander le nom : un DNS qui change ne détourne rien
+            entetes, extensions = {"Host": url.netloc.decode()}, {"sni_hostname": url.host}
+            url = url.copy_with(host=adresse)
         corps = {
             "model": self.modele,
             "messages": [{"role": "system", "content": systeme}, {"role": "user", "content": message}],
@@ -68,7 +85,7 @@ class ClientOpenAI:
         try:
             # Ni proxy d'environnement, ni redirection : la requête va où le contrôle a regardé
             with httpx.Client(trust_env=False, follow_redirects=False, timeout=self._delai) as h:
-                r = h.post(f"{self._url}/chat/completions", json=corps)
+                r = h.post(url, json=corps, headers=entetes, extensions=extensions)
             r.raise_for_status()
             d = r.json()
             usage = d.get("usage") or {}

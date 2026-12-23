@@ -5,7 +5,7 @@ import * as envois from './envois.js';
 const FORMATS = [['audio/webm;codecs=opus', 'webm'], ['audio/mp4', 'm4a'], ['audio/ogg;codecs=opus', 'ogg']]; // prettier-ignore
 
 export const courant = { actif: false, entree: null, debut: 0, cumul: 0, pause: false, niveau: 0 };
-let enregistreur, flux, verrou, contexte, suite;
+let enregistreur, flux, verrou, contexte, suite, garde;
 
 export const possible = () => !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
 
@@ -19,7 +19,8 @@ async function garderEcran() {
 
 const signaler = () => dispatchEvent(new CustomEvent('hub:micro'));
 
-export async function demarrer(options, titre) {
+/** limite : durée au-delà de laquelle le serveur refuserait le son, en secondes. */
+export async function demarrer(options, titre, limite) {
   const f = FORMATS.find(([m]) => MediaRecorder.isTypeSupported(m));
   if (!f) throw new Erreur('micro_format');
   try {
@@ -61,6 +62,12 @@ export async function demarrer(options, titre) {
     erreur: null,
     coupe: false,
   });
+  // Ici et non dans l'écran d'enregistrement : la limite vaut aussi quand on regarde autre chose
+  garde = setInterval(() => {
+    if (ecoule() < limite) return;
+    clearInterval(garde);
+    void arreter(true).then(() => dispatchEvent(new CustomEvent('hub:limite')));
+  }, 1000);
   mesurer();
   await garderEcran();
   signaler();
@@ -96,6 +103,7 @@ export function basculerPause() {
 }
 
 export async function arreter(garder, options) {
+  clearInterval(garde);
   const fini = new Promise((ok) => enregistreur.addEventListener('stop', ok, { once: true }));
   if (enregistreur.state !== 'inactive') {
     enregistreur.stop();
@@ -108,7 +116,7 @@ export async function arreter(garder, options) {
   const { entree } = courant;
   Object.assign(courant, { actif: false, entree: null, pause: false, niveau: 0 });
   if (garder) await envois.terminer(entree, options);
-  else await envois.supprimer(entree.id);
+  else await envois.supprimer(entree);
   signaler();
 }
 

@@ -76,7 +76,7 @@ def charger(c: sqlite3.Connection, attente: Callable[[sqlite3.Connection, Contex
 
 def _valider(c: sqlite3.Connection, ctx: Contexte, p: dict[str, Any]) -> None:
     with contextlib.suppress(Conflit):  # refaite entre-temps : la version à jour reste à valider
-        propositions.decider(c, ctx, p["id"], "valider")
+        propositions.decider(c, ctx, p["id"], "valider", lue=p["version"])
 
 
 def _decider(c: sqlite3.Connection, ctx: Contexte, eid: str, rid: str, d: dict[str, Any], elements: bool) -> None:
@@ -85,8 +85,8 @@ def _decider(c: sqlite3.Connection, ctx: Contexte, eid: str, rid: str, d: dict[s
         if elements != bool(citation):
             continue
         if motif := d["rejets"].get(citation):
-            propositions.decider(c, ctx, p["id"], "rejeter", motif=motif)
+            propositions.decider(c, ctx, p["id"], "rejeter", motif=motif, lue=p["version"])
         elif correction := d["corrections"].get(citation):
-            propositions.decider(c, ctx, p["id"], "modifier", {**p["contenu"], **correction})
+            propositions.decider(c, ctx, p["id"], "modifier", {**p["contenu"], **correction}, lue=p["version"])
         else:
             _valider(c, ctx, p)

@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import shutil
 import sqlite3
 import time
 from pathlib import Path
@@ -15,11 +16,13 @@ from .contexte import Conflit, Contexte, Introuvable, Invalide, Role
 
 MORCEAU = 4 * 1024 * 1024
 EN_COURS_MAX = 20
+QUOTA = 10 * 1024**3  # octets par personne, tant que le son n'est pas purgé (24 h au plus)
+RESERVE = 1024**3  # place toujours laissée sur le disque
 
 
 def commencer(
     c: sqlite3.Connection, ctx: Contexte, espace_id: str, nom: str, genre: str, taille: int, options: dict[str, Any],
-    taille_max: int,
+    taille_max: int, dossier: Path,
 ) -> str:  # fmt: skip
     ctx.exiger(espace_id, Role.MEMBRE)
     if not 0 < taille <= taille_max:
@@ -31,6 +34,13 @@ def commencer(
         ).fetchone()[0]
         if n >= EN_COURS_MAX:
             raise Invalide("trop_d_envois")
+        total = c.execute(
+            "SELECT coalesce(sum(taille), 0) FROM envois WHERE utilisateur_id IS ?", (ctx.utilisateur_id,)
+        ).fetchone()[0]
+        if total + taille > QUOTA:
+            raise Invalide("trop_d_envois")
+        if shutil.disk_usage(dossier).free < taille + RESERVE:
+            raise Invalide("disque_plein")
         c.execute(
             "INSERT INTO envois (id, espace_id, utilisateur_id, nom, genre, taille, options, cree_le)"
             " VALUES (?,?,?,?,?,?,?,?)",

@@ -70,4 +70,8 @@ def verifier(c: sqlite3.Connection, tete_attendue: str | None = None) -> Verific
             return Verification(False, nombre, precedente, r["id"], vue)
         precedente, nombre = calcul, nombre + 1
         vue = vue or calcul == tete_attendue
+    # Lignes retirées à la fin : la base se souvient du dernier numéro donné
+    donnees = c.execute("SELECT coalesce(max(seq), 0) FROM sqlite_sequence WHERE name='journal'").fetchone()[0]
+    if donnees > nombre:
+        return Verification(False, nombre, precedente, nombre + 1, vue)
     return Verification(vue, nombre, precedente, None, vue)

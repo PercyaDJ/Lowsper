@@ -3833,3 +3833,32 @@ donne le chiffre à croire. Les deux sont publiés.
   écrite et datée dans `hub/.trivyignore`. Celles sans correctif sont listées et analysées dans
   `docs/hub/securite.md`.
 - **Workflow séparé** `.github/workflows/hub.yml` : la CI de la page n'est pas touchée.
+
+## 66. Lowsper Hub : ce que les relectures ont changé (décembre 2026)
+
+Trois relectures par des agents sans contexte, avec des scripts de preuve. Les choix qui en sortent :
+
+- **On valide ce qu'on a lu.** Chaque proposition porte l'empreinte de son contenu ; la décision la
+  renvoie. Si le contenu a changé entre-temps, rien n'est écrit et l'écran montre la nouvelle version.
+- **Un échec d'écriture revient à la personne.** Disque plein, fichier verrouillé : après trois essais
+  la proposition repasse dans la file avec l'objection « écriture impossible », au lieu de rester
+  « validée » sans fiche.
+- **Une phrase de synthèse doit tenir dans une seule source.** Assembler deux sources vraies suffit à
+  fabriquer une phrase fausse (« Noé garde le fournisseur » à partir de deux répliques).
+- **Refuser tôt plutôt que mettre en attente.** Une requête qui attend occupe un fil dont tout le
+  service a besoin : connexions et questions à l'IA en trop sont refusées, ou servies sans IA.
+- **64 Ko pour un corps JSON**, 512 Ko pour un compte rendu corrigé : décodé, un JSON pèse jusqu'à
+  vingt fois sa taille, et il l'est avant de savoir qui parle.
+- **Un droit retiré éteint ses jetons pour de bon.** Le rendre ne les ranime pas.
+- **Réseau interne « isolé » de la machine hôte.** Exige Docker 28. Avec 25 et 26, l'option devrait être
+  ignorée et 27 devrait la refuser : lu dans la documentation, non vérifié. Le script de non-fuite le
+  signale.
+- **La règle de découpage en phrases** diffère du JavaScript par sa forme (temps linéaire), pas par
+  son résultat : le test de parité le vérifie.
+- **Un onglet est propriétaire de ce qu'il enregistre** (verrous du navigateur, `navigator.locks`). Un
+  second onglet prenait l'enregistrement en cours pour une épave et le coupait en deux.
+- **Un refus du serveur n'est jamais sans issue** : réessayer, garder le fichier sur l'appareil, ou
+  abandonner après confirmation. Le serveur tolère deux minutes au-delà de la durée maximale, parce
+  qu'un téléphone à l'écran éteint s'arrête en retard.
+- **Se déconnecter sans réseau** est mémorisé et exécuté avant toute autre demande au serveur.
+- Ces cas sont rejoués par `hub/tests/e2e/incidents.mjs`.

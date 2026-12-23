@@ -120,7 +120,22 @@ def remplacer_repliques(c: sqlite3.Connection, ctx: Contexte, rid: str, replique
     with transaction(c):
         c.execute("DELETE FROM repliques WHERE reunion_id=?", (rid,))
         _ajouter(c, rid, 0, repliques)
+        _recaler(c, rid, repliques)
         reindexer(c, ctx, rid)
+
+
+def _recaler(c: sqlite3.Connection, rid: str, repliques: list[Replique]) -> None:
+    """Chaque citation suit sa phrase : sinon, elle serait attribuée à qui parle maintenant à ce rang."""
+    for p in c.execute(
+        "SELECT id, rang, citation FROM propositions WHERE reunion_id=? AND citation IS NOT NULL AND rang IS NOT NULL",
+        (rid,),
+    ).fetchall():
+        rangs = [i for i, r in enumerate(repliques) if p["citation"] in r.texte]
+        if rangs:
+            rang = min(rangs, key=lambda i: abs(i - p["rang"]))
+            c.execute("UPDATE propositions SET rang=? WHERE id=?", (rang, p["id"]))
+        else:
+            c.execute("UPDATE propositions SET perimee=1 WHERE id=?", (p["id"],))
 
 
 def _ajouter(c: sqlite3.Connection, rid: str, rang: int, repliques: list[Replique]) -> None:

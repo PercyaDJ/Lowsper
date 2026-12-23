@@ -13,10 +13,11 @@ export COMPOSE_PROJECT_NAME=lowsper-hub-essai HUB_ADRESSE=127.0.0.1 HUB_PORT=${H
 URL="https://localhost:$HUB_PORT"
 nettoyer() {
   docker compose down -v >/dev/null 2>&1
-  # Les fiches appartiennent à l'utilisateur du conteneur
-  docker run --rm --user 0 -v "$D:/essai" --entrypoint sh lowsper-hub:local -c 'rm -rf /essai/*' && rmdir "$D"
+  fiches 'rm -rf /essai/*' && rmdir "$D"
 }
 trap nettoyer EXIT
+# Les fiches appartiennent à l'utilisateur du conteneur : on les lit avec lui
+fiches() { docker run --rm --user 0 -v "$D:/essai" --entrypoint sh lowsper-hub:local -c "$1"; }
 hub() { docker compose exec -T app lowsper-hub "$@"; }
 verifier() { if "${@:2}"; then echo "  ok    $1"; else echo "  ÉCHEC $1"; exit 1; fi; }
 
@@ -37,17 +38,17 @@ for s in app travailleur facade; do
   verifier "$s : ni root, ni écriture dans l'image" sh -c "docker compose exec -T $s sh -c '[ \$(id -u) != 0 ] && ! touch /essai 2>/dev/null'"
 done
 hub demo
-FICHES=$(find "$D/savoir" -name '*.md' | wc -l)
+FICHES=$(fiches "find /essai/savoir -name '*.md' | wc -l")
 verifier "démonstration chargée par une commande ($FICHES fiches)" test "$FICHES" -gt 30
 ARCHIVE=$(scripts/sauvegarder.sh "$D/sauvegarde")
-cp -r "$D/savoir" "$D/avant"
+fiches 'cp -r /essai/savoir /essai/avant'
 verifier "sauvegarde lisible par son seul propriétaire" test "$(stat -c %a "$ARCHIVE" 2>/dev/null || stat -f %Lp "$ARCHIVE")" = 600
 
 docker compose down -v 2>&1 | tail -n 1
-docker run --rm --user 0 -v "$D:/essai" --entrypoint sh lowsper-hub:local -c 'rm -rf /essai/savoir/*'
+fiches 'rm -rf /essai/savoir/*'
 docker compose up -d --wait 2>&1 | tail -n 1
 scripts/restaurer.sh "$ARCHIVE" 2>&1 | tail -n 1
-verifier "restauration sur une instance vide : mêmes fiches" diff -r -x '.*' "$D/avant" "$D/savoir"
+verifier "restauration sur une instance vide : mêmes fiches" fiches "diff -r -x '.*' /essai/avant /essai/savoir"
 verifier "journal intact après restauration" hub verifier-journal
 certificat # une instance neuve a son propre certificat
 CODE=$(appel -o /dev/null -w '%{http_code}' -d "{\"identifiant\":\"essai\",\"mot_de_passe\":\"$MOT\"}" "$URL/api/connexion")

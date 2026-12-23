@@ -63,6 +63,7 @@ _ECHEANCES = [
 def echeance_dite(phrase: str) -> str:
     """Mots exacts de l'échéance dans la phrase, ou une chaîne vide."""
     droite = phrase.replace("’", "'")
+    trouvees: list[tuple[int, int]] = []
     for m in _ECHEANCES:
         for t in m.finditer(droite):
             # « lundi dernier », « last Friday » : du passé, pas une échéance
@@ -70,8 +71,14 @@ def echeance_dite(phrase: str) -> str:
                 r"\blast $", droite[: t.start()], _I
             ):
                 continue
-            return phrase[t.start() : t.end()]
-    return ""
+            if all(t.end() <= a or t.start() >= b for a, b in trouvees):
+                trouvees.append((t.start(), t.end()))
+    # Deux dates dans la phrase : laquelle est l'échéance ? On ne choisit pas à la place des gens
+    return phrase[slice(*trouvees[0])] if len(trouvees) == 1 else ""
+
+
+def date_du_calendrier(dite: str) -> bool:
+    return bool(regex.search(rf"\b(?:{_M}|{_MO})\b", dite, _I))
 
 
 def _rang(mot: str, *listes: list[str]) -> int | None:
@@ -123,8 +130,9 @@ def _calculer(s: str, jour: date) -> date | None:
                 d = date(annee, mois + 1, n)
             except ValueError:
                 return None
+            # Une date déjà passée ne devient l'an prochain que si c'est proche : décembre, puis janvier
             if d >= jour:
-                return d
+                return d if (d - jour).days <= 183 or d.year == jour.year else None
         return None
     if "après-demain" in s:
         return jour + timedelta(days=2)
@@ -170,8 +178,8 @@ _MOI = regex.compile(r"\b(je|j'|i'll|i will|i'm|i am|i can|i shall|let me|leave 
 _MOTS_DEBUT = frozenset(
     "Alors Bon Donc Ok Okay Oui Non Et Mais Merci Parfait Super Bien Très Si On Nous Vous Tu Je Il Elle Ça Then So Yes "
     "No And But Thanks Great Good Well If We You I It They He She Le La Les Pour Pas Ce Cette The For Not This That "
-    "Puis Ensuite Sinon Now Right".split()
-)
+    "Puis Ensuite Sinon Now Right Aujourd'hui Demain Hier Après-demain Today Tomorrow Yesterday Tonight".split()
+) | {m.capitalize() for m in _JOURS + _DAYS + _MOIS + _MONTHS}
 _COLLECTIFS = frozenset({"participants", "participant", "intervenants", "?", ""})
 
 

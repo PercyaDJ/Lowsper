@@ -25,6 +25,12 @@ export async function montrer(zone, { suite }) {
   let detaillee = null;
   let demande = 0;
   let relire;
+  let modification = false; // pendant une modification, ni raccourci ni balayage
+  let fini = false;
+  const veiller = () => {
+    clearTimeout(relire);
+    if (!fini) relire = setTimeout(() => attendre().catch(veiller), 3000);
+  };
 
   function dessinerListe() {
     liste.replaceChildren(...props.map((p, i) =>
@@ -38,9 +44,9 @@ export async function montrer(zone, { suite }) {
     // Les documents sont refaits après chaque décision : relire avant de dire que tout est fini
     if (!props.length) props = await charger();
     if (!props.length) {
-      clearTimeout(relire);
-      relire = setTimeout(() => attendre().catch(() => {}), 3000);
-      zone.replaceChildren(h('h1', {}, t('valider.titre')), h('div', { class: 'vide' }, h('h2', {}, t('valider.vide')), h('p', {}, t('valider.videTexte')), h('a', { class: 'btn', href: '#/' }, t('nav.accueil')))); // prettier-ignore
+      veiller();
+      // Déjà affiché : le refaire toutes les trois secondes ferait perdre sa place au clavier
+      if (!zone.querySelector('#rien')) zone.replaceChildren(h('h1', {}, t('valider.titre')), h('div', { class: 'vide', id: 'rien' }, h('h2', {}, t('valider.vide')), h('p', {}, t('valider.videTexte')), h('a', { class: 'btn', href: '#/' }, t('nav.accueil')))); // prettier-ignore
       return;
     }
     rang = Math.min(Math.max(0, i), props.length - 1);
@@ -51,6 +57,7 @@ export async function montrer(zone, { suite }) {
       const p = await get(`/propositions/${props[rang].id}`);
       if (moi !== demande) return;
       detaillee = p;
+      modification = false;
       detail.replaceChildren(...carte(p, decider, modifier));
       if (focus) detail.focus({ preventScroll: true });
     } catch (e) {
@@ -64,7 +71,7 @@ export async function montrer(zone, { suite }) {
     occupe = true;
     const p = detaillee;
     try {
-      await api('POST', `/propositions/${p.id}/decision`, corps);
+      await api('POST', `/propositions/${p.id}/decision`, { ...corps, version: p.version });
       props = props.filter((x) => x.id !== p.id);
       const annuler = corps.decision === 'rejeter' && [t('annuler'), async () => {
         try {
@@ -75,14 +82,19 @@ export async function montrer(zone, { suite }) {
           annoncer(erreurLisible(e.code));
         }
       }]; // prettier-ignore
-      annoncer(t(`fait.${corps.decision}`), annuler);
+      const telecharger = p.type === 'email' && corps.decision !== 'rejeter' && [
+        t('telecharger.email'),
+        () => h('a', { href: `/api/propositions/${p.id}/brouillon.eml`, download: '' }).click(),
+      ]; // prettier-ignore
+      annoncer(t(`fait.${corps.decision}`), annuler || telecharger);
       await aller(rang, true);
       void compter();
     } catch (e) {
       annoncer(erreurLisible(e.code));
       if (e.statut === 409) {
         props = await charger();
-        await aller(rang);
+        const ici = props.findIndex((x) => x.id === p.id);
+        await aller(ici < 0 ? rang : ici, true);
       }
     } finally {
       occupe = false;
@@ -91,6 +103,7 @@ export async function montrer(zone, { suite }) {
 
   function modifier() {
     const p = detaillee;
+    modification = true;
     detail.replaceChildren(
       formulaire(
         p,
@@ -109,13 +122,21 @@ export async function montrer(zone, { suite }) {
 
   // Raccourcis actifs seulement quand le détail a le focus : une lettre tapée ailleurs ne décide rien
   detail.addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (
+      modification ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.altKey ||
+      e.repeat ||
+      /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)
+    )
+      return;
     const f = { v: () => peut('membre') && decider({ decision: 'valider' }), m: () => peut('membre') && modifiable(detaillee) && modifier(), r: () => peut('membre') && rejeter(), ArrowRight: () => aller(rang + 1, true), ArrowLeft: () => aller(rang - 1, true), n: () => aller(rang + 1, true), p: () => aller(rang - 1, true) }[e.key]; // prettier-ignore
     if (!f) return;
     e.preventDefault();
     void f();
   });
-  balayage(detail, (sens) => aller(rang + sens));
+  balayage(detail, (sens) => modification || aller(rang + sens));
 
   const attendre = async () => {
     props = await charger();
@@ -127,7 +148,10 @@ export async function montrer(zone, { suite }) {
   const installer = () => zone.replaceChildren(h('h1', {}, t('valider.titre')), h('div', { class: 'deux' }, h('div', { class: 'colonne' }, position, liste), h('div', {}, detail, h('p', { class: 'fin raccourcis' }, t('valider.raccourcis'))))); // prettier-ignore
   if (props.length) installer();
   await aller(rang);
-  return () => clearTimeout(relire);
+  return () => {
+    fini = true;
+    clearTimeout(relire);
+  };
 }
 
 /** Du doigt : glisser à gauche ou à droite change de proposition. Jamais de décision par un geste. */

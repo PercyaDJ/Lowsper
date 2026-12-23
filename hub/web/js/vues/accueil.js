@@ -22,12 +22,21 @@ export async function montrer(zone, { route }) {
 
   let minuteur;
   const file = async () => attente.replaceChildren(...(await fileLocale()));
+  let fini = false;
+  let affiche;
   const lire = async () => {
     clearTimeout(minuteur);
-    const d = await get(ici('/reunions'));
-    dessinerListe(liste, d);
-    const actif = d.taches || d.reunions.some((r) => EN_COURS.includes(r.etat));
-    minuteur = setTimeout(() => lire().catch(() => (minuteur = setTimeout(lire, 10000))), actif ? 2000 : 15000);
+    let delai = 10000; // après une panne, on continue de demander
+    try {
+      const d = await get(ici('/reunions'));
+      delai = d.taches || d.reunions.some((r) => EN_COURS.includes(r.etat)) ? 2000 : 15000;
+      // Redessiner sans raison ferait perdre sa place au clavier et au lecteur d'écran
+      if (JSON.stringify(d) !== affiche) dessinerListe(liste, d);
+      affiche = JSON.stringify(d);
+    } finally {
+      clearTimeout(minuteur);
+      if (!fini) minuteur = setTimeout(recu, delai);
+    }
   };
   const recu = () => void lire().catch(() => {});
   addEventListener('hub:envois', file);
@@ -39,9 +48,9 @@ export async function montrer(zone, { route }) {
     // Sans réseau, enregistrer reste possible : seule la liste manque
     if (e.code !== 'hors_ligne') throw e;
     liste.replaceChildren(h('div', { class: 'vide', role: 'status' }, h('p', {}, t('accueil.horsLigne'))));
-    minuteur = setTimeout(recu, 10000);
   }
   return () => {
+    fini = true;
     clearTimeout(minuteur);
     removeEventListener('hub:envois', file);
     removeEventListener('hub:recu', recu);
@@ -95,12 +104,28 @@ async function deposer(f) {
   }
 }
 
+async function abandonner(e) {
+  const texte = t(e.micro ? 'micro.jeterTexte' : 'envoi.abandonnerTexte');
+  const r = await dialogue(t('envoi.abandonnerTitre'), h('p', {}, texte), [
+    [t('annuler'), ''],
+    [t('envoi.abandonner'), 'oui', 'danger'],
+  ]);
+  if (r) await envois.supprimer(e);
+}
+
+/** Copie de l'enregistrement dans les fichiers de l'appareil, quoi que dise le serveur. */
+async function garder(e) {
+  const url = URL.createObjectURL(await envois.assembler(e));
+  h('a', { href: url, download: e.nom }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
 async function fileLocale() {
   const tous = (await envois.lister()).filter((e) => e.pret);
-  const coupes = await envois.interrompus(micro.courant.entree?.id);
+  const coupes = await envois.interrompus();
   const lignes = coupes.map((e) =>
     h('li', { class: 'carte ligne' }, h('div', {}, h('strong', {}, e.nom), h('p', { class: 'fin' }, t('envoi.interrompu'))),
-      h('div', { class: 'boutons' }, h('button', { class: 'btn', type: 'button', onclick: () => envois.supprimer(e.id) }, t('supprimer')),
+      h('div', { class: 'boutons' }, h('button', { class: 'btn', type: 'button', onclick: () => abandonner(e) }, t('supprimer')),
         h('button', { class: 'btn principal', type: 'button', onclick: () => envois.terminer(e) }, t('envoi.recuperer'))))); // prettier-ignore
   for (const e of tous) {
     const p = envois.avancement.get(e.id);
@@ -108,7 +133,10 @@ async function fileLocale() {
       h('li', { class: 'carte ligne' }, h('div', {}, h('strong', {}, e.nom),
         h('p', { class: e.erreur ? 'erreur' : 'fin' }, e.erreur ? erreurLisible(e.erreur) : p === undefined ? t('envoi.attente') : t('envoi.envoi')),
         p !== undefined && h('progress', { max: '1', value: String(p), 'aria-label': t('envoi.envoi') })),
-        (e.erreur || p === undefined) && h('button', { class: 'btn', type: 'button', onclick: () => envois.supprimer(e.id) }, t('envoi.abandonner'))),
+        (e.erreur || p === undefined) && h('div', { class: 'boutons' },
+          h('button', { class: 'btn', type: 'button', onclick: () => abandonner(e) }, t('envoi.abandonner')),
+          e.micro && h('button', { class: 'btn', type: 'button', onclick: () => garder(e) }, t('envoi.garder')),
+          e.erreur && h('button', { class: 'btn principal', type: 'button', onclick: () => envois.retenter(e) }, t('reessayer')))),
     ); // prettier-ignore
   }
   return lignes.length ? [h('h2', {}, t('envoi.titre')), h('ul', { class: 'liste' }, lignes)] : [];
@@ -145,14 +173,15 @@ export function etatDe(r) {
 function enregistrer(zone) {
   const dessiner = () => zone.replaceChildren(...(micro.courant.actif ? pendant() : avant()));
   let minuteur;
+  const dessinerLimite = () => (location.hash = '#/');
   addEventListener('hub:micro', dessiner);
+  addEventListener('hub:limite', dessinerLimite);
   dessiner();
   const battre = () => {
     const c = document.getElementById('chrono');
     if (c && micro.courant.actif) {
       c.textContent = minutes(micro.ecoule());
       document.getElementById('niveau').value = micro.courant.pause ? 0 : micro.courant.niveau;
-      if (micro.ecoule() > etat.session.limites.audio_min * 60) void finir(true);
     }
     minuteur = setTimeout(battre, 250);
   };
@@ -160,6 +189,7 @@ function enregistrer(zone) {
   return () => {
     clearTimeout(minuteur);
     removeEventListener('hub:micro', dessiner);
+    removeEventListener('hub:limite', dessinerLimite);
   };
 }
 
@@ -198,7 +228,7 @@ function avant() {
         const f = Object.fromEntries(new FormData(e.target));
         const nom = f.titre.trim() || t('micro.sansTitre', { h: heureLocale() });
         try {
-          await micro.demarrer({ titre: nom, projet: f.projet.trim(), langue: f.langue, date: jourLocal(), heure: heureLocale() }, nom.replace(/[\\/:*?"<>|]/g, '-').slice(0, 80)); // prettier-ignore
+          await micro.demarrer({ titre: nom, projet: f.projet.trim(), langue: f.langue, date: jourLocal(), heure: heureLocale() }, nom.replace(/[\\/:*?"<>|]/g, '-').slice(0, 80), etat.session.limites.audio_min * 60); // prettier-ignore
         } catch (x) {
           erreur.textContent = erreurLisible(x.code || 'micro_absent');
           b.disabled = false;

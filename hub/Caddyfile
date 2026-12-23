@@ -4,6 +4,8 @@
 	# Ni page d'état, ni télémétrie, ni autorité publique : le certificat vient de l'autorité interne,
 	# ou des fichiers donnés dans HUB_CERTIFICAT
 	skip_install_trust
+	# Un navigateur n'annonce pas le nom demandé quand l'adresse est un nombre (192.168.1.20)
+	default_sni {$HUB_NOM:localhost}
 	servers {
 		protocols h1 h2
 		# En-têtes démesurés refusés d'emblée (CVE-2026-97048, voir docs/hub/securite.md)

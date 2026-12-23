@@ -1,7 +1,7 @@
 // Cadre de l'application : session, navigation, bandeaux, raccourcis de langue et de thème.
 import { api, Erreur, etat, get } from './api.js';
 import { annoncer, dialogue, h, icone } from './dom.js';
-import { courant } from './enregistreur.js';
+import { arreter, courant } from './enregistreur.js';
 import * as envois from './envois.js';
 import { erreurLisible, langueActuelle, langueInitiale, reglerLangue, t } from './i18n.js';
 import * as accueil from './vues/accueil.js';
@@ -42,11 +42,19 @@ const memoire = {
 export async function ouvrirSession() {
   try {
     etat.session = await get('/session');
+    if (memoire.lire('hub.sortie')) {
+      // Déconnexion demandée sans réseau : elle passe avant tout le reste
+      await api('POST', '/deconnexion');
+      memoire.ecrire('hub.sortie', null);
+      etat.session = null;
+      return false;
+    }
     // De quoi enregistrer sans réseau la prochaine fois : ni jeton, ni contenu
     const { id, nom, admin: a, espaces, limites } = etat.session;
     memoire.ecrire('hub.derniere', JSON.stringify({ id, nom, admin: a, limites, espaces: espaces.map((e) => ({ id: e.id, nom: e.nom, role: e.role, langue: e.langue })) })); // prettier-ignore
   } catch (e) {
     if (e.code === 'non_connecte') {
+      memoire.ecrire('hub.sortie', null);
       etat.session = null;
       return false;
     }
@@ -67,7 +75,10 @@ async function quitter() {
     ]);
     if (!r) return;
   }
-  await api('POST', '/deconnexion').catch(() => {});
+  // Le micro ne survit pas à la personne qui l'a ouvert : ce qui est capté est gardé
+  if (courant.actif) await arreter(true).catch(() => {});
+  memoire.ecrire('hub.sortie', '1');
+  await api('POST', '/deconnexion').then(() => memoire.ecrire('hub.sortie', null)).catch(() => {}); // prettier-ignore
   memoire.ecrire('hub.derniere', null);
   etat.session = etat.espace = null;
   await demarrer();
@@ -108,8 +119,10 @@ function cadre() {
     vue = h('main', { id: 'vue', class: 'etroit', tabindex: '-1' });
     racine.replaceChildren(
       h('header', { class: 'haut' }, marque(), h('div', { class: 'droite' }, boutonsReglage())),
+      h('div', { id: 'bandeaux' }),
       vue
     );
+    bandeaux();
     return;
   }
   const espaces = h(
@@ -145,6 +158,12 @@ function cadre() {
 function bandeaux() {
   const zone = document.getElementById('bandeaux');
   if (!zone) return;
+  if (!etat.session) {
+    // Session expirée pendant un enregistrement : le micro reste visible, et peut être arrêté
+    const fin = h('button', { class: 'btn', type: 'button', onclick: () => arreter(true).catch(() => {}) }, t('micro.terminer')); // prettier-ignore
+    zone.replaceChildren(...(courant.actif ? [h('div', { class: 'bandeau rouge', role: 'alert' }, icone('micro'), h('span', {}, t('micro.enCours')), fin)] : [])); // prettier-ignore
+    return;
+  }
   const horsLigne = !navigator.onLine || etat.session?.csrf === null;
   zone.replaceChildren(
     ...[
@@ -171,11 +190,17 @@ export async function compter() {
 // --- Navigation ---
 
 export async function afficher() {
+  if (!vue) return; // adresse changée avant la première réponse du serveur : demarrer() affichera
   const moi = ++passage;
   nettoyer?.();
   nettoyer = null;
-  if (!etat.session) {
-    await connexion.montrer(vue, demarrer);
+  const lien = location.hash.startsWith('#/activation');
+  if (!etat.session || lien) {
+    try {
+      await connexion.montrer(vue, demarrer);
+    } catch (e) {
+      if (moi === passage) injoignable(e);
+    }
     return;
   }
   const [chemin, requete] = location.hash.replace(/^#\/?/, '').split('?');
@@ -228,19 +253,40 @@ export function dessiner() {
   void afficher();
 }
 
+const injoignable = (e) => vue.replaceChildren(h('div', { class: 'vide', role: 'alert' }, h('h1', {}, t('horsLigne.titre')), h('p', {}, erreurLisible(e.code || 'erreur_interne')), h('button', { class: 'btn', type: 'button', onclick: demarrer }, t('reessayer')))); // prettier-ignore
+
+/** Ouverte sans serveur (VPN pas encore actif) : aucun événement ne dira qu'il est revenu, on redemande. */
+let guet;
+let delaiGuet = 3000;
+function guetter() {
+  clearTimeout(guet);
+  if (etat.session?.csrf !== null) return;
+  guet = setTimeout(async () => {
+    await ouvrirSession().catch(() => {});
+    delaiGuet = Math.min(delaiGuet * 1.5, 30000);
+    if (etat.session?.csrf === null) return guetter();
+    delaiGuet = 3000;
+    // Jamais pendant qu'une personne écrit ou enregistre
+    if (location.hash.startsWith('#/enregistrer') && etat.session) bandeaux();
+    else dessiner();
+    void envois.envoyerTout();
+  }, delaiGuet);
+}
+
 async function demarrer() {
   try {
     await ouvrirSession();
   } catch (e) {
     etat.session = null;
     cadre();
-    vue.replaceChildren(h('div', { class: 'vide', role: 'alert' }, h('h1', {}, t('horsLigne.titre')), h('p', {}, erreurLisible(e.code)), h('button', { class: 'btn', type: 'button', onclick: demarrer }, t('reessayer')))); // prettier-ignore
+    injoignable(e);
     return;
   }
   dessiner();
   if (etat.session) {
     await envois.nettoyer().catch(() => {});
     void envois.envoyerTout();
+    guetter();
   }
 }
 
@@ -253,7 +299,18 @@ addEventListener('hub:deconnecte', () => {
   dessiner();
 });
 addEventListener('hub:micro', bandeaux);
-addEventListener('hub:recu', () => annoncer(t('envoi.recu')));
+let limiteLe = 0;
+addEventListener('hub:limite', () => {
+  limiteLe = Date.now();
+  annoncer(t('micro.limite'));
+});
+// « Reçu » suit de près : il ne doit pas effacer la raison de l'arrêt
+addEventListener('hub:recu', () => Date.now() - limiteLe > 6000 && annoncer(t('envoi.recu')));
+addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  delaiGuet = 3000;
+  guetter();
+});
 addEventListener('offline', bandeaux);
 addEventListener('online', async () => {
   if (etat.session && etat.session.csrf === null) await reessayer();

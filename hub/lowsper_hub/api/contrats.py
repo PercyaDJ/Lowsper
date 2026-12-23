@@ -99,6 +99,7 @@ class Decision(_Corps):
     contenu: dict[str, Any] | None = None
     motif: Ligne | None = None
     commentaire: Annotated[str, StringConstraints(max_length=500)] = ""
+    version: Ligne | None = None  # celle de la proposition affichée ; exigée, sauf pour rouvrir
 
 
 class Question(_Corps):

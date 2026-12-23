@@ -65,8 +65,11 @@ def test_fichiers_hostiles(tmp_path):
         sortie.unlink(missing_ok=True)
 
 
-def test_duree_maximale(tmp_path):
+def test_duree_maximale(tmp_path, monkeypatch):
     son(tmp_path / "a.wav", 5)
+    # Un arrêt automatique un peu en retard passe, un son vraiment trop long non
+    assert audio.decoder(tmp_path / "a.wav", tmp_path / "s.pcm", 3) == pytest.approx(5)
+    monkeypatch.setattr(audio, "MARGE_S", 1)
     assert audio.decoder(tmp_path / "a.wav", tmp_path / "s.pcm", 5) == pytest.approx(5)
     with pytest.raises(Invalide, match="audio_trop_long"):
         audio.decoder(tmp_path / "a.wav", tmp_path / "s.pcm", 3)

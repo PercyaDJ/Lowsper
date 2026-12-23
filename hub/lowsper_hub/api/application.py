@@ -2,6 +2,7 @@
 
 import logging
 import os
+import re
 import sqlite3
 from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
@@ -40,6 +41,18 @@ ENTETES = {
 }
 
 
+# Un corps JSON décodé pèse jusqu'à vingt fois sa taille, et il est décodé avant toute authentification
+CORPS_MAX = 64 * 1024
+_PLUS_GRANDS = (
+    (re.compile(r"/api/envois/[0-9a-f]+/morceaux/\d+"), MORCEAU + 65536),  # octets bruts, gardés tels quels
+    (re.compile(r"/api/propositions/[0-9a-f]+/decision"), 512 * 1024),  # compte rendu corrigé à la main
+)
+
+
+def _corps_max(chemin: str) -> int:
+    return next((n for motif, n in _PLUS_GRANDS if motif.fullmatch(chemin)), CORPS_MAX)
+
+
 def _erreur(statut: int, code: str, message: str = "") -> JSONResponse:
     return JSONResponse({"erreur": code, "message": message or code}, statut)
 
@@ -71,7 +84,8 @@ def creer(cfg: Config, client: ClientIA | None = None, web: Path | None = None) 
     async def proteger(requete: Request, suite: Callable[[Request], Awaitable[Response]]) -> Response:
         rep: Response
         longueur = requete.headers.get("content-length", "0")
-        if "transfer-encoding" in requete.headers or not longueur.isdigit() or int(longueur) > MORCEAU + 65536:
+        maxi = _corps_max(requete.url.path)
+        if "transfer-encoding" in requete.headers or not longueur.isdigit() or int(longueur) > maxi:
             rep = _erreur(413, "requete_trop_grande")
         else:
             try:

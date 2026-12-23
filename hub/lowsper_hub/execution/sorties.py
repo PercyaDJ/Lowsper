@@ -18,10 +18,10 @@ from email.message import EmailMessage
 from typing import Any
 
 from ..acces import espaces, propositions, reunions, savoir
-from ..acces.contexte import Conflit, Contexte, Introuvable
+from ..acces.contexte import Conflit, Contexte, Invalide
 from ..acces.taches import ajouter as ajouter_tache
-from ..agents.chaine import faits_de
-from ..agents.textes import DOSSIERS, titre_reunion
+from ..agents.chaine import faits_de, titre_de
+from ..agents.textes import DOSSIERS
 from ..savoir import faits as fiches_faits
 from ..savoir.fichiers import Coffre, FichierModifie, composer, differences, nom_de_fichier
 from ..validation.contenus import ELEMENTS
@@ -47,9 +47,9 @@ def executer(c: sqlite3.Connection, ctx: Contexte, pid: str, coffre: Coffre) -> 
     if p["type"] in ELEMENTS:
         f = faits_de(c, ctx, p["reunion_id"]).get(pid)
         if f is None:
-            raise Introuvable
+            raise Invalide("source_absente")
         meta, corps = fiches_faits.composer_element(langue, f, pid, k["projet"], p["reunion_date"], k["echeance"])
-        chemin = _libre(coffre, dossiers[p["type"]], k["texte"], pid)
+        chemin = _libre(coffre, dossiers[p["type"]], k["texte"], "id", pid)
         _ecrire(c, ctx, eid, coffre, pid, chemin, composer({**meta, **commun}, corps))
         ajouter_tache(c, "fiches", eid, eid)
         return
@@ -59,12 +59,22 @@ def executer(c: sqlite3.Connection, ctx: Contexte, pid: str, coffre: Coffre) -> 
     elif p["type"] == "compte_rendu":
         r = reunions.lire(c, ctx, p["reunion_id"])
         meta |= {"date": r["date"] or "", "reunion_id": r["id"]}
-        ou, nom = dossiers["compte_rendu"], titre_reunion(str(r["titre"]), str(r["date"]) if r["date"] else None)
+        ou, nom = dossiers["compte_rendu"], titre_de(c, ctx, r)
     else:
         jour = p["cree_le"][:10]
         meta["date"], ou, nom = jour, dossiers["reporting"], f"{jour} {k['projet']}"
     meta["sources"] = sorted({s["reunion_id"] for s in k["sources"]})
-    _ecrire(c, ctx, eid, coffre, pid, f"{ou}/{nom_de_fichier(nom)}.md", composer(meta, k["corps"]))
+    chemin, corps = f"{ou}/{nom_de_fichier(nom)}.md", k["corps"]
+    if p["type"] == "compte_rendu":
+        # La fiche d'une réunion supprimée garde son nom : la suivante en prend un autre
+        chemin = _libre(coffre, ou, nom, "reunion_id", p["reunion_id"])
+    elif meta["type"] == "terme" and (ancienne := coffre.lire(chemin)):
+        # Un terme expliqué dans plusieurs réunions garde toutes ses explications
+        definition = corps[corps.find("> ") :].strip()
+        corps = ancienne.corps if definition in ancienne.corps else f"{ancienne.corps}\n\n{definition}"
+        deja = ancienne.meta.get("sources")
+        meta["sources"] = sorted({*meta["sources"], *(map(str, deja) if isinstance(deja, list) else ())})
+    _ecrire(c, ctx, eid, coffre, pid, chemin, composer(meta, corps))
 
 
 def _ecrire(
@@ -75,12 +85,13 @@ def _ecrire(
         coffre.ecrire(chemin, contenu, attendu)
     except FichierModifie as e:
         h = hashlib.sha256(e.actuel.encode()).hexdigest()
-        propositions.proposer(
+        nouveau = propositions.proposer(
             c, ctx, eid, type="conflit", agent="execution", origine="regles",
             cle=propositions.cle("conflit", chemin, h, hashlib.sha256(contenu.encode()).hexdigest()),
             contenu={"chemin": chemin, "actuel": e.actuel, "nouveau": contenu,
                      "differences": differences(e.actuel, contenu), "empreinte_actuelle": h},
         )  # fmt: skip
+        propositions.perimer_conflits(c, ctx, eid, chemin, nouveau)
         propositions.executee(c, ctx, pid, [("conflit", chemin)])
         return
     if f := coffre.lire(chemin):
@@ -88,13 +99,13 @@ def _ecrire(
     propositions.executee(c, ctx, pid, [("fiche", chemin)])
 
 
-def _libre(coffre: Coffre, dossier: str, titre: str, pid: str) -> str:
-    """Chemin de la fiche de cette proposition : deux éléments au même titre ne se remplacent pas."""
+def _libre(coffre: Coffre, dossier: str, titre: str, champ: str, valeur: str) -> str:
+    """Chemin de cette fiche, reconnue par un champ de son en-tête : deux fiches au même titre coexistent."""
     base = nom_de_fichier(titre)
     for n in range(1, 1000):
         chemin = f"{dossier}/{base if n == 1 else f'{base} ({n})'}.md"
         f = coffre.lire(chemin)
-        if f is None or f.meta.get("id") == pid:
+        if f is None or f.meta.get(champ) == valeur:
             return chemin
     raise Conflit("trop_de_fiches_du_meme_nom")
 
@@ -118,9 +129,11 @@ def _brouillon(coffre: Coffre, dossier: str, k: dict[str, Any], p: dict[str, Any
         chemin = f"{dossier}/{base if n == 1 else f'{base} ({n})'}.eml"
         actuel = coffre.lire_texte(chemin)
         # Un brouillon existant, peut-être retouché, n'est jamais remplacé
-        if actuel is None or actuel.replace("\r\n", "\n") == contenu.replace("\r\n", "\n"):
+        if actuel is None:
             coffre.ecrire(chemin, contenu)
-            return chemin
+        elif actuel != contenu.replace("\r\n", "\n"):
+            continue
+        return chemin
     raise Conflit("trop_de_brouillons")
 
 
@@ -131,12 +144,13 @@ COLONNES = ("titre", "responsable", "echeance", "statut", "projet", "date", "reu
 
 def _cellule(v: str) -> str:
     """Un tableur exécute une cellule qui commence par ces signes : l'apostrophe en fait du texte."""
+    v = re.sub(r"([,;\t\r\n]\s*)(?=[=+@-])", r"\1'", v)  # tableur réglé sur un autre séparateur
     return f"'{v}" if v[:1] in ("=", "+", "-", "@", "\t", "\r") else v
 
 
 def actions_csv(actions: Iterable[dict[str, Any]]) -> str:
     sortie = io.StringIO()
-    w = csv.writer(sortie, delimiter=";", lineterminator="\r\n")
+    w = csv.writer(sortie, delimiter=";", quoting=csv.QUOTE_ALL, lineterminator="\r\n")
     w.writerow(COLONNES)
     w.writerows([_cellule(str(a[k])) for k in COLONNES] for a in actions)
     return "\ufeff" + sortie.getvalue()

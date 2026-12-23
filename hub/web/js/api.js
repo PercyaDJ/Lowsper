@@ -10,7 +10,16 @@ export class Erreur extends Error {
 
 export const etat = { session: null, espace: null };
 
-export async function api(methode, chemin, corps, entetes = {}) {
+/** Une session rouverte dans un autre onglet change le jeton de cette page : on relit le bon, une fois. */
+async function jetonRelu() {
+  const r = await fetch('/api/session', { credentials: 'same-origin', cache: 'no-store' }).catch(() => null);
+  const s = r?.ok ? await r.json().catch(() => null) : null;
+  if (!s || !etat.session || s.id !== etat.session.id || s.csrf === etat.session.csrf) return false;
+  etat.session.csrf = s.csrf;
+  return true;
+}
+
+export async function api(methode, chemin, corps, entetes = {}, encore = true) {
   const o = { method: methode, headers: { ...entetes }, credentials: 'same-origin', cache: 'no-store' };
   if (etat.session?.csrf) o.headers['X-CSRF'] = etat.session.csrf;
   if (corps instanceof Blob) o.body = corps;
@@ -28,6 +37,8 @@ export async function api(methode, chemin, corps, entetes = {}) {
   const json = (r.headers.get('content-type') || '').includes('json');
   const d = json ? await r.json().catch(() => null) : null;
   if (r.ok && json) return d;
+  if (r.status === 403 && encore && methode !== 'GET' && etat.session?.csrf && (await jetonRelu()))
+    return api(methode, chemin, corps, entetes, false);
   if (r.status === 401 && etat.session && chemin !== '/session') {
     etat.session = null;
     dispatchEvent(new CustomEvent('hub:deconnecte'));

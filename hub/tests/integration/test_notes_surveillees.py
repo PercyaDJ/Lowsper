@@ -32,7 +32,12 @@ def test_note_modifiee_sans_doublon_et_sans_perdre_les_decisions(surveille):
     (reunion,) = passer()
     props = a("GET", f"/espaces/{eid}/propositions", 200)
     decision = next(x for x in props if x["type"] == "decision")
-    a("POST", f"/propositions/{decision['id']}/decision", 200, json={"decision": "valider"})
+    a(
+        "POST",
+        f"/propositions/{decision['id']}/decision",
+        200,
+        json={"decision": "valider", "version": decision["version"]},
+    )
     hub.travailler()
     assert len(passer()) == 1
 

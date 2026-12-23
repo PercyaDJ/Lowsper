@@ -25,6 +25,9 @@ self.addEventListener('activate', (e) => {
   );
 });
 
+const secours = async (requete, defaut) =>
+  (await caches.match(requete.mode === 'navigate' ? '/' : new URL(requete.url).pathname)) || defaut;
+
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
   // L'API n'est jamais interceptée : ses réponses contiennent des réunions
@@ -36,8 +39,9 @@ self.addEventListener('fetch', (e) => {
           const copie = r.clone();
           e.waitUntil(caches.open(CACHE).then((c) => c.put(u.pathname, copie)));
         }
-        return r;
+        // La façade répond, mais l'application redémarre : même secours que sans réseau
+        return r.status >= 500 ? secours(e.request, r) : r;
       })
-      .catch(async () => (await caches.match(e.request.mode === 'navigate' ? '/' : u.pathname)) || Response.error())
+      .catch(() => secours(e.request, Response.error()))
   );
 });

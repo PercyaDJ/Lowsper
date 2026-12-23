@@ -25,7 +25,7 @@ def tout_valider(a, hub, eid):
         for p in a("GET", f"/espaces/{eid}/propositions", 200):
             # Un document peut être refait par la validation précédente : 409, on relit
             if p["type"] != "conflit":
-                a("POST", f"/propositions/{p['id']}/decision", json={"decision": "valider"})
+                a("POST", f"/propositions/{p['id']}/decision", json={"decision": "valider", "version": p["version"]})
         hub.travailler()
 
 
@@ -55,11 +55,21 @@ def test_fiche_retouchee_jamais_ecrasee(plein):
 
     # Retouchée encore pendant que la personne lisait : sa décision ne vaut plus, rien n'est perdu
     fiche.write_text(retouche + "\nEncore une.\n")
-    a("POST", f"/propositions/{conflit['id']}/decision", 200, json={"decision": "valider"})
+    a(
+        "POST",
+        f"/propositions/{conflit['id']}/decision",
+        200,
+        json={"decision": "valider", "version": conflit["version"]},
+    )
     hub.travailler()
     assert fiche.read_text().endswith("Encore une.\n")
     conflit = next(p for p in a("GET", f"/espaces/{eid}/propositions", 200) if p["type"] == "conflit")
-    a("POST", f"/propositions/{conflit['id']}/decision", 200, json={"decision": "valider"})
+    a(
+        "POST",
+        f"/propositions/{conflit['id']}/decision",
+        200,
+        json={"decision": "valider", "version": conflit["version"]},
+    )
     hub.travailler()
     assert "Ma remarque" not in fiche.read_text()
     assert "2026-10-19 Suite" in fiche.read_text()

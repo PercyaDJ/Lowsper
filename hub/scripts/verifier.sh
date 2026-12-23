@@ -14,7 +14,7 @@ controle() { # nom, commande...
   local journal="tests/sortie/$nom.log" debut=$SECONDS code=0
   "$@" >"$journal" 2>&1 || code=$?
   case $code in
-    0) printf 'OK      %-14s %4d s  %s\n' "$nom" $((SECONDS - debut)) "$(grep '^RÉSUMÉ' "$journal" | sed 's/^RÉSUMÉ //' | paste -sd '|' | sed 's/|/ ; /g')" ;;
+    0) printf 'OK      %-14s %4d s  %s\n' "$nom" $((SECONDS - debut)) "$(grep '^RÉSUMÉ' "$journal" | sed 's/^RÉSUMÉ //' | paste -sd '|' - | sed 's/|/ ; /g')" ;;
     77) printf 'BLOQUÉ  %-14s %4d s  %s\n' "$nom" $((SECONDS - debut)) "$(tail -n1 "$journal")" ;;
     *) printf 'ÉCHEC   %-14s %4d s  voir hub/%s\n' "$nom" $((SECONDS - debut)) "$journal"; ECHECS=$((ECHECS + 1)) ;;
   esac
@@ -33,7 +33,7 @@ tests_js() { node tests/unitaires/catalogue.mjs | sed "s/^/RÉSUMÉ /"; }
 tests_py() { # résumé de pytest repris sur la ligne du contrôle
   py pytest -n auto "$@" | tee /dev/stderr | sed -n 's/^=* *\([0-9]* passed.*\) in .*/RÉSUMÉ \1/p'
 }
-e2e() { node tests/e2e/ordinateur.mjs && node tests/e2e/telephone.mjs; }
+e2e() { node tests/e2e/ordinateur.mjs && node tests/e2e/telephone.mjs && node tests/e2e/incidents.mjs; }
 docker_present() ( exige docker; docker info >/dev/null 2>&1 || { echo "le démon Docker ne répond pas"; exit 77; } )
 images() { docker_present && docker compose build app facade && docker images --format 'RÉSUMÉ application {{.Size}}' lowsper-hub:local; }
 essai() { docker_present && scripts/essai-conteneurs.sh "$@"; }

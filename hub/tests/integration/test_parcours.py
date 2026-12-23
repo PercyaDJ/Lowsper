@@ -36,18 +36,33 @@ def test_parcours_complet(hub):
     elements = [p for p in ouvertes if p["citation"]]
     rejetee = next(p for p in elements if p["type"] == "risque")
     corrigee = next(p for p in elements if p["type"] == "action")
-    a("POST", f"/propositions/{rejetee['id']}/decision", 422, json={"decision": "rejeter"})
-    a("POST", f"/propositions/{rejetee['id']}/decision", 200, json={"decision": "rejeter", "motif": "faux"})
+    a(
+        "POST",
+        f"/propositions/{rejetee['id']}/decision",
+        422,
+        json={"decision": "rejeter", "version": rejetee["version"]},
+    )
+    a(
+        "POST",
+        f"/propositions/{rejetee['id']}/decision",
+        200,
+        json={"decision": "rejeter", "version": rejetee["version"], "motif": "faux"},
+    )
     contenu = {
         **corrigee["contenu"],
         "texte": "Envoyer le devis au client",
         "responsable": "Noé",
         "echeance": "2026-10-09",
     }
-    a("POST", f"/propositions/{corrigee['id']}/decision", 200, json={"decision": "modifier", "contenu": contenu})
+    a(
+        "POST",
+        f"/propositions/{corrigee['id']}/decision",
+        200,
+        json={"decision": "modifier", "version": corrigee["version"], "contenu": contenu},
+    )
     for p in elements:
         if p["id"] not in (rejetee["id"], corrigee["id"]):
-            a("POST", f"/propositions/{p['id']}/decision", 200, json={"decision": "valider"})
+            a("POST", f"/propositions/{p['id']}/decision", 200, json={"decision": "valider", "version": p["version"]})
     hub.travailler()
 
     # Le compte rendu suit : l'élément rejeté en sort, la correction y entre
@@ -59,7 +74,7 @@ def test_parcours_complet(hub):
     courriel = ouvertes["email"]["id"]
     assert a("GET", f"/propositions/{courriel}/brouillon.eml").status_code == 404
     for p in a("GET", f"/espaces/{eid}/propositions", 200):
-        a("POST", f"/propositions/{p['id']}/decision", 200, json={"decision": "valider"})
+        a("POST", f"/propositions/{p['id']}/decision", 200, json={"decision": "valider", "version": p["version"]})
     hub.travailler()
 
     racine = hub.cfg.savoir / "site-web"

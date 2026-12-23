@@ -34,6 +34,8 @@ def completer(genre: str, rang: int, citation: str, intervenant: str, date: str 
     if genre in ("action", "decision"):
         e.echeance_dite = enrichir.echeance_dite(citation)
         e.echeance = enrichir.echeance_date(e.echeance_dite, date)
+        if date and not e.echeance and enrichir.date_du_calendrier(e.echeance_dite):
+            e.echeance_dite = ""  # « le devis reçu le 3 septembre » : du passé, pas une échéance
     return e
 
 

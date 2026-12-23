@@ -18,9 +18,14 @@ EXTENSIONS = frozenset({"wav", "mp3", "m4a", "mp4", "aac", "ogg", "oga", "opus",
 _MEMOIRE = 1 << 30
 
 
+# Le téléphone arrête seul à la limite, avec un peu de retard écran éteint : jamais une raison de tout perdre
+MARGE_S = 120
+
+
 def decoder(entree: Path, sortie: Path, duree_max_s: float) -> float:
     """Écrit du son brut 16 kHz mono 16 bits. Retourne la durée en secondes."""
     # Une seconde de plus que permis : distingue « juste à la limite » de « trop long »
+    duree_max_s += MARGE_S
     limite_octets = int((duree_max_s + 1) * OCTETS_PAR_S)
     # Au moins deux minutes, puis 30 fois plus vite que la lecture au pire
     delai = 120 + duree_max_s / 30

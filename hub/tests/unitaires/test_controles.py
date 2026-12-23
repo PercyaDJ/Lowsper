@@ -21,3 +21,11 @@ def test_phrase_fidele():
 )
 def test_invention_refusee(phrase, code):
     assert ancree(phrase, S) == code
+
+
+def test_une_phrase_tient_dans_une_seule_source():
+    assert ancree("Camille signe pour 15 000 euros.", ["Camille : On signe le 15 octobre pour 12 000 euros."])
+    s = ["Camille : On garde le fournisseur actuel.", "Noé : On ne change pas la date."]
+    assert ancree("On ne garde pas le fournisseur actuel.", s)
+    assert ancree("Noé garde le fournisseur actuel.", s)
+    assert not ancree("Camille garde le fournisseur actuel.", s)

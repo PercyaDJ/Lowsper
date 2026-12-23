@@ -1,13 +1,15 @@
 """Enchaînement des agents : du code ordinaire. Chaque étape écrit dans la zone des propositions, et
 nulle part ailleurs."""
 
+import logging
 import sqlite3
 from collections.abc import Callable, Sequence
 from datetime import date as Date
 from typing import Any
 
 from ..acces import espaces, propositions, reunions
-from ..acces.contexte import Contexte
+from ..acces.base import transaction
+from ..acces.contexte import Contexte, Invalide
 from ..config import Config
 from ..savoir import faits as fiches_faits
 from ..savoir.fichiers import Coffre, nom_de_fichier
@@ -16,7 +18,9 @@ from . import contradicteur, documents, extracteur
 from .client import ClientIA
 from .documents import Fait
 from .moteur import Appel
-from .textes import DOSSIERS, titre_reunion
+from .textes import titre_reunion
+
+journal = logging.getLogger("lowsper_hub")
 
 RETENUS = ("controlee", "validee", "modifiee", "executee")
 
@@ -46,7 +50,14 @@ def analyser(c: sqlite3.Connection, ctx: Contexte, cfg: Config, client: ClientIA
     lignes = reunions.repliques(c, ctx, rid)
     repliques = [(float(x["debut"]), str(x["nom"]), str(x["texte"])) for x in lignes]
     langues = langues_de(str(r["langue"]))
-    tracer = traceur(c, ctx, eid, rid)
+    noter_appel = traceur(c, ctx, eid, rid)
+    ia_muette = pour(client, cfg, "extracteur") is None
+
+    def tracer(a: Appel) -> None:
+        nonlocal ia_muette
+        ia_muette = ia_muette or (a.agent == "extracteur" and a.resultat != "ok")
+        noter_appel(a)
+
     date = str(r["date"]) if r["date"] else None
 
     trouves = extracteur.extraire(pour(client, cfg, "extracteur"), repliques, date, langues, tracer)
@@ -55,10 +66,16 @@ def analyser(c: sqlite3.Connection, ctx: Contexte, cfg: Config, client: ClientIA
     suites: dict[str, Sequence[str]] = {}
     for e in trouves:
         cle = propositions.cle_element(rid, e.citation)
-        cles[cle] = propositions.proposer(
-            c, ctx, eid, type=e.genre, agent="extracteur", origine=e.origine, cle=cle, contenu=e.contenu(str(r["projet"])),
-            reunion_id=rid, citation=e.citation, rang=e.rang, controles={"citation_exacte": True},
-        )  # fmt: skip
+        try:
+            cles[cle] = propositions.proposer(
+                c, ctx, eid, type=e.genre, agent="extracteur", origine=e.origine, cle=cle,
+                contenu=e.contenu(str(r["projet"])), reunion_id=rid, citation=e.citation, rang=e.rang,
+                controles={"citation_exacte": True},
+            )  # fmt: skip
+        except Invalide as x:
+            # Phrase démesurée, sans ponctuation : elle seule est écartée, pas toute la réunion
+            journal.warning("élément écarté reunion=%s code=%s", rid, x.code)
+            continue
         autour = range(max(0, e.rang - 2), min(len(repliques), e.rang + 4))
         suites[cle] = [repliques[i][2] for i in autour if i > e.rang]
         affirmations.append(
@@ -67,7 +84,7 @@ def analyser(c: sqlite3.Connection, ctx: Contexte, cfg: Config, client: ClientIA
                 e.responsable, e.echeance_dite, e.echeance, e.origine,
             )
         )  # fmt: skip
-    propositions.perimer_absentes(c, ctx, rid, ELEMENTS, set(cles))
+    propositions.perimer_absentes(c, ctx, rid, ELEMENTS, set(cles), garder_ia=ia_muette)
     objecter(c, ctx, cles, affirmations, suites)
     if ia := pour(client, cfg, "contradicteur"):
         for cle, code in contradicteur.par_ia(ia, affirmations, langues[0], tracer):
@@ -98,14 +115,30 @@ def objecter(
             propositions.objecter(c, ctx, pid, code, contradicteur.GRAVITES[code], "regles", visee)
 
 
+def titre_de(c: sqlite3.Connection, ctx: Contexte, r: dict[str, object]) -> str:
+    """Titre daté, unique dans l'espace : il nomme la fiche du compte rendu et sert de lien vers elle."""
+
+    def titre(x: dict[str, object]) -> str:
+        return titre_reunion(str(x["titre"]), str(x["date"]) if x["date"] else None)
+
+    mien = titre(r)
+    fichier = nom_de_fichier(mien).lower()
+    memes = [x for x in reunions.lister(c, ctx, str(r["espace_id"])) if nom_de_fichier(titre(x)).lower() == fichier]
+    rang = sorted(memes, key=lambda x: (str(x["cree_le"]), str(x["id"]))).index(
+        next(x for x in memes if x["id"] == r["id"])
+    )
+    # Raccourci avant le numéro, pour que le nom de fichier ne le coupe pas
+    return f"{nom_de_fichier(mien)[:70].strip()} ({rang + 1})" if rang else mien
+
+
 def faits_de(c: sqlite3.Connection, ctx: Contexte, rid: str) -> dict[str, Fait]:
     """Éléments de la réunion qui ne sont pas rejetés, tels que corrigés."""
     r = reunions.lire(c, ctx, rid)
-    titre = titre_reunion(str(r["titre"]), str(r["date"]) if r["date"] else None)
+    titre = titre_de(c, ctx, r)
     par_rang = {x["rang"]: x for x in reunions.repliques(c, ctx, rid)}
     sortie = {}
     for p in propositions.lister(c, ctx, str(r["espace_id"]), RETENUS, rid):
-        if p["type"] in ELEMENTS and p["rang"] in par_rang:
+        if p["type"] in ELEMENTS and p["rang"] in par_rang and p["citation"] in par_rang[p["rang"]]["texte"]:
             x, k = par_rang[p["rang"]], p["contenu"]
             sortie[p["id"]] = Fait(
                 p["id"], p["type"], k["texte"], p["citation"], x["nom"], x["debut"], p["rang"], rid, titre,
@@ -115,6 +148,12 @@ def faits_de(c: sqlite3.Connection, ctx: Contexte, rid: str) -> dict[str, Fait]:
 
 
 def rediger(c: sqlite3.Connection, ctx: Contexte, rid: str, synthese: list[dict[str, Any]] | None = None) -> None:
+    """Lecture et écriture d'un seul tenant : une décision prise entre les deux serait ignorée."""
+    with transaction(c):
+        _rediger(c, ctx, rid, synthese)
+
+
+def _rediger(c: sqlite3.Connection, ctx: Contexte, rid: str, synthese: list[dict[str, Any]] | None) -> None:
     """Compte rendu et e-mail, reconstruits par du code après chaque décision.
 
     synthese None : reprend les phrases déjà rédigées, moins celles dont un élément a été rejeté ou corrigé.
@@ -130,7 +169,7 @@ def rediger(c: sqlite3.Connection, ctx: Contexte, rid: str, synthese: list[dict[
         synthese = ancien["controles"].get("synthese", []) if ancien else []
     phrases = [p for p in synthese if all(k in faits and faits[k].texte == faits[k].citation for k in p["cles"])]
     sources = [f.source for f in faits.values()]
-    titre = titre_reunion(str(r["titre"]), date)
+    titre = titre_de(c, ctx, r)
     liste = list(faits.values())
     objet, corps_mail = documents.email(langue, str(r["titre"]), date, liste, phrases)
     lots: list[tuple[str, str, dict[str, Any]]] = [
@@ -201,14 +240,14 @@ def termes(
 ) -> None:
     """Archiviste, première partie : les termes expliqués pendant la réunion."""
     rid, eid = str(r["id"]), str(r["espace_id"])
-    reunion = titre_reunion(str(r["titre"]), str(r["date"]) if r["date"] else None)
+    reunion = titre_de(c, ctx, r)
     langue_espace = str(espaces.lire(c, ctx, eid)["langue"])
     ia = pour(client, cfg, "archiviste")
     for terme, rang, phrase in documents.definitions(ia, repliques, langue, traceur(c, ctx, eid, rid)):
         debut, qui, _ = repliques[rang]
         corps = documents.fiche_terme(langue_espace, terme, phrase, qui, debut, reunion)
         pid = propositions.proposer(
-            c, ctx, eid, type="fiche", agent="archiviste", origine="regles", cle=propositions.cle("terme", terme.lower()),
+            c, ctx, eid, type="fiche", agent="archiviste", origine="regles", cle=propositions.cle("terme", rid, terme.lower()),
             contenu={"genre": "terme", "titre": terme, "corps": corps, "projet": str(r["projet"]),
                      "sources": [{"reunion_id": rid, "rang": rang}]},
             reunion_id=rid, controles={"citation_exacte": True}, versions=True,
@@ -223,23 +262,34 @@ def fiches(c: sqlite3.Connection, ctx: Contexte, eid: str, coffre: Coffre) -> No
     tous = fiches_faits.elements(coffre)
     projets: dict[str, list[Fait]] = {}
     personnes: dict[str, list[Fait]] = {}
+    ecritures: dict[str, str] = {}
+
+    def commun(nom: str) -> str:
+        """« Refonte » et « refonte » vont dans la même fiche, sous l'écriture la plus récente."""
+        return ecritures.setdefault(nom_de_fichier(nom).lower(), nom)
+
     for f, projet in tous:
         if projet:
-            projets.setdefault(projet, []).append(f)
+            projets.setdefault(commun(projet), []).append(f)
         if f.genre == "action" and f.responsable:
-            personnes.setdefault(f.responsable, []).append(f)
+            personnes.setdefault(commun(f.responsable), []).append(f)
     for genre, groupes, composer in (
         ("projet", projets, documents.fiche_projet),
         ("personne", personnes, documents.fiche_personne),
     ):
         for titre, liste in groupes.items():
-            pid = propositions.proposer(
-                c, ctx, eid, type="fiche", agent="archiviste", origine="regles",
-                cle=propositions.cle(genre, nom_de_fichier(titre).lower()),
-                contenu={"genre": genre, "titre": titre, "corps": composer(langue, titre, liste),
-                         "projet": titre if genre == "projet" else "", "sources": [f.source for f in liste]},
-                controles={"elements": len(liste)}, versions=True,
-            )  # fmt: skip
+            try:
+                pid = propositions.proposer(
+                    c, ctx, eid, type="fiche", agent="archiviste", origine="regles",
+                    cle=propositions.cle(genre, nom_de_fichier(titre).lower()),
+                    contenu={"genre": genre, "titre": titre, "corps": composer(langue, titre, liste),
+                             "projet": titre if genre == "projet" else "", "sources": [f.source for f in liste]},
+                    controles={"elements": len(liste)}, versions=True,
+                )  # fmt: skip
+            except Invalide as x:
+                # Nom ou longueur impossibles, saisis à la main : les autres fiches continuent
+                journal.warning("fiche écartée espace=%s code=%s", eid, x.code)
+                continue
             if pid and (voisin := documents.proche(titre, [t for t in groupes if t != titre])):
                 propositions.objecter(c, ctx, pid, "fiche_proche", 2, "regles", voisin[:200])
 
@@ -273,7 +323,3 @@ def reporting(
                 propositions.objecter(
                     c, ctx, pid, code, contradicteur.GRAVITES[code], "ia", synthese[int(i)]["texte"][:200]
                 )
-
-
-def dossier(langue: str, type_: str) -> str:
-    return DOSSIERS[langue][type_]

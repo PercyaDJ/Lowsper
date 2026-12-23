@@ -74,6 +74,39 @@ def _remplie(cfg: Config) -> bool:
         c.close()
 
 
+def _schema(c: sqlite3.Connection) -> set[tuple[str, str, str]]:
+    return {
+        (r[0], r[1], " ".join(str(r[2]).split()))
+        for r in c.execute("SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'")
+    }
+
+
+def _schema_attendu(c: sqlite3.Connection, dossier: Path) -> bool:
+    """Tables, index et déclencheurs exactement ceux du Hub : les protections de la base sont bien là."""
+    neuve = base.connecter(dossier / "reference.db")
+    try:
+        base.migrer(neuve)
+        for eid in espaces.identifiants(c):
+            espaces.creer_index(neuve, eid)
+        return _schema(neuve) == _schema(c)
+    finally:
+        neuve.close()
+
+
+def _extraire(entree: IO[bytes], donnees: Path, fiches: Path) -> None:
+    """Refuse une archive qui, une fois décompressée, remplirait le disque."""
+    place, nombre = shutil.disk_usage(fiches).free * 0.9, 0
+    with tarfile.open(fileobj=entree, mode="r|gz") as t:
+        for m in t:
+            place, nombre = place - m.size, nombre + 1
+            if place < 0 or nombre > 500_000:
+                sys.exit("Cette sauvegarde est trop grande pour le disque.")
+            if m.name in (BASE, INFOS):
+                t.extract(m, donnees, filter="data")
+            elif m.name.split("/")[0] == FICHES:
+                t.extract(m, fiches, filter="data")
+
+
 def restaurer(cfg: Config, entree: IO[bytes], remplacer: bool) -> str:
     """Vérifie tout avant de toucher à quoi que ce soit. L'état précédent est mis de côté, pas effacé."""
     occupee = _remplie(cfg)
@@ -87,35 +120,55 @@ def restaurer(cfg: Config, entree: IO[bytes], remplacer: bool) -> str:
         tempfile.TemporaryDirectory(dir=cfg.donnees, prefix=".restauration-") as d,
         tempfile.TemporaryDirectory(dir=cfg.savoir, prefix=".restauration-") as s,
     ):
-        with tarfile.open(fileobj=entree, mode="r|gz") as t:
-            for m in t:
-                if m.name in (BASE, INFOS):
-                    t.extract(m, d, filter="data")
-                elif m.name.split("/")[0] == FICHES:
-                    t.extract(m, s, filter="data")
+        try:
+            _extraire(entree, Path(d), Path(s))
+        except (tarfile.TarError, EOFError, OSError):
+            sys.exit("Ce fichier n'est pas une sauvegarde du Hub, ou il est abîmé.")
         neuve = Path(d) / BASE
-        if not neuve.is_file():
+        if not (neuve.is_file() and (Path(d) / INFOS).is_file() and (Path(s) / FICHES).is_dir()):
             sys.exit("Ce fichier n'est pas une sauvegarde du Hub.")
         c = base.connecter(neuve)
         base.migrer(c)
         # L'index de recherche est refait à partir du texte : celui de l'archive n'est jamais lu
         # (CVE-2026-119374 et CVE-2026-154740 de SQLite, par une base fabriquée)
+        conforme = _schema_attendu(c, Path(d))
+        if not conforme:
+            sys.exit("Sauvegarde modifiée : la structure de sa base n'est pas celle du Hub. Rien n'a été changé.")
         espaces.refaire_index(c)
+        # Déjà retirés à la sauvegarde : s'il y en a, quelqu'un les a ajoutés
+        for table in ("sessions", "jetons_uniques", "envois"):
+            c.execute(f"DELETE FROM {table}")  # noqa: S608
         intacte = c.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
         v = chaine.verifier(c, json.loads((Path(d) / INFOS).read_text())["journal"])
         c.execute("PRAGMA journal_mode=DELETE")
         c.close()
         if not intacte or v.premiere_erreur is not None or not v.tete_connue:
             sys.exit("Sauvegarde abîmée ou modifiée : rien n'a été changé.")
+        _mettre_en_place(cfg, neuve, Path(s) / FICHES, marque)
+    return marque if occupee else ""
+
+
+def _mettre_en_place(cfg: Config, neuve: Path, fiches: Path, marque: str) -> None:
+    """Des renommages, défaits dans l'ordre inverse si l'un d'eux échoue."""
+    faits: list[tuple[Path, Path]] = []
+
+    def deplacer(de: Path, vers: Path) -> None:
+        vers.parent.mkdir(exist_ok=True)
+        shutil.move(de, vers)
+        faits.append((de, vers))
+
+    try:
         for p in list(cfg.savoir.iterdir()):
             if not p.name.startswith("."):
-                (cfg.savoir / marque).mkdir(exist_ok=True)
-                p.rename(cfg.savoir / marque / p.name)
+                deplacer(p, cfg.savoir / marque / p.name)
         for suffixe in ("", "-wal", "-shm"):
             ancien = cfg.base.with_name(cfg.base.name + suffixe)
             if ancien.exists():
-                ancien.rename(cfg.donnees / f"{marque}-{ancien.name}")
-        for p in (Path(s) / FICHES).iterdir():
-            p.rename(cfg.savoir / p.name)
-        shutil.move(neuve, cfg.base)
-    return marque if occupee else ""
+                deplacer(ancien, cfg.donnees / f"{marque}-{ancien.name}")
+        for p in list(fiches.iterdir()):
+            deplacer(p, cfg.savoir / p.name)
+        deplacer(neuve, cfg.base)
+    except OSError:
+        for de, vers in reversed(faits):
+            shutil.move(vers, de)
+        sys.exit("La restauration a échoué : l'état précédent a été remis en place.")

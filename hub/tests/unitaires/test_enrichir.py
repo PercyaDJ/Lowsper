@@ -65,3 +65,20 @@ def test_risque():
 def test_langue():
     assert langue_de(["On se voit demain pour en parler avec les autres."]) == "fr"
     assert langue_de(["We should talk about this with the others tomorrow."]) == "en"
+
+
+@pytest.mark.parametrize(
+    ("phrase", "dite"),
+    [
+        ("Je vous envoie demain le compte rendu du 12 septembre.", ""),
+        ("On garde le devis reçu le 3 septembre.", "le 3 septembre"),
+    ],
+)
+def test_deux_dates_ou_date_passee_restent_vides(phrase, dite):
+    assert echeance_dite(phrase) == dite
+    assert not echeance_date(dite, "2026-10-05")
+
+
+@pytest.mark.parametrize("phrase", ["Demain, tu envoies le devis à Noé.", "Vendredi, tu envoies le devis ?"])
+def test_un_jour_n_est_pas_un_responsable(phrase):
+    assert responsable(phrase, "Camille") == ""

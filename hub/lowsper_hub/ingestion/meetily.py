@@ -11,6 +11,8 @@ import hashlib
 import json
 import re
 import sqlite3
+import time
+from collections import defaultdict
 from pathlib import Path
 
 from ..acces.contexte import Invalide
@@ -25,6 +27,9 @@ _FACULTATIVES = {"meeting_notes": {"meeting_id", "notes_markdown"}}
 _PERMISES = {"meetings", "transcripts", "meeting_notes", "sqlite_master"}
 _QUI = {"mic": "Vous", "system": "Participants"}
 REUNIONS_MAX = 5000
+REPLIQUES_MAX = 200_000
+TEXTE_MAX = 20_000_000  # caractères, toutes réunions réunies
+DELAI_S = 20.0
 
 
 def _autoriser(action: int, a: str | None, b: str | None, base: str | None, declencheur: str | None) -> int:
@@ -51,6 +56,8 @@ def lire_base(chemin: Path) -> list[Source]:
         c.execute("PRAGMA cell_size_check=ON")
         c.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, 50_000_000)
         c.set_authorizer(_autoriser)
+        limite = time.monotonic() + DELAI_S
+        c.set_progress_handler(lambda: time.monotonic() > limite, 100_000)
         return _lire(c)
     except sqlite3.DatabaseError:
         raise Invalide("meetily_illisible") from None
@@ -65,6 +72,31 @@ def _colonnes(c: sqlite3.Connection, table: str) -> set[str]:
     return {r["name"] for r in c.execute(f"PRAGMA table_info({table})")}
 
 
+def _repliques(c: sqlite3.Connection, debut: str, fin: str, qui: str) -> dict[object, list[Replique]]:
+    """Toutes les répliques en une seule lecture, bornée en nombre et en taille."""
+    ordre = "coalesce(audio_start_time, 0), timestamp" if debut != "NULL" else "timestamp"
+    sortie: dict[object, list[Replique]] = defaultdict(list)
+    nombre = taille = 0
+    for r in c.execute(
+        f"SELECT meeting_id, transcript AS texte, {debut} AS debut, {fin} AS fin, {qui} AS qui"  # noqa: S608
+        f" FROM transcripts ORDER BY {ordre}"
+    ):
+        texte = " ".join(str(r["texte"] or "").split())
+        nombre, taille = nombre + 1, taille + len(texte)
+        if nombre > REPLIQUES_MAX or taille > TEXTE_MAX:
+            raise Invalide("meetily_trop_grande")
+        if texte:
+            sortie[r["meeting_id"]].append(
+                Replique(
+                    float(r["debut"] or 0),
+                    _QUI.get(str(r["qui"]), "Participants"),
+                    texte,
+                    float(r["fin"]) if r["fin"] is not None else None,
+                )
+            )
+    return sortie
+
+
 def _lire(c: sqlite3.Connection) -> list[Source]:
     presentes = {t: _colonnes(c, t) for t in _COLONNES}
     manquantes = [f"{t}.{x}" for t, xs in _COLONNES.items() for x in sorted(xs - presentes[t])]
@@ -76,25 +108,15 @@ def _lire(c: sqlite3.Connection) -> list[Source]:
     qui = "speaker" if "speaker" in t else "NULL"
     avec_notes = _FACULTATIVES["meeting_notes"] <= _colonnes(c, "meeting_notes")
     sources = []
-    reunions = c.execute("SELECT id, title, created_at FROM meetings ORDER BY created_at LIMIT ?", (REUNIONS_MAX,))
-    for m in reunions.fetchall():
-        repliques = [
-            Replique(
-                float(r["debut"] or 0),
-                _QUI.get(str(r["qui"]), "Participants"),
-                " ".join(str(r["texte"]).split()),
-                float(r["fin"]) if r["fin"] is not None else None,
-            )
-            for r in c.execute(
-                f"SELECT transcript AS texte, {debut} AS debut, {fin} AS fin, {qui} AS qui FROM transcripts"  # noqa: S608
-                " WHERE meeting_id=? ORDER BY coalesce(audio_start_time, 0), timestamp"
-                if debut != "NULL"
-                else f"SELECT transcript AS texte, NULL AS debut, NULL AS fin, {qui} AS qui FROM transcripts"  # noqa: S608
-                " WHERE meeting_id=? ORDER BY timestamp",
-                (m["id"],),
-            )
-            if str(r["texte"] or "").strip()
-        ]
+    lignes = c.execute(
+        "SELECT id, title, created_at FROM meetings ORDER BY created_at LIMIT ?", (REUNIONS_MAX,)
+    ).fetchall()
+    ids = [m["id"] for m in lignes]
+    if None in ids or len(set(ids)) != len(ids):
+        raise Invalide("meetily_illisible")  # une base de Meetily n'a jamais deux réunions de même identifiant
+    par_reunion = _repliques(c, debut, fin, qui)
+    for m in lignes:
+        repliques = par_reunion.get(m["id"], [])
         if not repliques:
             continue
         notes = ""

@@ -26,6 +26,8 @@ def test_lignes_retirees_a_la_fin(hub):
     tete = chaine.verifier(hub.c).tete
     hub.c.execute("DROP TRIGGER journal_fige_sup")
     hub.c.execute("DELETE FROM journal WHERE id=(SELECT max(id) FROM journal)")
+    assert not chaine.verifier(hub.c).intact, "la base se souvient du dernier numéro donné"
+    hub.c.execute("UPDATE sqlite_sequence SET seq=(SELECT max(id) FROM journal) WHERE name='journal'")
     assert chaine.verifier(hub.c).intact, "indétectable sans l'empreinte notée ailleurs"
     v = chaine.verifier(hub.c, tete)
     assert not v.intact and not v.tete_connue

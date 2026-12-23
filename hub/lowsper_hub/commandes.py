@@ -63,7 +63,8 @@ def jeton_secours(cfg: Config, a: argparse.Namespace) -> None:
         jeton = comptes.jeton_secours(_ouvrir(cfg), a.identifiant)
     except Introuvable:
         sys.exit("Identifiant inconnu.")
-    print(f"Jeton pour choisir un nouveau mot de passe, valable 72 heures et une seule fois :\n\n  {jeton}")
+    print(f"Jeton pour choisir un nouveau mot de passe, valable 72 heures et une seule fois :\n\n  {jeton}\n")
+    print("Sur l'écran de connexion du Hub : « J'ai un jeton pour choisir mon mot de passe ».")
 
 
 def verifier_journal(cfg: Config, a: argparse.Namespace) -> None:

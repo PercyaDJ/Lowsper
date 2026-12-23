@@ -36,7 +36,7 @@ def deux(hub_ia):
     envoyer(bruno, eb, "2026-10-05 x.md", note(f"Projet {SECRET}", repliques, projet=SECRET).encode(), "note")
     hub.travailler()
     for p in bruno("GET", f"/espaces/{eb}/propositions", 200):
-        bruno("POST", f"/propositions/{p['id']}/decision", 200, json={"decision": "valider"})
+        bruno("POST", f"/propositions/{p['id']}/decision", 200, json={"decision": "valider", "version": p["version"]})
     hub.travailler()
     return hub, a, alice, bruno, ea, eb
 

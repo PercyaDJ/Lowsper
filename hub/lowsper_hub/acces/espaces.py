@@ -20,6 +20,14 @@ def index_de(espace_id: str) -> str:
     return f"index_{espace_id}"
 
 
+def creer_index(c: sqlite3.Connection, espace_id: str) -> None:
+    c.execute(
+        f"CREATE VIRTUAL TABLE {index_de(espace_id)} USING fts5("
+        "genre UNINDEXED, objet UNINDEXED, rang UNINDEXED, titre, texte,"
+        ' tokenize="unicode61 remove_diacritics 2")'
+    )
+
+
 def _dossier(nom: str) -> str:
     sans_accent = unicodedata.normalize("NFKD", nom).encode("ascii", "ignore").decode()
     propre = re.sub(r"[^A-Za-z0-9]+", "-", sans_accent).strip("-").lower()[:40]
@@ -45,11 +53,7 @@ def creer(c: sqlite3.Connection, ctx: Contexte, nom: str, langue: str = "fr") ->
             "INSERT INTO espaces (id, nom, dossier, langue, cree_le) VALUES (?,?,?,?,?)",
             (eid, nom, dossier, langue, maintenant()),
         )
-        c.execute(
-            f"CREATE VIRTUAL TABLE {index_de(eid)} USING fts5("
-            "genre UNINDEXED, objet UNINDEXED, rang UNINDEXED, titre, texte,"
-            ' tokenize="unicode61 remove_diacritics 2")'
-        )
+        creer_index(c, eid)
         # Sans ce réglage, les mots d'une réunion supprimée resteraient lisibles dans le fichier de la base
         c.execute(f"INSERT INTO {index_de(eid)}({index_de(eid)}, rank) VALUES ('secure-delete', 1)")  # noqa: S608
         c.execute("INSERT INTO membres VALUES (?,?,?)", (eid, uid, Role.ADMINISTRATEUR.value))
@@ -151,6 +155,7 @@ def regler_membre(c: sqlite3.Connection, ctx: Contexte, espace_id: str, uid: str
             raise Introuvable
         if role is None:
             c.execute("DELETE FROM membres WHERE espace_id=? AND utilisateur_id=?", (espace_id, uid))
+            c.execute("UPDATE jetons_api SET revoque=1 WHERE espace_id=? AND utilisateur_id=?", (espace_id, uid))
         else:
             c.execute(
                 "INSERT INTO membres VALUES (?,?,?) ON CONFLICT DO UPDATE SET role=excluded.role",

@@ -13,7 +13,10 @@ if [[ ${1:-} == --retour ]]; then
   exec scripts/restaurer.sh "$2" --remplacer
 fi
 ARCHIVE=$(scripts/sauvegarder.sh)
-for i in "${IMAGES[@]}"; do docker tag "$i:local" "$i:precedente"; done
+# Seulement si la version en place fonctionne : relancer après un échec ne doit pas écraser la bonne
+if [[ $(docker inspect -f '{{.State.Health.Status}}' "$(docker compose ps -q app)") == healthy ]]; then
+  for i in "${IMAGES[@]}"; do docker tag "$i:local" "$i:precedente"; done
+fi
 docker compose build app facade
 if docker compose up -d --wait; then
   echo "Mise à jour terminée. Sauvegarde d'avant : $ARCHIVE"

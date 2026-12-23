@@ -135,7 +135,7 @@ async function jetons(refaire) {
   return [
     h('p', { class: 'fin' }, t('jet.texte')),
     liste.length > 0 && h('ul', { class: 'liste' }, liste.map((j) => h('li', { class: 'carte ligne' },
-      h('div', {}, h('strong', {}, j.nom), h('p', { class: 'fin' }, [etat.session.espaces.find((e) => e.id === j.espace_id)?.nom, t(`role.${j.role}`), t('jet.expire', { date: instant(j.expire_le) })].filter(Boolean).join(' · '))),
+      h('div', {}, h('strong', {}, j.nom), h('p', { class: 'fin' }, [j.personne, j.espace, t(`role.${j.role}`), t('jet.expire', { date: instant(j.expire_le) })].filter(Boolean).join(' · '))),
       h('button', { class: 'btn danger', type: 'button', onclick: agir(() => api('DELETE', `/jetons/${j.id}`), refaire) }, t('jet.revoquer'))))),
     h('form', { class: 'carte', onsubmit: agir(async (d) => {
       const r = await api('POST', '/jetons', { espace_id: etat.espace.id, nom: d.nom, role: d.role, jours: Number(d.jours) });

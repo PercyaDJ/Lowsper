@@ -10,12 +10,18 @@ const EN_COURS = ['attente', 'transcription', 'analyse'];
 export async function montrer(zone, { suite: [id], params }) {
   let minuteur;
   let fini = false;
+  let affiche;
+  const suivre = () => {
+    if (!fini) minuteur = setTimeout(() => dessiner(false).catch(suivre), 2500);
+  };
   const dessiner = async (premier) => {
+    clearTimeout(minuteur);
     const r = await get(`/reunions/${id}`);
     if (fini) return;
-    zone.replaceChildren(...page(r, () => dessiner(false)));
+    if (JSON.stringify(r) !== affiche) zone.replaceChildren(...page(r, () => dessiner(false)));
+    affiche = JSON.stringify(r);
     if (premier && params.has('r')) requestAnimationFrame(() => viser(params.get('r')));
-    if (EN_COURS.includes(r.etat)) minuteur = setTimeout(() => dessiner(false).catch(() => {}), 2500);
+    if (EN_COURS.includes(r.etat)) suivre();
   };
   await dessiner(true);
   return () => {
@@ -53,6 +59,7 @@ function page(r, refaire) {
     EN_COURS.includes(r.etat) && h('div', { class: 'carte', role: 'status' }, h('p', {}, t(`etat.${r.etat}`)), h('progress', { max: '1', value: r.etat === 'transcription' ? String(r.avancement) : null, 'aria-label': t(`etat.${r.etat}`) })),
     h('div', { class: 'boutons gauche' },
       attente.length > 0 && h('a', { class: 'btn principal', href: `#/valider/${attente[0].id}` }, t('etat.aValider', { n: attente.length })),
+      r.propositions.filter((p) => p.type === 'email' && ['validee', 'modifiee', 'executee'].includes(p.etat)).slice(-1).map((p) => h('a', { class: 'btn', href: `/api/propositions/${p.id}/brouillon.eml`, download: '' }, t('telecharger.email'))),
       libre && h('button', { class: 'btn', type: 'button', onclick: agir(() => editer(r)) }, t('reunion.modifier')),
       libre && h('button', { class: 'btn', type: 'button', onclick: agir(() => supprimer(r)) }, t('supprimer'))),
     elements.length > 0 && h('section', { class: 'carte', 'aria-labelledby': 't-elements' }, h('h2', { id: 't-elements' }, t('reunion.elements')),

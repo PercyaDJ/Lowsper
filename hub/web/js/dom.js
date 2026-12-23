@@ -61,7 +61,9 @@ export function dialogue(titre, contenu, boutons) {
     f.append(
       h('div', { class: 'boutons' },
         boutons.map(([texte, valeur, classe]) =>
-          h('button', { class: `btn ${classe || ''}`, value: valeur, formnovalidate: valeur === '', type: 'submit' }, texte))),
+          valeur === ''
+            ? h('button', { class: 'btn', type: 'button', onclick: () => d.close('') }, texte) // jamais déclenché par Entrée
+            : h('button', { class: `btn ${classe || ''}`, value: valeur, type: 'submit' }, texte))),
     ); // prettier-ignore
     d.addEventListener('close', () => {
       const v = d.returnValue;

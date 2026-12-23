@@ -35,12 +35,14 @@ export async function montrer(zone, suite) {
   const [chemin, requete] = location.hash.replace(/^#\/?/, '').split('?');
   const jeton = new URLSearchParams(requete).get('jeton') || '';
   if (chemin === 'activation') {
+    // Jeton donné par la commande du serveur : à coller ; jeton d'un lien : déjà là
+    const aColler = !jeton && champ(t('cx.jetonSecours'), saisie('jeton', 'text', 'off'), t('cx.jetonAide'));
     zone.replaceChildren(
-      formulaire(t('cx.activer'), t('cx.activerTexte'), [nouveauMot()], t('cx.activerBouton'), async (d) => {
-        await api('POST', '/activation', { jeton, mot_de_passe: d.mot_de_passe });
+      formulaire(t('cx.activer'), t('cx.activerTexte'), [aColler, nouveauMot()], t('cx.activerBouton'), async (d) => {
+        await api('POST', '/activation', { jeton: jeton || d.jeton.trim(), mot_de_passe: d.mot_de_passe });
         // Le jeton ne reste pas dans l'historique
         history.replaceState(null, '', '/#/');
-        await montrer(zone, suite);
+        await suite();
       })
     );
     return;
@@ -69,5 +71,6 @@ export async function montrer(zone, suite) {
       await api('POST', '/connexion', d);
       await suite();
     }),
+    h('p', { class: 'fin' }, h('a', { href: '#/activation' }, t('cx.aiJeton'))),
   ); // prettier-ignore
 }

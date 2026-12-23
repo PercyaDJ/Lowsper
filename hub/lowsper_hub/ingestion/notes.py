@@ -18,13 +18,12 @@ from ..acces.reunions import Replique, Source
 from ..extraction.enrichir import langue_de
 
 TAILLE_MAX = 5_000_000
+LIGNE_MAX = 100_000  # plus d'une heure de parole sans pause
 _LIGNE = re.compile(r"^\*\*\[(\d{1,3}):(\d\d):(\d\d)\] (.{1,200}?) ?:\*\* (.+)$")
 _NOTE = re.compile(r"^- \*\*\[\d{1,3}:\d\d:\d\d\]\*\* (.+)$")
 _MEETILY_TITRE = re.compile(r"^# Transcript of the Meeting: (\S+) - (.*)$")
 # « [02:05] texte », ou l'heure du poste pour les réunions anciennes
-_MEETILY_LIGNE = re.compile(
-    r"^(?:\[(\d{1,4}):(\d\d)\]|(\d{1,2}:\d\d(?::\d\d)?(?: [AP]M)?|\d{4}-\d\d-\d\dT\S+)) (.+?) *$"
-)
+_MEETILY_LIGNE = re.compile(r"^(?:\[(\d{1,4}):(\d\d)\]|(\d{1,2}:\d\d(?::\d\d)?(?: [AP]M)?|\d{4}-\d\d-\d\dT\S+)) (.+)$")
 _MOIS = {
     m: i % 12 + 1
     for i, m in enumerate(
@@ -63,7 +62,7 @@ def _sans_lien(s: str) -> str:
 
 def date_longue(s: str) -> str | None:
     """« lundi 5 octobre 2026 », « Monday, October 5, 2026 », « 5 October 2026 »."""
-    s = s.lower()
+    s = s[:100].lower()
     m = re.search(r"(\d{1,2})(?:er)? ([a-zà-ÿ]+),? (\d{4})", s)
     jour, mois, an = (m[1], m[2], m[3]) if m else ("", "", "")
     if not m and (m := re.search(r"([a-zà-ÿ]+) (\d{1,2}),? (\d{4})", s)):
@@ -85,6 +84,8 @@ def lire_note(texte: str, nom: str) -> Source:
     lecteur: Callable[[dict[str, Any], str, str], Source] = (
         _meetily if _MEETILY_TITRE.match(corps.lstrip().split("\n", 1)[0]) else _lowsper
     )
+    if any(len(x) > LIGNE_MAX for x in corps.split("\n")):
+        raise Invalide("note_illisible")
     s = lecteur(meta, corps, nom)
     if not s.repliques:
         raise Invalide("note_sans_replique")
@@ -147,7 +148,7 @@ def _lowsper(meta: dict[str, Any], corps: str, nom: str) -> Source:
         repliques=repliques,
         date=date or None,
         heure=heure,
-        projet=_sans_lien(str(projet)) if isinstance(projet, str) else "",
+        projet=_sans_lien(str(projet)[:200]) if isinstance(projet, str) else "",
         langue=",".join(langues),
         duree=float(duree) * 60 if isinstance(duree, int | float) else None,
         notes="\n".join(notes),
