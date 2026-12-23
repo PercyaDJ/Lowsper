@@ -19,26 +19,38 @@ def enregistrer(c: sqlite3.Connection, ctx: Contexte, eid: str, s: reunions.Sour
     return rid, issue
 
 
+def _lire(chemin: Path, nom: str) -> reunions.Source:
+    if chemin.stat().st_size > notes.TAILLE_MAX:
+        raise Invalide("note_trop_grande")
+    try:
+        return notes.lire_note(chemin.read_text("utf-8"), nom)
+    except (ValueError, OverflowError):
+        # Pas du texte, ou valeur absurde (nombre géant)
+        raise Invalide("note_illisible") from None
+
+
+def controler(genre: str, chemin: Path, nom: str) -> None:
+    """À la fin de l'envoi : la personne apprend le refus pendant qu'elle a encore le fichier."""
+    if genre == "note":
+        _lire(chemin, nom)
+    elif genre == "meetily":
+        meetily.lire_base(chemin)
+
+
 def note(
     c: sqlite3.Connection, ctx: Contexte, eid: str, chemin: Path, nom: str | None, titre: str = ""
 ) -> tuple[str, str]:
     """nom : chemin dans le dossier surveillé. Sans nom, la note a été déposée à la main."""
-    if chemin.stat().st_size > notes.TAILLE_MAX:
-        raise Invalide("note_trop_grande")
+    s = _lire(chemin, nom or titre)
+    if nom is None:
+        # Deux notes différentes peuvent porter le même nom de fichier : le contenu fait l'identité
+        s.cle = f"depot:{s.empreinte}"
+    elif reunions.ecartee(c, ctx, eid, s):
+        raise Invalide("note_ecartee")
     try:
-        texte = chemin.read_text("utf-8")
-    except UnicodeDecodeError:
-        raise Invalide("note_illisible") from None
-    try:
-        s = notes.lire_note(texte, nom or titre)
-        if nom is None:
-            # Deux notes différentes peuvent porter le même nom de fichier : le contenu fait l'identité
-            s.cle = f"depot:{s.empreinte}"
-        elif reunions.ecartee(c, ctx, eid, s):
-            raise Invalide("note_ecartee")
         return enregistrer(c, ctx, eid, s)
     except (ValueError, OverflowError):
-        # Valeur absurde dans le fichier (nombre géant, caractère impossible à enregistrer)
+        # Caractère impossible à enregistrer
         raise Invalide("note_illisible") from None
 
 

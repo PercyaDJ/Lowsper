@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from . import __version__
-from .acces import base, comptes, espaces, savoir
+from .acces import base, comptes, espaces, sauvegarde, savoir
 from .acces.contexte import Contexte, Introuvable, Invalide
 from .config import Config, charger
 from .journal import chaine
@@ -79,19 +79,15 @@ def reconstruire(cfg: Config, a: argparse.Namespace) -> None:
         print(f"{dossier} : {n} fiches relues")
 
 
-def sauver_base(cfg: Config, a: argparse.Namespace) -> None:
-    """Copie cohérente de la base, même pendant l'utilisation."""
-    cible = Path(a.cible)
-    source, copie = _ouvrir(cfg), sqlite3.connect(cible)
-    with copie:
-        source.backup(copie)
-    # Les secrets de connexion n'ont rien à faire dans une sauvegarde : chacun se reconnecte
-    copie.executescript(
-        "PRAGMA journal_mode=DELETE; PRAGMA secure_delete=ON; DELETE FROM sessions; DELETE FROM jetons_uniques;"
-        " DELETE FROM envois; VACUUM;"
-    )
-    copie.close()
-    print(f"{cible} : {cible.stat().st_size} octets")
+def sauvegarder(cfg: Config, a: argparse.Namespace) -> None:
+    if sys.stdout.isatty():
+        sys.exit("Utilisez scripts/sauvegarder.sh, qui range l'archive dans un fichier.")
+    sauvegarde.sauvegarder(cfg, _ouvrir(cfg), sys.stdout.buffer)
+
+
+def restaurer(cfg: Config, a: argparse.Namespace) -> None:
+    ancien = sauvegarde.restaurer(cfg, sys.stdin.buffer, a.remplacer)
+    print("Restauration terminée." + (f" L'état précédent est gardé sous le nom {ancien}." if ancien else ""))
 
 
 def openapi(cfg: Config, a: argparse.Namespace) -> None:
@@ -119,9 +115,10 @@ def main() -> None:
     x.add_argument("--tete", help="empreinte notée auparavant, qui doit s'y trouver encore")
     x.set_defaults(f=verifier_journal)
     s.add_parser("reconstruire", help="refait l'index du savoir à partir des fichiers").set_defaults(f=reconstruire)
-    x = s.add_parser("sauver-base", help="copie cohérente de la base (utilisé par sauvegarder.sh)")
-    x.add_argument("cible")
-    x.set_defaults(f=sauver_base)
+    s.add_parser("sauvegarder", help="archive sur la sortie (voir scripts/sauvegarder.sh)").set_defaults(f=sauvegarder)
+    x = s.add_parser("restaurer", help="archive lue sur l'entrée (voir scripts/restaurer.sh)")
+    x.add_argument("--remplacer", action="store_true", help="met de côté les données présentes")
+    x.set_defaults(f=restaurer)
     s.add_parser("openapi", help="contrat de l'API REST").set_defaults(f=openapi)
     a = p.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")

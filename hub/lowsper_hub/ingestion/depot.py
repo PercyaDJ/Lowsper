@@ -6,14 +6,26 @@ from typing import Any
 
 from ..acces import envois, reunions, taches
 from ..acces.base import transaction
-from ..acces.contexte import Contexte
+from ..acces.contexte import Contexte, Invalide
 from ..acces.reunions import Source
+from . import importer
 
 
 def terminer(
     c: sqlite3.Connection, ctx: Contexte, envoi_id: str, empreinte: str, options: dict[str, Any], dossier: Path
 ) -> dict[str, Any]:
     """Rejouable : confirmer deux fois le même envoi, même en même temps, ne crée et n'efface rien de plus."""
+    e = envois.lire(c, ctx, envoi_id)
+    if e["genre"] != "audio" and not e["termine"]:
+        envois.verifier(c, ctx, envoi_id, empreinte)
+        try:
+            importer.controler(e["genre"], dossier / envoi_id, e["nom"])
+        except Invalide as x:
+            envois.refuser(c, envoi_id, x.code)
+            (dossier / envoi_id).unlink(missing_ok=True)
+            raise
+        except FileNotFoundError:
+            pass  # la même fin, reçue deux fois en même temps : l'autre a déjà conclu
     with transaction(c):
         e = envois.lire(c, ctx, envoi_id)
         if e["termine"]:

@@ -21,6 +21,7 @@ hub/.env
 hub/.cache/
 hub/tests/sortie/
 hub/dist/
+hub/sauvegardes/
 __pycache__/
 *.pyc
 .pytest_cache/

@@ -2,7 +2,7 @@ import hashlib
 import os
 
 import pytest
-from aides import MORCEAU, envoyer
+from aides import MORCEAU
 
 h = lambda b: hashlib.sha256(b).hexdigest()  # noqa: E731
 
@@ -73,8 +73,22 @@ def test_abandon(a):
     assert list(a.hub.cfg.audio.iterdir()) == []
 
 
-def test_note_refusee_visible(a):
-    r = envoyer(a, a.eid, "courses.md", b"# Courses\n- pain\n", "note")
-    a.hub.travailler()
-    assert a("GET", f"/envois/{r['envoi']}", 200)["erreur"] == "note_sans_replique"
+@pytest.mark.parametrize(
+    ("genre", "nom", "donnees", "raison"),
+    [
+        ("note", "courses.md", b"# Courses\n- pain\n", "note_sans_replique"),
+        ("note", "image.md", b"\xff\xd8\xff\xe0", "note_illisible"),
+        ("meetily", "autre.sqlite", b"pas une base", "meetily_pas_sqlite"),
+    ],
+)
+def test_fichier_refuse_tout_de_suite(a, genre, nom, donnees, raison):
+    """La personne l'apprend à l'envoi, pendant que son appareil a encore le fichier."""
+    corps = {"nom": nom, "genre": genre, "taille": len(donnees)}
+    e = a("POST", f"/espaces/{a.eid}/envois", 201, json=corps)["id"]
+    morceau(a, e, 0, donnees, attendu=200)
+    fin = {"empreinte": h(h(donnees).encode())}
+    assert a("POST", f"/envois/{e}/fin", json=fin).json()["erreur"] == raison
+    # Réponse perdue en route : la raison est toujours là
+    assert a("GET", f"/envois/{e}", 200)["erreur"] == raison
+    assert a("POST", f"/envois/{e}/fin", 200, json=fin)["erreur"] == raison
     assert list(a.hub.cfg.audio.iterdir()) == []
