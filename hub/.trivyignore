@@ -1,2 +1,17 @@
 # Failles avec correctif, pas encore dans l'image officielle de Caddy. Chacune a une date de fin :
 # l'audit échoue de nouveau après. Analyse complète : docs/hub/securite.md, « Failles examinées ».
+
+# zstd : la façade compresse ses réponses, elle ne décompresse aucune donnée reçue
+CVE-2026-116591 exp:2027-02-28
+# Analyse de HTML : la façade n'analyse aucun HTML
+CVE-2026-78661 exp:2027-02-28
+# Noms d'hôte en Unicode : la façade ne parle qu'à « app », nom fixe
+CVE-2026-97044 exp:2027-02-28
+# En-têtes à rallonge : taille totale des en-têtes limitée à 32 Ko dans le Caddyfile
+CVE-2026-97048 exp:2027-02-28
+# Formulaires en plusieurs parties : la façade les transmet, elle ne les analyse pas
+CVE-2026-97049 exp:2027-02-28
+# JSON : interface d'administration de Caddy éteinte, aucun JSON reçu n'est décodé
+CVE-2026-97050 exp:2027-02-28
+# Client derrière un proxy HTTPS : la façade n'en utilise aucun
+CVE-2026-97053 exp:2027-02-28

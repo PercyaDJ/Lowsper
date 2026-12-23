@@ -6,6 +6,8 @@
 	skip_install_trust
 	servers {
 		protocols h1 h2
+		# En-têtes démesurés refusés d'emblée (CVE-2026-97048, voir docs/hub/securite.md)
+		max_header_size 32KB
 	}
 }
 

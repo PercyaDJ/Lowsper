@@ -55,6 +55,38 @@ Chaque ligne relie une menace à un contrôle et au test qui le vérifie. Les te
 | M17 | Dépendance, image ou modèle altéré | Versions et empreintes figées, SBOM, audit, modèles vérifiés par SHA-256 | `scripts/verifier.sh`, `.github/workflows/hub.yml` |
 | M18 | Saturation (fichiers énormes, requêtes en rafale) | Taille et durée maximales, morceaux bornés, limites de mémoire des conteneurs, deux calculs de mot de passe à la fois au plus | `integration/test_envois.py`, `integration/test_robustesse.py` |
 
+## Failles examinées
+
+État au 23 décembre 2026, relevé par `scripts/audit.sh`. Aucune faille critique. Paquets Python :
+aucune faille connue. L'audit échoue dès qu'une faille haute reçoit un correctif, sauf ligne datée
+dans `hub/.trivyignore`.
+
+**Avec correctif, en attente d'une image officielle de Caddy recompilée** (sept failles hautes de
+déni de service ou de client, dans les bibliothèques Go du binaire). Les dérogations expirent le
+28 février 2027.
+
+| Faille | Pourquoi elle ne menace pas la façade |
+|---|---|
+| CVE-2026-116591 | Décompression zstd : la façade compresse, elle ne décompresse rien de reçu |
+| CVE-2026-78661 | Analyse de HTML : aucune |
+| CVE-2026-97044 | Noms d'hôte Unicode : le seul hôte appelé est fixe |
+| CVE-2026-97048 | En-têtes à rallonge : **atteignable**, donc en-têtes limités à 32 Ko, mémoire du conteneur bornée, redémarrage automatique |
+| CVE-2026-97049 | Formulaires en plusieurs parties : transmis sans être analysés |
+| CVE-2026-97050 | Décodage JSON : administration éteinte, aucun JSON reçu n'est décodé |
+| CVE-2026-97053 | Client passant par un proxy HTTPS : aucun |
+
+**Sans correctif publié.** L'audit les affiche à chaque passage.
+
+| Composant | Pourquoi nous acceptons d'attendre |
+|---|---|
+| SQLite (CVE-2026-119374, CVE-2026-154740) | Exigent une base au contenu fabriqué. La restauration refait l'index au lieu de reprendre celui de l'archive ; la base Meetily est lue sous liste blanche |
+| SQLite (quatre autres) | Outil en ligne de commande, extension « session » ou requête SQL libre : rien de tout cela n'est accessible |
+| Outils système de Debian (util-linux, dpkg, libacl, ncurses, perl, systemd) | Aucun n'est appelé ; conteneur non root, en lecture seule, sans privilège |
+| glibc (CVE-2026-146838) | Ne concerne qu'une langue du système que le Hub n'utilise pas |
+| go-jose (CVE-2026-116587) | La façade ne lit aucune clé venue de l'extérieur |
+
+Ces analyses viennent de la lecture des avis et du code, pas d'une tentative d'exploitation.
+
 ## Limites assumées
 
 - **Le chaînage du journal détecte une modification, pas une réécriture complète.** Quelqu'un qui
