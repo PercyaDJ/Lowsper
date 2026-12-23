@@ -53,10 +53,11 @@ def recevoir(
     c: sqlite3.Connection, ctx: Contexte, envoi_id: str, position: int, donnees: bytes, empreinte: str, dossier: Path
 ) -> int:
     """Ajoute un morceau. Un morceau déjà reçu est accepté sans effet. Retourne le total reçu."""
-    if hashlib.sha256(donnees).hexdigest() != empreinte:
-        raise Invalide("morceau_altere")
+    bonne = hashlib.sha256(donnees).hexdigest() == empreinte
     with transaction(c):
         r = lire(c, ctx, envoi_id)
+        if not bonne:
+            raise Invalide("morceau_altere")
         if r["termine"]:
             raise Conflit("envoi_termine")
         attendu = min(MORCEAU, r["taille"] - position)

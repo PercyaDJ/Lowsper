@@ -46,7 +46,7 @@ def texte_sur(s: str) -> str:
     s = s.replace("<", "‹").replace(">", "›")
     s = re.sub(r"!?\[\[", "[ [", s)
     s = re.sub(r"\]\s*\(", "] (", s).replace("![", "! [")
-    return re.sub(r"\b(https?|ftp|file|javascript|data|obsidian)://?", r"\1 : ", s, flags=re.I)
+    return re.sub(r"\b(https?|ftp|file|javascript|vbscript|data|obsidian):/{0,2}", r"\1 : ", s, flags=re.I)
 
 
 def _yaml(v: Any) -> str:

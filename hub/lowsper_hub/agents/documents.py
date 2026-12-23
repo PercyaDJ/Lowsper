@@ -112,7 +112,9 @@ def synthetiser(
         gardees, controles = [], {"phrases": 0}
         for p in d["phrases"][:PHRASES_MAX]:
             controles["phrases"] += 1
-            texte, numeros = " ".join(str(p["texte"]).split()), p["sources"]
+            if not isinstance(p["texte"], str) or not isinstance(p["sources"], list):
+                raise SortieInvalide("phrases")
+            texte, numeros = " ".join(p["texte"].split()), p["sources"]
             if not numeros or any(type(n) is not int or not 1 <= n <= len(faits) for n in numeros):
                 ecart: str | None = "source_inconnue"
             else:

@@ -45,6 +45,7 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Header"]
 "demo/**" = ["S311"]
 # Consignes et motifs : une ligne longue se relit mieux qu'une phrase coupée
 "lowsper_hub/agents/**" = ["E501"]
+"tests/securite/*attaques*.py" = ["E501"]
 
 [tool.mypy]
 python_version = "3.12"
