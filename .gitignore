@@ -15,3 +15,14 @@ tools/dist/
 tools/test/corpus/simultane-*.wav
 # Corpus « coupures » : réunions assemblées à l'identique par tools/test/corpus/make-coupures.py
 tools/test/corpus/coupures*
+# Lowsper Hub : environnement, configuration locale, données et modèles
+hub/.venv/
+hub/.env
+hub/.cache/
+hub/tests/sortie/
+hub/dist/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/

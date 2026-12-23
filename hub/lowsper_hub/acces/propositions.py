@@ -1,0 +1,315 @@
+"""Propositions : la seule zone où les agents écrivent, et le cycle de décision d'une personne."""
+
+import hashlib
+import json
+import sqlite3
+import statistics
+from collections.abc import Iterable
+from datetime import datetime
+from typing import Any
+
+from ..journal.chaine import noter
+from ..validation.contenus import ELEMENTS, valider_contenu
+from . import reunions
+from .base import maintenant, nouvel_id, transaction
+from .contexte import Conflit, Contexte, Introuvable, Invalide, Role
+from .taches import ajouter as ajouter_tache
+
+MOTIFS = ("faux", "incomplet", "doublon", "hors_sujet", "mauvais_responsable", "sensible", "autre")
+# Ce qu'une personne peut décider, et depuis quel état
+TRANSITIONS = {
+    "valider": (("controlee",), "validee"),
+    "modifier": (("controlee",), "modifiee"),
+    "rejeter": (("controlee",), "rejetee"),
+    "rouvrir": (("rejetee",), "controlee"),
+}
+
+
+def cle(*morceaux: str) -> str:
+    return hashlib.sha256("\x1f".join(morceaux).encode()).hexdigest()[:32]
+
+
+def cle_element(reunion_id: str, citation: str) -> str:
+    """Identité d'un élément : la phrase citée. Elle survit à une mise à jour de la note."""
+    return cle(reunion_id, " ".join(citation.lower().split()))
+
+
+def proposer(
+    c: sqlite3.Connection,
+    ctx: Contexte,
+    espace_id: str,
+    *,
+    type: str,
+    agent: str,
+    origine: str,
+    cle: str,
+    contenu: dict[str, Any],
+    reunion_id: str | None = None,
+    citation: str | None = None,
+    rang: int | None = None,
+    controles: dict[str, Any] | None = None,
+) -> str | None:
+    """Enregistre une proposition contrôlée. Retourne son identifiant, ou None si elle est déjà décidée.
+
+    Dernier verrou de la règle « pas de citation, pas d'affirmation » : la citation est comparée ici
+    au texte enregistré, quel que soit l'agent qui la donne.
+    """
+    ctx.exiger(espace_id, Role.MEMBRE)
+    propre = valider_contenu(type, contenu)
+    if reunion_id is not None and reunions.lire(c, ctx, reunion_id)["espace_id"] != espace_id:
+        raise Introuvable
+    if type in ELEMENTS:
+        r = c.execute("SELECT texte FROM repliques WHERE reunion_id=? AND rang=?", (reunion_id, rang)).fetchone()
+        if not r or not citation or not citation.strip() or citation not in r["texte"]:
+            raise Invalide("citation_absente")
+    with transaction(c):
+        ancien = c.execute(
+            "SELECT id, etat, origine FROM propositions WHERE espace_id=? AND cle=?", (espace_id, cle)
+        ).fetchone()
+        valeurs = (
+            json.dumps(propre, ensure_ascii=False),
+            citation,
+            rang,
+            json.dumps(controles or {}, ensure_ascii=False),
+        )
+        if ancien:
+            c.execute("UPDATE propositions SET perimee=0 WHERE id=?", (ancien["id"],))
+            if ancien["etat"] != "controlee":
+                if rang is not None:
+                    c.execute("UPDATE propositions SET rang=? WHERE id=?", (rang, ancien["id"]))
+                return None
+            c.execute(
+                "UPDATE propositions SET contenu=?, citation=?, rang=?, controles=?, type=?, origine=?, agent=?"
+                " WHERE id=?",
+                (*valeurs, type, origine, agent, ancien["id"]),
+            )
+            c.execute("DELETE FROM objections WHERE proposition_id=?", (ancien["id"],))
+            return str(ancien["id"])
+        pid = nouvel_id()
+        c.execute(
+            "INSERT INTO propositions (contenu, citation, rang, controles, id, espace_id, reunion_id, type, agent,"
+            " origine, etat, cle, cree_le) VALUES (?,?,?,?,?,?,?,?,?,?,'proposee',?,?)",
+            (*valeurs, pid, espace_id, reunion_id, type, agent, origine, cle, maintenant()),
+        )
+        noter(c, ctx.acteur, "proposition_proposee", espace_id, pid, type=type, agent=agent, origine=origine)
+        c.execute("UPDATE propositions SET etat='controlee' WHERE id=?", (pid,))
+        noter(c, ctx.acteur, "proposition_controlee", espace_id, pid)
+    return pid
+
+
+def objecter(
+    c: sqlite3.Connection,
+    ctx: Contexte,
+    pid: str,
+    code: str,
+    gravite: int,
+    origine: str = "regles",
+    cible: str | None = None,
+) -> None:
+    p = _ligne(c, ctx, pid, Role.MEMBRE)
+    with transaction(c):
+        c.execute(
+            "INSERT INTO objections VALUES (?,?,?,?,?) ON CONFLICT DO NOTHING",
+            (pid, code, gravite, origine, cible),
+        )
+        noter(c, ctx.acteur, "objection", p["espace_id"], pid, code=code, gravite=gravite)
+
+
+def perimer_absentes(
+    c: sqlite3.Connection, ctx: Contexte, reunion_id: str, types: Iterable[str], cles: set[str]
+) -> None:
+    """Après une nouvelle analyse : retire de la liste les propositions ouvertes que la source ne porte plus."""
+    reunions.lire(c, ctx, reunion_id)
+    with transaction(c):
+        for t in types:
+            for p in c.execute(
+                "SELECT id, cle, etat FROM propositions WHERE reunion_id=? AND type=? AND perimee=0",
+                (reunion_id, t),
+            ).fetchall():
+                if p["cle"] not in cles:
+                    c.execute("UPDATE propositions SET perimee=1 WHERE id=?", (p["id"],))
+
+
+def _ligne(c: sqlite3.Connection, ctx: Contexte, pid: str, role: Role = Role.LECTEUR) -> sqlite3.Row:
+    p = c.execute("SELECT * FROM propositions WHERE id=?", (pid,)).fetchone()
+    if not p:
+        raise Introuvable
+    ctx.exiger(p["espace_id"], role)
+    return p  # type: ignore[no-any-return]
+
+
+def _vue(c: sqlite3.Connection, p: sqlite3.Row) -> dict[str, Any]:
+    d = {k: p[k] for k in p.keys() if k not in ("cle", "contenu", "contenu_final", "controles")}  # noqa: SIM118
+    d["contenu"] = json.loads(p["contenu_final"] or p["contenu"])
+    d["controles"] = json.loads(p["controles"])
+    d["perimee"] = bool(p["perimee"])
+    d["objections"] = [
+        dict(o)
+        for o in c.execute(
+            "SELECT code, gravite, origine, cible FROM objections WHERE proposition_id=? ORDER BY gravite DESC, code",
+            (p["id"],),
+        )
+    ]
+    return d
+
+
+def lister(
+    c: sqlite3.Connection,
+    ctx: Contexte,
+    espace_id: str,
+    etats: Iterable[str] = ("controlee",),
+    reunion_id: str | None = None,
+    perimees: bool = False,
+) -> list[dict[str, Any]]:
+    ctx.exiger(espace_id)
+    return [
+        {**_vue(c, p), "reunion": p["r_titre"], "reunion_date": p["r_date"]}
+        for p in c.execute(
+            "SELECT p.*, r.titre AS r_titre, r.date AS r_date FROM propositions p"
+            " LEFT JOIN reunions r ON r.id=p.reunion_id"
+            " WHERE p.espace_id=? AND p.etat IN (SELECT value FROM json_each(?))"
+            " AND (? IS NULL OR p.reunion_id=?) AND (p.perimee=0 OR ?)"
+            " ORDER BY coalesce(r.date, '') DESC, p.reunion_id, p.rang IS NULL, p.rang, p.cree_le",
+            (espace_id, json.dumps(list(etats)), reunion_id, reunion_id, int(perimees)),
+        ).fetchall()
+    ]
+
+
+def lire(c: sqlite3.Connection, ctx: Contexte, pid: str) -> dict[str, Any]:
+    """Une proposition, avec la citation dans son contexte : deux répliques avant, deux après."""
+    p = _ligne(c, ctx, pid)
+    d = _vue(c, p)
+    d["contexte"] = []
+    if p["reunion_id"]:
+        r = reunions.lire(c, ctx, p["reunion_id"])
+        d["reunion"], d["reunion_date"] = r["titre"], r["date"]
+        if p["rang"] is not None:
+            d["contexte"] = [
+                dict(x) for x in reunions.repliques(c, ctx, p["reunion_id"]) if abs(x["rang"] - p["rang"]) <= 2
+            ]
+    return d
+
+
+def decider(
+    c: sqlite3.Connection,
+    ctx: Contexte,
+    pid: str,
+    decision: str,
+    contenu: dict[str, Any] | None = None,
+    motif: str | None = None,
+    commentaire: str = "",
+) -> str:
+    """Décision d'une personne, présente dans une session. Retourne le nouvel état."""
+    uid = ctx.exiger_humain()
+    p = _ligne(c, ctx, pid, Role.MEMBRE)
+    if decision not in TRANSITIONS:
+        raise Invalide("decision_inconnue")
+    depuis, vers = TRANSITIONS[decision]
+    final = None
+    if decision == "modifier":
+        if contenu is None:
+            raise Invalide("contenu_manquant")
+        final = json.dumps(valider_contenu(p["type"], contenu, origine=json.loads(p["contenu"])), ensure_ascii=False)
+    if decision == "rejeter" and motif not in MOTIFS:
+        raise Invalide("motif_manquant")
+    with transaction(c):
+        etat = c.execute("SELECT etat FROM propositions WHERE id=?", (pid,)).fetchone()[0]
+        if etat not in depuis:
+            raise Conflit("deja_decidee")
+        rouvre = decision == "rouvrir"
+        c.execute(
+            "UPDATE propositions SET etat=?, contenu_final=?, motif=?, commentaire=?, decide_par=?, decide_le=?"
+            " WHERE id=?",
+            (
+                vers,
+                final,
+                motif if decision == "rejeter" else None,
+                commentaire[:500] if decision == "rejeter" else None,
+                None if rouvre else uid,
+                None if rouvre else maintenant(),
+                pid,
+            ),
+        )
+        noter(
+            c,
+            ctx.acteur,
+            f"proposition_{vers}",
+            p["espace_id"],
+            pid,
+            motif=motif if vers == "rejetee" else None,
+        )
+        if vers in ("validee", "modifiee"):
+            ajouter_tache(c, "executer", p["espace_id"], pid)
+    return vers
+
+
+def executee(c: sqlite3.Connection, ctx: Contexte, pid: str, sorties: list[tuple[str, str]]) -> None:
+    """Appelé par l'exécution, après écriture des fichiers. La base refuse sans validation."""
+    p = _ligne(c, ctx, pid, Role.MEMBRE)
+    with transaction(c):
+        for sortie, chemin in sorties:
+            c.execute(
+                "INSERT INTO executions (proposition_id, sortie, chemin, quand) VALUES (?,?,?,?)",
+                (pid, sortie, chemin, maintenant()),
+            )
+        c.execute("UPDATE propositions SET etat='executee' WHERE id=? AND etat<>'executee'", (pid,))
+        noter(c, ctx.acteur, "proposition_executee", p["espace_id"], pid, sorties=len(sorties))
+
+
+def noter_appel(
+    c: sqlite3.Connection,
+    ctx: Contexte,
+    espace_id: str,
+    reunion_id: str | None,
+    agent: str,
+    modele: str,
+    consigne: str,
+    duree_ms: int,
+    jetons: tuple[int | None, int | None],
+    resultat: str,
+    controles: dict[str, int],
+) -> None:
+    ctx.exiger(espace_id, Role.MEMBRE)
+    c.execute(
+        "INSERT INTO appels_ia (quand, espace_id, reunion_id, agent, modele, consigne, duree_ms, jetons_entree,"
+        " jetons_sortie, resultat, controles) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+        (
+            maintenant(), espace_id, reunion_id, agent, modele, consigne, duree_ms, *jetons, resultat,
+            json.dumps(controles, sort_keys=True),
+        ),
+    )  # fmt: skip
+
+
+def appels(c: sqlite3.Connection, ctx: Contexte, espace_id: str, limite: int = 100) -> list[dict[str, Any]]:
+    ctx.exiger(espace_id, Role.ADMINISTRATEUR)
+    return [
+        {**dict(r), "controles": json.loads(r["controles"])}
+        for r in c.execute("SELECT * FROM appels_ia WHERE espace_id=? ORDER BY id DESC LIMIT ?", (espace_id, limite))
+    ]
+
+
+def indicateurs(c: sqlite3.Connection, ctx: Contexte, espace_id: str) -> dict[str, Any]:
+    """Usage des propositions. Aucun chiffre par personne : le but est de juger l'outil, pas les gens."""
+    ctx.exiger(espace_id)
+    par_type: dict[str, dict[str, int]] = {}
+    motifs: dict[str, int] = {}
+    delais = []
+    for p in c.execute("SELECT * FROM propositions WHERE espace_id=? AND perimee=0", (espace_id,)):
+        etat = p["etat"]
+        if etat == "executee":
+            etat = "modifiee" if p["contenu_final"] else "validee"
+        if etat == "proposee":
+            continue
+        t = par_type.setdefault(p["type"], {"controlee": 0, "validee": 0, "modifiee": 0, "rejetee": 0})
+        t[etat] += 1
+        if p["motif"]:
+            motifs[p["motif"]] = motifs.get(p["motif"], 0) + 1
+        if p["decide_le"]:
+            d = datetime.fromisoformat(p["decide_le"]) - datetime.fromisoformat(p["cree_le"])
+            delais.append(d.total_seconds())
+    return {
+        "par_type": par_type,
+        "motifs": motifs,
+        "delai_median_s": statistics.median(delais) if delais else None,
+        "decisions": len(delais),
+    }

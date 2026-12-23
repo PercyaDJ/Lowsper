@@ -1,0 +1,254 @@
+"""Réunions et répliques."""
+
+import json
+import re
+import sqlite3
+from dataclasses import dataclass, field
+
+from ..journal.chaine import noter
+from . import espaces
+from .base import maintenant, nouvel_id, transaction
+from .contexte import Contexte, Introuvable, Invalide, Role
+
+
+@dataclass(frozen=True)
+class Replique:
+    debut: float
+    intervenant: str
+    texte: str
+    fin: float | None = None
+
+
+@dataclass
+class Source:
+    """Une réunion telle que la donne sa source, avant enregistrement."""
+
+    genre: str
+    cle: str
+    empreinte: str
+    titre: str
+    repliques: list[Replique]
+    date: str | None = None
+    heure: str | None = None
+    projet: str = ""
+    langue: str = ""
+    duree: float | None = None
+    notes: str = ""
+    etat: str = "analyse"
+    avertissements: list[str] = field(default_factory=list)
+
+
+def _titre(t: str) -> str:
+    return " ".join(t.split())[:200] or "Réunion"
+
+
+def _date(d: str | None) -> str | None:
+    if d and not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])", d):
+        raise Invalide("date_invalide")
+    return d or None
+
+
+def enregistrer(c: sqlite3.Connection, ctx: Contexte, espace_id: str, s: Source) -> tuple[str, str]:
+    """Crée la réunion, la met à jour, ou ne fait rien. Retourne (identifiant, creee | maj | identique)."""
+    ctx.exiger(espace_id, Role.MEMBRE)
+    with transaction(c):
+        r = c.execute("SELECT * FROM reunions WHERE espace_id=? AND cle_source=?", (espace_id, s.cle)).fetchone()
+        if not r:
+            # Même contenu sous un autre nom : fichier renommé, déplacé ou déposé deux fois
+            r = c.execute(
+                "SELECT * FROM reunions WHERE espace_id=? AND empreinte_source=? AND source=?",
+                (espace_id, s.empreinte, s.genre),
+            ).fetchone()
+            if r:
+                if s.genre == "note":
+                    c.execute("UPDATE reunions SET cle_source=? WHERE id=?", (s.cle, r["id"]))
+                return r["id"], "identique"
+        if r and r["empreinte_source"] == s.empreinte:
+            return r["id"], "identique"
+        if r:
+            rid, issue = r["id"], "maj"
+            # Titre, date et projet ont pu être corrigés dans le Hub : la source ne les écrase pas
+            c.execute(
+                "UPDATE reunions SET empreinte_source=?, langue=?, duree=?, notes=?, etat=?, erreur=NULL,"
+                " maj_le=? WHERE id=?",
+                (s.empreinte, s.langue, s.duree, s.notes, s.etat, maintenant(), rid),
+            )
+        else:
+            rid, issue = nouvel_id(), "creee"
+            c.execute(
+                "INSERT INTO reunions (id, espace_id, titre, date, heure, projet, source, cle_source,"
+                " empreinte_source, langue, duree, notes, etat, cree_par, cree_le, maj_le)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (
+                    rid,
+                    espace_id,
+                    _titre(s.titre),
+                    _date(s.date),
+                    s.heure,
+                    " ".join(s.projet.split())[:80],
+                    s.genre,
+                    s.cle,
+                    s.empreinte,
+                    s.langue,
+                    s.duree,
+                    s.notes,
+                    s.etat,
+                    ctx.utilisateur_id,
+                    maintenant(),
+                    maintenant(),
+                ),
+            )
+        remplacer_repliques(c, ctx, rid, s.repliques)
+        noter(c, ctx.acteur, f"reunion_{issue}", espace_id, rid, source=s.genre, repliques=len(s.repliques))
+    return rid, issue
+
+
+def _ligne(c: sqlite3.Connection, ctx: Contexte, rid: str, role: Role = Role.LECTEUR) -> sqlite3.Row:
+    r = c.execute("SELECT * FROM reunions WHERE id=?", (rid,)).fetchone()
+    if not r:
+        raise Introuvable
+    ctx.exiger(r["espace_id"], role)
+    return r  # type: ignore[no-any-return]
+
+
+def remplacer_repliques(c: sqlite3.Connection, ctx: Contexte, rid: str, repliques: list[Replique]) -> None:
+    _ligne(c, ctx, rid, Role.MEMBRE)
+    with transaction(c):
+        c.execute("DELETE FROM repliques WHERE reunion_id=?", (rid,))
+        _ajouter(c, rid, 0, repliques)
+        reindexer(c, ctx, rid)
+
+
+def _ajouter(c: sqlite3.Connection, rid: str, rang: int, repliques: list[Replique]) -> None:
+    c.executemany(
+        "INSERT INTO repliques VALUES (?,?,?,?,?,?)",
+        [(rid, rang + i, r.debut, r.fin, r.intervenant, r.texte) for i, r in enumerate(repliques)],
+    )
+
+
+def ajouter_repliques(c: sqlite3.Connection, ctx: Contexte, rid: str, repliques: list[Replique]) -> None:
+    """Transcription tronçon par tronçon : ajoute à la suite."""
+    _ligne(c, ctx, rid, Role.MEMBRE)
+    with transaction(c):
+        n = c.execute("SELECT coalesce(max(rang), -1) + 1 FROM repliques WHERE reunion_id=?", (rid,)).fetchone()[0]
+        _ajouter(c, rid, n, repliques)
+
+
+def reindexer(c: sqlite3.Connection, ctx: Contexte, rid: str) -> None:
+    r = _ligne(c, ctx, rid, Role.MEMBRE)
+    lignes = [(x["rang"], r["titre"], x["texte"]) for x in repliques(c, ctx, rid)]
+    espaces.indexer(c, r["espace_id"], "reunion", rid, lignes)
+
+
+def repliques(c: sqlite3.Connection, ctx: Contexte, rid: str) -> list[sqlite3.Row]:
+    """Répliques avec le nom affiché (nom donné à la main, sinon celui de la source)."""
+    _ligne(c, ctx, rid)
+    return c.execute(
+        "SELECT r.rang, r.debut, r.fin, r.intervenant AS cle, coalesce(i.nom, r.intervenant) AS nom, r.texte"
+        " FROM repliques r LEFT JOIN intervenants i ON i.reunion_id=r.reunion_id AND i.cle=r.intervenant"
+        " WHERE r.reunion_id=? ORDER BY r.rang",
+        (rid,),
+    ).fetchall()
+
+
+_CHAMPS = "id, espace_id, titre, date, heure, projet, source, langue, duree, notes, etat, avancement, erreur, cree_le"
+
+
+def lire(c: sqlite3.Connection, ctx: Contexte, rid: str) -> dict[str, object]:
+    r = _ligne(c, ctx, rid)
+    return {k.strip(): r[k.strip()] for k in _CHAMPS.split(",")}
+
+
+def lister(c: sqlite3.Connection, ctx: Contexte, espace_id: str, projet: str | None = None) -> list[dict[str, object]]:
+    ctx.exiger(espace_id)
+    return [
+        dict(r)
+        for r in c.execute(
+            f"SELECT {_CHAMPS}, (SELECT count(*) FROM propositions p WHERE p.reunion_id=reunions.id"  # noqa: S608
+            " AND p.etat='controlee' AND p.perimee=0) AS a_valider"
+            " FROM reunions WHERE espace_id=? AND (? IS NULL OR projet=?)"
+            " ORDER BY coalesce(date, substr(cree_le, 1, 10)) DESC, coalesce(heure, '') DESC, cree_le DESC",
+            (espace_id, projet, projet),
+        )
+    ]
+
+
+def projets(c: sqlite3.Connection, ctx: Contexte, espace_id: str) -> list[str]:
+    ctx.exiger(espace_id)
+    return [
+        r[0]
+        for r in c.execute(
+            "SELECT DISTINCT projet FROM reunions WHERE espace_id=? AND projet<>'' ORDER BY projet",
+            (espace_id,),
+        )
+    ]
+
+
+def modifier(c: sqlite3.Connection, ctx: Contexte, rid: str, titre: str, date: str | None, projet: str) -> None:
+    r = _ligne(c, ctx, rid, Role.MEMBRE)
+    with transaction(c):
+        c.execute(
+            "UPDATE reunions SET titre=?, date=?, projet=?, maj_le=? WHERE id=?",
+            (_titre(titre), _date(date), " ".join(projet.split())[:80], maintenant(), rid),
+        )
+        reindexer(c, ctx, rid)
+        noter(c, ctx.acteur, "reunion_modifiee", r["espace_id"], rid)
+
+
+def renommer(c: sqlite3.Connection, ctx: Contexte, rid: str, cle: str, nom: str) -> None:
+    r = _ligne(c, ctx, rid, Role.MEMBRE)
+    nom = re.sub(r"[\[\]|#*_`<>]", "", " ".join(nom.split()))[:60].strip()
+    with transaction(c):
+        if not c.execute("SELECT 1 FROM repliques WHERE reunion_id=? AND intervenant=?", (rid, cle)).fetchone():
+            raise Introuvable
+        ancien = c.execute("SELECT nom FROM intervenants WHERE reunion_id=? AND cle=?", (rid, cle)).fetchone()
+        c.execute("DELETE FROM intervenants WHERE reunion_id=? AND cle=?", (rid, cle))
+        if nom and nom != cle:
+            c.execute("INSERT INTO intervenants VALUES (?,?,?)", (rid, cle, nom))
+        # Le responsable d'une proposition encore ouverte suit le nouveau nom
+        avant, apres = (ancien[0] if ancien else cle), (nom or cle)
+        for p in c.execute(
+            "SELECT id, contenu FROM propositions WHERE reunion_id=? AND etat='controlee'", (rid,)
+        ).fetchall():
+            contenu = json.loads(p["contenu"])
+            if contenu.get("responsable") == avant:
+                contenu["responsable"] = apres
+                c.execute(
+                    "UPDATE propositions SET contenu=? WHERE id=?",
+                    (json.dumps(contenu, ensure_ascii=False), p["id"]),
+                )
+        noter(c, ctx.acteur, "intervenant_renomme", r["espace_id"], rid)
+
+
+def avancer(
+    c: sqlite3.Connection,
+    ctx: Contexte,
+    rid: str,
+    etat: str,
+    avancement: float = 0.0,
+    erreur: str | None = None,
+    langue: str | None = None,
+    duree: float | None = None,
+) -> None:
+    """État réel du traitement, affiché à l'accueil. erreur : un code, jamais du contenu."""
+    r = _ligne(c, ctx, rid, Role.MEMBRE)
+    with transaction(c):
+        c.execute(
+            "UPDATE reunions SET etat=?, avancement=?, erreur=?, langue=coalesce(?, langue),"
+            " duree=coalesce(?, duree), maj_le=? WHERE id=?",
+            (etat, avancement, erreur, langue, duree, maintenant(), rid),
+        )
+        if etat != r["etat"]:
+            noter(c, ctx.acteur, "reunion_etat", r["espace_id"], rid, etat=etat, erreur=erreur)
+
+
+def supprimer(c: sqlite3.Connection, ctx: Contexte, rid: str) -> None:
+    """Efface la réunion, ses répliques et ses propositions. Les fiches déjà écrites restent."""
+    r = _ligne(c, ctx, rid, Role.ADMINISTRATEUR)
+    ctx.exiger_humain()
+    with transaction(c):
+        espaces.indexer(c, r["espace_id"], "reunion", rid, [])
+        c.execute("UPDATE envois SET reunion_id=NULL WHERE reunion_id=?", (rid,))
+        c.execute("DELETE FROM taches WHERE objet=? AND etat='attente'", (rid,))
+        c.execute("DELETE FROM reunions WHERE id=?", (rid,))
+        noter(c, ctx.acteur, "reunion_supprimee", r["espace_id"], rid)

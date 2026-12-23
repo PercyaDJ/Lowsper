@@ -3717,3 +3717,26 @@ l'application ne sont pas touchées : aucune nouvelle version de Lowsper.
 **Limites.** Non exécuté ici (pas de clé Lysbor dans cet environnement) : le passage du workflow
 sur `main` après la fusion le vérifie, et doit aussi confirmer que la vulnérabilité de `semver`
 (CVE-2026-137201) a disparu de l'inventaire.
+
+## 60. Lowsper Hub : périmètre, exceptions et choix de départ (lot H0)
+
+**Contexte.** Le mainteneur a commandé un second produit, dans `hub/` : un service auto-hébergé qui
+transforme une réunion en travail prêt à valider. La mission complète est dans
+`docs/hub/mission.md`, l'avancement dans `docs/hub/etat.md`. `Lowsper.html` et `app/` ne changent
+pas d'un octet.
+
+**Décisions du mainteneur** (23 décembre 2026, elles valent validation) :
+1. Un serveur auto-hébergé est autorisé **dans `hub/` seulement**. Les contraintes 1 à 4 et 7
+   d'`AGENTS.md` y sont remplacées par les règles de la section « Hub » du même fichier. Les
+   contraintes 5, 6, 8 et 9 s'y appliquent aussi.
+2. Les lots H0 à H8 s'enchaînent sans validation intermédiaire, sur une seule branche.
+3. Meetily est une source importée, pas une dépendance ni un code greffé.
+4. Pendant cette mission, un doute sur un choix réversible se tranche par l'option la plus simple et
+   la plus sûre, consignée ici ; un doute irréversible va dans « À décider » de `docs/hub/etat.md`.
+5. Une seule pull request, en brouillon, à la fin.
+
+**Le pont entre les deux est un dossier de notes Markdown**, monté en lecture seule. La page n'ouvre
+aucune connexion de plus : `connect-src` est inchangé.
+
+**Machine de développement** (toutes les mesures du Hub, sauf mention contraire) : Linux 6.18, Intel
+Xeon à 2,10 GHz, 4 cœurs virtuels, 15 Go de mémoire, sans carte graphique, Docker 29.10.

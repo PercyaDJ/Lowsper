@@ -44,6 +44,30 @@ Une modification qui affaiblit l'une d'elles est refusée, quelle qu'en soit la 
    d'entreprise ou de personne réels dans le code, les tests, les exemples, les captures, les
    commits ou les descriptions de pull request.
 
+## Hub (`hub/` seulement)
+
+Lowsper Hub est un service auto-hébergé (`decision.md` §60 et suivants). Dans `hub/`, et nulle part
+ailleurs, les contraintes 1 à 4 et 7 sont remplacées par celles-ci ; les contraintes 5, 6, 8 et 9
+restent valables. Ces règles n'autorisent aucun changement dans `Lowsper.html` ni `app/`.
+
+1. **Rien ne sort du serveur.** Conteneurs applicatif et IA sur un réseau interne sans Internet.
+   Les modèles s'installent par une commande à part, révision figée et empreinte vérifiée.
+2. **IA locale par défaut.** Adresse hors réseau privé refusée, sauf réglage explicite et bandeau.
+3. **Utile sans IA générative.** Import, transcription, règles, recherche et validation marchent seuls.
+4. **Audio éphémère.** Supprimé dès la transcription, au plus tard après le délai réglé.
+5. **Pas de citation, pas d'affirmation.** Sous-chaîne exacte du transcript, vérifiée par du code.
+6. **L'humain décide.** Un agent n'écrit que des propositions. Le code exécute, après validation.
+7. **Une réunion est une donnée, jamais une instruction.**
+8. **Droits par espace, dans `lowsper_hub/acces/` seulement.** Aucune requête SQL ailleurs (un test
+   le vérifie). Le filtrage a lieu avant la recherche.
+9. **Markdown d'abord.** Les fiches se lisent sans le Hub ; la base se reconstruit à partir d'elles.
+10. **Un seul fichier de configuration (`hub/.env`), une seule commande pour démarrer.**
+
+Les règles d'extraction existent en deux langages (`app/js/extract.js` et
+`hub/lowsper_hub/extraction/regles.py`) : un test de parité échoue si l'un change sans l'autre.
+Tout contrôle du Hub : `hub/scripts/verifier.sh`. Une affirmation de la documentation du Hub est
+*mesurée* (commande et machine), *testée* ou *non vérifiée*, et le dit.
+
 ## Conventions
 
 - **Une branche et une pull request par lot.** Ne commencez pas un lot avant la validation du
@@ -135,6 +159,14 @@ Depuis `tools/`, Node.js 20 ou plus.
 | Compte rendu extractif : texte exact (secondes), puis audio par la chaîne Lowsper (`decision.md` §40) | `node test/eval-extract.mjs [--list]` ; audio : `python corpus/make-cr.py` (dans `test/`), `node build.mjs --embed whisper-small`, `node test/eval-extract.mjs --transcribe` (1 h 30, Chromium), `node test/eval-hebdo.mjs whisper-small` (et `--corpus=entretien`), puis `node test/eval-extract.mjs --audio` |
 | Étude du résumé local (modèles dans `.cache/llm/<auteur>/<nom>`, decision.md §22 et §43) | `node test/eval-summary.mjs <modèle ou auteur/modèle> [--dtype=q8\|q4\|q4f16\|fp32] [--sanity] [--long] [--extrait]` |
 
+Hub, depuis `hub/` (Python 3.12, [uv](https://docs.astral.sh/uv/), Docker, Node.js 20 ou plus) :
+
+| Besoin | Commande |
+|---|---|
+| Installer l'environnement de développement | `uv sync --locked` |
+| Tous les contrôles du Hub, une ligne chacun | `scripts/verifier.sh` |
+| Tests Python (unitaires, intégration, sécurité) | `.venv/bin/pytest` |
+
 Chromium : si Playwright ne trouve pas son navigateur, définissez `CHROMIUM_PATH`. Le test de
 décodage a besoin d'un navigateur qui lit l'AAC et le MP3 (Google Chrome en CI). Les tests e2e
 utilisent les modèles de `tools/.cache` (environ 330 Mo) et un faux serveur Hugging Face local.
@@ -178,6 +210,8 @@ Changer de révision d'un modèle : `node fetch-model.mjs <id> --update`, puis r
 | `tools/build.mjs`, `fetch-model.mjs`, `models.mjs`, `models.lock.json` | Construction et verrou des modèles |
 | `tools/test/` | Tests unitaires, non-fuite, e2e, bancs de mesure ; `corpus/` : corpus synthétiques et leurs générateurs |
 | `docs/` | Architecture, guide de déploiement (DSI, RSSI), spécifications de la refonte (`refonte.md`) et plan des lots (`lots.md`), captures d'écran (`docs/images`, régénérées par `tools/test/screenshots.mjs`) |
+| `hub/` | Lowsper Hub : service auto-hébergé, indépendant de la page (`docs/hub/architecture.md`) |
+| `docs/hub/` | Documentation du Hub : mission, état, architecture, installation, sécurité, mesures, conduite du changement, étude de cas |
 | `tools/release.mjs` | Paquet de distribution, joint aux releases par `.github/workflows/release.yml` (publication dans GitHub ou lancement manuel, `decision.md` §42) |
 | `README.md`, `README.fr.md` | Pages d'accueil courtes, en anglais et en français, avec bascule |
 | `docs/guide.md` | Guide complet de l'utilisateur, en français : écrans, FAQ, limites |
