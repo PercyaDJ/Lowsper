@@ -67,9 +67,10 @@ def _remplie(cfg: Config) -> bool:
     if not cfg.base.exists():
         return False
     c = base.connecter(cfg.base)
-    base.migrer(c)
     try:
-        return comptes.initialisee(c)
+        # Sans migrer : après un retour arrière, la base en place est plus récente que ce programme
+        version = c.execute("PRAGMA user_version").fetchone()[0]
+        return bool(version > base.migrations()[-1][0] or (version and comptes.initialisee(c)))
     finally:
         c.close()
 

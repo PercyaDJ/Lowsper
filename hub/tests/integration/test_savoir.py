@@ -173,3 +173,19 @@ def test_archive_piegee_ou_abimee(plein, tmp_path, piege):
         sauvegarde.restaurer(neuf, mauvaise, False)
     assert not neuf.base.exists()
     assert not list(tmp_path.rglob("dehors.txt"))
+
+
+def test_restaurer_quand_la_base_est_plus_recente_que_le_programme(plein, tmp_path):
+    """Retour arrière : la version suivante a changé la base, c'est justement ce qu'il faut remplacer."""
+    _, hub, _, _ = plein
+    archive = io.BytesIO()
+    sauvegarde.sauvegarder(hub.cfg, hub.c, archive)
+    hub.c.execute("PRAGMA user_version=9999")
+    archive.seek(0)
+    with pytest.raises(SystemExit, match="remplacer"):
+        sauvegarde.restaurer(hub.cfg, archive, False)
+    hub.c.close()
+    archive.seek(0)
+    sauvegarde.restaurer(hub.cfg, archive, True)
+    c = base.connecter(hub.cfg.base)
+    assert c.execute("PRAGMA user_version").fetchone()[0] == base.migrations()[-1][0]

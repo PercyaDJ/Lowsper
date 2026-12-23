@@ -8,8 +8,7 @@ IMAGES=(lowsper-hub lowsper-hub-facade)
 if [[ ${1:-} == --retour ]]; then
   [[ -f ${2:-} ]] || { echo "Donnez l'archive faite avant la mise à jour." >&2; exit 2; }
   for i in "${IMAGES[@]}"; do docker tag "$i:precedente" "$i:local"; done
-  # La base a pu changer de format : la sauvegarde d'avant revient avec le programme d'avant
-  docker compose up -d --no-build --no-deps --force-recreate app travailleur facade
+  # La base a pu changer de format : le programme d'avant ne démarre qu'une fois la sauvegarde remise
   exec scripts/restaurer.sh "$2" --remplacer
 fi
 ARCHIVE=$(scripts/sauvegarder.sh)

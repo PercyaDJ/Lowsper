@@ -42,6 +42,12 @@ Le détail est dans `decision.md` §60 à §65, les chiffres dans [mesures.md](m
   et l'appareil garde le fichier.
 - **La restauration refusait une machine neuve.** Tous les tests passaient. Il a fallu la jouer sur
   de vrais conteneurs pour découvrir qu'un Hub tout juste démarré se croyait déjà rempli.
+- **Le retour arrière ne marchait que lorsqu'il ne servait à rien.** Il était testé, mais jamais après
+  un changement de format de la base. La première vraie migration l'a bloqué : l'ancien programme
+  refusait de démarrer avant d'avoir pu remettre l'ancienne base. L'essai simule maintenant une
+  version suivante.
+- **Les corrections avaient leurs propres défauts.** Une quatrième relecture, sur les corrections des
+  trois premières, en a trouvé dix, dont un moyen de glisser un piège dans une sauvegarde.
 - **Une dépendance n'avait pas la licence annoncée.** Un paquet déclaré BSD contenait du code GPL.
   Nous l'avons retiré, et l'image a perdu 142 Mo.
 - **La détection des attaques était trop belle.** Sur le jeu qui avait servi à l'écrire, aucune
