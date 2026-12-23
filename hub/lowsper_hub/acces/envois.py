@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from ..journal.chaine import noter
+from . import reunions
 from .base import nouvel_id, transaction
 from .contexte import Conflit, Contexte, Introuvable, Invalide, Role
 
@@ -87,10 +88,6 @@ def verifier(c: sqlite3.Connection, ctx: Contexte, envoi_id: str, empreinte: str
     return r
 
 
-def terminer(c: sqlite3.Connection, envoi_id: str, reunion_id: str | None) -> None:
-    c.execute("UPDATE envois SET termine=1, reunion_id=? WHERE id=?", (reunion_id, envoi_id))
-
-
 def abandonner(c: sqlite3.Connection, ctx: Contexte, envoi_id: str, dossier: Path) -> None:
     r = lire(c, ctx, envoi_id)
     if r["termine"]:
@@ -101,9 +98,29 @@ def abandonner(c: sqlite3.Connection, ctx: Contexte, envoi_id: str, dossier: Pat
     (dossier / envoi_id).unlink(missing_ok=True)
 
 
-def expires(c: sqlite3.Connection, avant: float) -> list[tuple[str, str | None]]:
+def confirmer(c: sqlite3.Connection, envoi_id: str) -> None:
+    c.execute("UPDATE envois SET termine=1 WHERE id=?", (envoi_id,))
+
+
+def rattacher(c: sqlite3.Connection, envoi_id: str, reunion_id: str) -> None:
+    c.execute("UPDATE envois SET termine=1, reunion_id=? WHERE id=?", (reunion_id, envoi_id))
+
+
+def de_reunion(c: sqlite3.Connection, ctx: Contexte, reunion_id: str) -> str | None:
+    """Son encore présent d'une réunion, pour relancer une transcription en échec."""
+    espace_id = reunions.lire(c, ctx, reunion_id)["espace_id"]
+    ctx.exiger(str(espace_id), Role.MEMBRE)
+    r = c.execute("SELECT id FROM envois WHERE reunion_id=? ORDER BY cree_le DESC LIMIT 1", (reunion_id,)).fetchone()
+    return str(r[0]) if r else None
+
+
+def refuser(c: sqlite3.Connection, envoi_id: str, code: str) -> None:
+    c.execute("UPDATE envois SET termine=1, erreur=? WHERE id=?", (code, envoi_id))
+
+
+def expires(c: sqlite3.Connection, avant: float) -> list[tuple[str, str, str | None]]:
     """Pour la purge : envois plus anciens que la limite, quel que soit leur état."""
-    return [(r[0], r[1]) for r in c.execute("SELECT id, reunion_id FROM envois WHERE cree_le < ?", (avant,))]
+    return [tuple(r) for r in c.execute("SELECT id, espace_id, reunion_id FROM envois WHERE cree_le < ?", (avant,))]
 
 
 def oublier(c: sqlite3.Connection, envoi_id: str) -> None:

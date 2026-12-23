@@ -1,12 +1,15 @@
 """Index des fiches. La vérité est dans les fichiers : cette table se reconstruit à partir d'eux."""
 
+import re
 import sqlite3
 from typing import Any
 
-from ..savoir.fichiers import Coffre, Fiche
+from ..journal.chaine import noter
+from ..savoir.fichiers import STATUTS, Coffre, Fiche
 from . import espaces
 from .base import transaction
-from .contexte import Contexte, Introuvable, Role
+from .contexte import Contexte, Introuvable, Invalide, Role
+from .taches import ajouter as ajouter_tache
 
 _CHAMPS = ("type", "titre", "statut", "responsable", "echeance", "projet", "date", "reunion")
 
@@ -51,6 +54,32 @@ def synchroniser(c: sqlite3.Connection, ctx: Contexte, espace_id: str, coffre: C
     return n
 
 
+def regler_statut(c: sqlite3.Connection, ctx: Contexte, espace_id: str, chemin: str, statut: str) -> None:
+    """Une personne déclare une action faite. Le travailleur l'écrit dans la fiche, qui fait foi."""
+    ctx.exiger(espace_id, Role.MEMBRE)
+    ctx.exiger_humain()
+    if statut not in STATUTS:
+        raise Invalide("statut_inconnu")
+    with transaction(c):
+        n = c.execute(
+            "UPDATE fiches SET statut=? WHERE espace_id=? AND chemin=? AND type IN ('action', 'question', 'risque')",
+            (statut, espace_id, chemin),
+        ).rowcount
+        if not n:
+            raise Introuvable
+        ajouter_tache(c, "statut", espace_id, chemin, statut=statut)
+        noter(c, ctx.acteur, "statut_regle", espace_id, statut=statut)
+
+
+def vider(c: sqlite3.Connection, ctx: Contexte, espace_id: str) -> None:
+    """Avant une reconstruction complète depuis les fichiers."""
+    ctx.exiger(espace_id, Role.MEMBRE)
+    with transaction(c):
+        for r in c.execute("SELECT chemin FROM fiches WHERE espace_id=?", (espace_id,)).fetchall():
+            espaces.indexer(c, espace_id, "fiche", r[0], [])
+        c.execute("DELETE FROM fiches WHERE espace_id=?", (espace_id,))
+
+
 def lister(
     c: sqlite3.Connection, ctx: Contexte, espace_id: str, type: str | None = None, projet: str | None = None
 ) -> list[dict[str, Any]]:
@@ -77,8 +106,6 @@ def lire(c: sqlite3.Connection, ctx: Contexte, espace_id: str, chemin: str, coff
 
 def _liens(c: sqlite3.Connection, espace_id: str, corps: str) -> dict[str, str]:
     """Cible de chaque lien [[Titre]] connu de l'espace."""
-    import re
-
     sortie = {}
     for nom in set(re.findall(r"\[\[([^\]|#]{1,200})", corps)):
         r = c.execute(

@@ -48,11 +48,14 @@ def proposer(
     citation: str | None = None,
     rang: int | None = None,
     controles: dict[str, Any] | None = None,
+    versions: bool = False,
 ) -> str | None:
     """Enregistre une proposition contrôlée. Retourne son identifiant, ou None si elle est déjà décidée.
 
     Dernier verrou de la règle « pas de citation, pas d'affirmation » : la citation est comparée ici
     au texte enregistré, quel que soit l'agent qui la donne.
+    versions : pour un document. Une version ouverte est remplacée ; si la dernière est décidée et que
+    le contenu a changé, une nouvelle version est proposée.
     """
     ctx.exiger(espace_id, Role.MEMBRE)
     propre = valider_contenu(type, contenu)
@@ -63,11 +66,24 @@ def proposer(
         if not r or not citation or not citation.strip() or citation not in r["texte"]:
             raise Invalide("citation_absente")
     with transaction(c):
+        texte = json.dumps(propre, ensure_ascii=False)
+        if versions:
+            toutes = c.execute(
+                "SELECT cle, etat, contenu, contenu_final FROM propositions"
+                " WHERE espace_id=? AND (cle=? OR cle GLOB ?) ORDER BY rowid",
+                (espace_id, cle, f"{cle}:*"),
+            ).fetchall()
+            if toutes and toutes[-1]["etat"] == "controlee":
+                cle = toutes[-1]["cle"]
+            elif toutes:
+                if texte in (toutes[-1]["contenu"], toutes[-1]["contenu_final"]):
+                    return None
+                cle = f"{cle}:{len(toutes) + 1}"
         ancien = c.execute(
             "SELECT id, etat, origine FROM propositions WHERE espace_id=? AND cle=?", (espace_id, cle)
         ).fetchone()
         valeurs = (
-            json.dumps(propre, ensure_ascii=False),
+            texte,
             citation,
             rang,
             json.dumps(controles or {}, ensure_ascii=False),
@@ -175,6 +191,16 @@ def lister(
     ]
 
 
+def derniere(c: sqlite3.Connection, ctx: Contexte, espace_id: str, cle: str) -> dict[str, Any] | None:
+    """Dernière version d'un document, quel que soit son état."""
+    ctx.exiger(espace_id)
+    p = c.execute(
+        "SELECT * FROM propositions WHERE espace_id=? AND (cle=? OR cle GLOB ?) ORDER BY rowid DESC LIMIT 1",
+        (espace_id, cle, f"{cle}:*"),
+    ).fetchone()
+    return _vue(c, p) if p else None
+
+
 def lire(c: sqlite3.Connection, ctx: Contexte, pid: str) -> dict[str, Any]:
     """Une proposition, avec la citation dans son contexte : deux répliques avant, deux après."""
     p = _ligne(c, ctx, pid)
@@ -240,6 +266,9 @@ def decider(
         )
         if vers in ("validee", "modifiee"):
             ajouter_tache(c, "executer", p["espace_id"], pid)
+        if p["type"] in ELEMENTS:
+            # Le compte rendu et l'e-mail suivent les décisions prises sur les éléments
+            ajouter_tache(c, "documents", p["espace_id"], p["reunion_id"])
     return vers
 
 

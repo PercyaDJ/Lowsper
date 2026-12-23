@@ -32,6 +32,7 @@ CREATE TABLE espaces (
   dossier TEXT NOT NULL UNIQUE,         -- sous-dossier de savoir/, figé à la création
   dossier_notes TEXT,                   -- sous-dossier surveillé de notes/, NULL : aucun
   langue TEXT NOT NULL DEFAULT 'fr' CHECK (langue IN ('fr', 'en')),
+  vocabulaire TEXT NOT NULL DEFAULT '', -- noms et sigles donnés à la transcription
   cree_le TEXT NOT NULL
 );
 CREATE TABLE membres (
@@ -86,6 +87,7 @@ CREATE TABLE reunions (
   notes TEXT NOT NULL DEFAULT '',       -- notes tapées pendant la réunion
   etat TEXT NOT NULL CHECK (etat IN ('attente', 'transcription', 'analyse', 'prete', 'echec')),
   avancement REAL NOT NULL DEFAULT 0,
+  troncons INTEGER NOT NULL DEFAULT 0,  -- morceaux de son déjà transcrits : reprise après arrêt
   erreur TEXT,
   cree_par TEXT,
   cree_le TEXT NOT NULL,
@@ -120,6 +122,7 @@ CREATE TABLE envois (
   options TEXT NOT NULL,
   reunion_id TEXT,
   termine INTEGER NOT NULL DEFAULT 0,
+  erreur TEXT,
   cree_le REAL NOT NULL
 );
 
@@ -176,7 +179,7 @@ BEGIN SELECT RAISE(ABORT, 'execution sans validation'); END;
 CREATE TABLE objections (
   proposition_id TEXT NOT NULL REFERENCES propositions(id) ON DELETE CASCADE,
   code TEXT NOT NULL,
-  gravite INTEGER NOT NULL CHECK (gravite BETWEEN 1 AND 3),
+  gravite INTEGER NOT NULL CHECK (gravite BETWEEN 1 AND 3), -- 1 à savoir, 2 à vérifier, 3 grave
   origine TEXT NOT NULL,
   cible TEXT,
   PRIMARY KEY (proposition_id, code)

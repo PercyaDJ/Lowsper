@@ -126,10 +126,18 @@ def _ajouter(c: sqlite3.Connection, rid: str, rang: int, repliques: list[Repliqu
     )
 
 
-def ajouter_repliques(c: sqlite3.Connection, ctx: Contexte, rid: str, repliques: list[Replique]) -> None:
-    """Transcription tronçon par tronçon : ajoute à la suite."""
+def troncons_faits(c: sqlite3.Connection, ctx: Contexte, rid: str) -> int:
+    return int(_ligne(c, ctx, rid, Role.MEMBRE)["troncons"])
+
+
+def ajouter_troncon(c: sqlite3.Connection, ctx: Contexte, rid: str, numero: int, repliques: list[Replique]) -> None:
+    """Enregistre un morceau transcrit, une seule fois : après un arrêt, la reprise part du suivant."""
     _ligne(c, ctx, rid, Role.MEMBRE)
     with transaction(c):
+        if not c.execute(
+            "UPDATE reunions SET troncons=? WHERE id=? AND troncons=?", (numero + 1, rid, numero)
+        ).rowcount:
+            return
         n = c.execute("SELECT coalesce(max(rang), -1) + 1 FROM repliques WHERE reunion_id=?", (rid,)).fetchone()[0]
         _ajouter(c, rid, n, repliques)
 

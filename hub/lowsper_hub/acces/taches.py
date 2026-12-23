@@ -37,13 +37,13 @@ def ajouter(c: sqlite3.Connection, genre: str, espace_id: str, objet: str, **cha
             )
 
 
-def reserver(c: sqlite3.Connection) -> Tache | None:
+def reserver(c: sqlite3.Connection, genres: tuple[str, ...]) -> Tache | None:
     t = time.time()
     with transaction(c):
         r = c.execute(
-            "SELECT * FROM taches WHERE (etat='attente' AND pas_avant<=?) OR (etat='en_cours' AND bail<?)"
-            " ORDER BY id LIMIT 1",
-            (t, t),
+            "SELECT * FROM taches WHERE genre IN (SELECT value FROM json_each(?))"
+            " AND ((etat='attente' AND pas_avant<=?) OR (etat='en_cours' AND bail<?)) ORDER BY id LIMIT 1",
+            (json.dumps(genres), t, t),
         ).fetchone()
         if not r:
             return None

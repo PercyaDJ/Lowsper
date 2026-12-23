@@ -95,6 +95,9 @@ def principal():
         jeux = {"aveugle-2": reunions("compte-rendu-aveugle-2")}
     else:
         jeux = {k: reunions(*v) for k, v in noms.items() if o.jeu in (None, k)}
+    cible = RESULTATS / f"aveugle-2-{o.ia[1].split(':')[0] if o.ia else 'regles'}.json"
+    if o.final and cible.exists():
+        sys.exit(f"{cible.name} existe : la mesure finale ne se fait qu'une fois")
     client = ClientOpenAI(o.ia[0], o.ia[1], False, 900) if o.ia else None
     traces = []
     sortie = {}
@@ -133,9 +136,6 @@ def principal():
               sum(t.jetons[1] or 0 for t in traces))  # fmt: skip
     if o.final:
         RESULTATS.mkdir(exist_ok=True)
-        cible = RESULTATS / f"aveugle-2-{o.ia[1] if o.ia else 'regles'}.json"
-        if cible.exists():
-            sys.exit(f"{cible.name} existe : la mesure finale ne se fait qu'une fois")
         cible.write_text(json.dumps({"consigne": extracteur.AGENT.consigne_id, **sortie}, ensure_ascii=False, indent=1))
 
 

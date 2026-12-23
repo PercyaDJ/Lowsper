@@ -69,6 +69,13 @@ def migrer(c: sqlite3.Connection) -> int:
         )
     for numero, sql in toutes:
         if numero > version:
-            c.executescript(f"BEGIN IMMEDIATE;\n{sql}\nPRAGMA user_version={numero};\nCOMMIT;")
+            try:
+                c.executescript(f"BEGIN IMMEDIATE;\n{sql}\nPRAGMA user_version={numero};\nCOMMIT;")
+            except sqlite3.OperationalError:
+                if c.in_transaction:
+                    c.execute("ROLLBACK")
+                # Un autre processus a pu l'appliquer pendant l'attente du verrou
+                if int(c.execute("PRAGMA user_version").fetchone()[0]) < numero:
+                    raise
             version = numero
     return version

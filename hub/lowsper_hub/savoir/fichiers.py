@@ -157,6 +157,25 @@ class Coffre:
                 yield f
 
 
+STATUTS = ("ouverte", "faite", "abandonnee")
+
+
+def changer_statut(coffre: Coffre, chemin: str, statut: str) -> None:
+    """Change une seule ligne de l'en-tête. Le reste, même corrigé à la main, est gardé tel quel."""
+    texte = coffre.lire_texte(chemin)
+    if texte is None or statut not in STATUTS:
+        raise Invalide("fiche_absente")
+    a_la_main = modifie_a_la_main(texte)
+    nouveau, n = re.subn(r"^statut:.*$", f'statut: "{statut}"', texte, count=1, flags=re.M)
+    if not n:
+        raise Invalide("fiche_sans_statut")
+    if not a_la_main:
+        sans = _EMPREINTE.sub("", nouveau, count=1)
+        h = hashlib.sha256(sans.encode()).hexdigest()
+        nouveau = sans.replace("---\n", f'---\nempreinte: "{h}"\n', 1)
+    coffre.ecrire(chemin, nouveau, hashlib.sha256(texte.encode()).hexdigest())
+
+
 def differences(actuel: str, nouveau: str) -> str:
     return "\n".join(
         difflib.unified_diff(actuel.splitlines(), nouveau.splitlines(), "fichier actuel", "version du Hub", lineterm="")

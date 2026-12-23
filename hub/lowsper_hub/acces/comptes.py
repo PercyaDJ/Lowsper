@@ -283,6 +283,13 @@ def lister(c: sqlite3.Connection, ctx: Contexte) -> list[dict[str, object]]:
     ]
 
 
+def annuaire(c: sqlite3.Connection, ctx: Contexte, espace_id: str) -> list[dict[str, object]]:
+    """Noms des comptes actifs, pour l'administrateur d'un espace qui veut y ajouter quelqu'un."""
+    if not ctx.admin:
+        ctx.exiger(espace_id, Role.ADMINISTRATEUR)
+    return [dict(r) for r in c.execute("SELECT id, nom FROM utilisateurs WHERE actif=1 ORDER BY nom")]
+
+
 # --- Jetons d'API ----------------------------------------------------------------------------------
 
 

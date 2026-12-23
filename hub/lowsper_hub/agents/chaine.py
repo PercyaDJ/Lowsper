@@ -1,0 +1,279 @@
+"""Enchaînement des agents : du code ordinaire. Chaque étape écrit dans la zone des propositions, et
+nulle part ailleurs."""
+
+import sqlite3
+from collections.abc import Callable, Sequence
+from datetime import date as Date
+from typing import Any
+
+from ..acces import espaces, propositions, reunions
+from ..acces.contexte import Contexte
+from ..config import Config
+from ..savoir import faits as fiches_faits
+from ..savoir.fichiers import Coffre, nom_de_fichier
+from ..validation.contenus import ELEMENTS
+from . import contradicteur, documents, extracteur
+from .client import ClientIA
+from .documents import Fait
+from .moteur import Appel
+from .textes import DOSSIERS, titre_reunion
+
+RETENUS = ("controlee", "validee", "modifiee", "executee")
+
+
+def traceur(c: sqlite3.Connection, ctx: Contexte, espace_id: str, reunion_id: str | None) -> Callable[[Appel], None]:
+    def noter(a: Appel) -> None:
+        propositions.noter_appel(
+            c, ctx, espace_id, reunion_id, a.agent, a.modele, a.consigne, a.duree_ms, a.jetons, a.resultat, a.controles
+        )
+
+    return noter
+
+
+def pour(client: ClientIA | None, cfg: Config, agent: str) -> ClientIA | None:
+    """L'IA, seulement pour les agents que l'administrateur a allumés."""
+    return client if agent in cfg.ia_agents else None
+
+
+def langues_de(langue: str) -> list[str]:
+    return [x for x in langue.split(",") if x in ("fr", "en")] or ["fr", "en"]
+
+
+def analyser(c: sqlite3.Connection, ctx: Contexte, cfg: Config, client: ClientIA | None, rid: str) -> None:
+    """Extraction, contradiction, termes, puis documents. Rejouable : rien n'est créé en double."""
+    r = reunions.lire(c, ctx, rid)
+    eid = str(r["espace_id"])
+    lignes = reunions.repliques(c, ctx, rid)
+    repliques = [(float(x["debut"]), str(x["nom"]), str(x["texte"])) for x in lignes]
+    langues = langues_de(str(r["langue"]))
+    tracer = traceur(c, ctx, eid, rid)
+    date = str(r["date"]) if r["date"] else None
+
+    trouves = extracteur.extraire(pour(client, cfg, "extracteur"), repliques, date, langues, tracer)
+    cles: dict[str, str | None] = {}
+    affirmations = []
+    suites: dict[str, Sequence[str]] = {}
+    for e in trouves:
+        cle = propositions.cle_element(rid, e.citation)
+        cles[cle] = propositions.proposer(
+            c, ctx, eid, type=e.genre, agent="extracteur", origine=e.origine, cle=cle, contenu=e.contenu(str(r["projet"])),
+            reunion_id=rid, citation=e.citation, rang=e.rang, controles={"citation_exacte": True},
+        )  # fmt: skip
+        autour = range(max(0, e.rang - 2), min(len(repliques), e.rang + 4))
+        suites[cle] = [repliques[i][2] for i in autour if i > e.rang]
+        affirmations.append(
+            contradicteur.Affirmation(
+                cle, e.genre, e.citation, [f"{repliques[i][1]} : {repliques[i][2]}" for i in autour],
+                e.responsable, e.echeance_dite, e.echeance, e.origine,
+            )
+        )  # fmt: skip
+    propositions.perimer_absentes(c, ctx, rid, ELEMENTS, set(cles))
+    objecter(c, ctx, cles, affirmations, suites)
+    if ia := pour(client, cfg, "contradicteur"):
+        for cle, code in contradicteur.par_ia(ia, affirmations, langues[0], tracer):
+            if pid := cles[cle]:
+                propositions.objecter(c, ctx, pid, code, contradicteur.GRAVITES[code], "ia")
+
+    termes(c, ctx, cfg, client, r, repliques, langues[0])
+    faits = faits_de(c, ctx, rid)
+    synthese = documents.synthetiser(
+        pour(client, cfg, "redacteur"), documents.REDACTEUR, langues[0], list(faits.values()), tracer
+    )
+    rediger(c, ctx, rid, synthese)
+    if synthese and (ia := pour(client, cfg, "contradicteur")):
+        relire_synthese(c, ctx, ia, rid, synthese, faits, langues[0])
+
+
+def objecter(
+    c: sqlite3.Connection,
+    ctx: Contexte,
+    cles: dict[str, str | None],
+    affirmations: Sequence[contradicteur.Affirmation],
+    suites: dict[str, Sequence[str]],
+) -> None:
+    jour = Date.today().isoformat()
+    for cle, code, cible in contradicteur.par_regles(affirmations, suites, jour):
+        if pid := cles[cle]:
+            visee = cles.get(cible) if cible else None
+            propositions.objecter(c, ctx, pid, code, contradicteur.GRAVITES[code], "regles", visee)
+
+
+def faits_de(c: sqlite3.Connection, ctx: Contexte, rid: str) -> dict[str, Fait]:
+    """Éléments de la réunion qui ne sont pas rejetés, tels que corrigés."""
+    r = reunions.lire(c, ctx, rid)
+    titre = titre_reunion(str(r["titre"]), str(r["date"]) if r["date"] else None)
+    par_rang = {x["rang"]: x for x in reunions.repliques(c, ctx, rid)}
+    sortie = {}
+    for p in propositions.lister(c, ctx, str(r["espace_id"]), RETENUS, rid):
+        if p["type"] in ELEMENTS and p["rang"] in par_rang:
+            x, k = par_rang[p["rang"]], p["contenu"]
+            sortie[p["id"]] = Fait(
+                p["id"], p["type"], k["texte"], p["citation"], x["nom"], x["debut"], p["rang"], rid, titre,
+                k["responsable"], k["echeance"] or k["echeance_dite"],
+            )  # fmt: skip
+    return sortie
+
+
+def rediger(c: sqlite3.Connection, ctx: Contexte, rid: str, synthese: list[dict[str, Any]] | None = None) -> None:
+    """Compte rendu et e-mail, reconstruits par du code après chaque décision.
+
+    synthese None : reprend les phrases déjà rédigées, moins celles dont un élément a été rejeté ou corrigé.
+    """
+    r = reunions.lire(c, ctx, rid)
+    eid = str(r["espace_id"])
+    langue = str(espaces.lire(c, ctx, eid)["langue"])
+    date = str(r["date"]) if r["date"] else None
+    faits = faits_de(c, ctx, rid)
+    cle_cr, cle_mail = propositions.cle(rid, "compte_rendu"), propositions.cle(rid, "email")
+    if synthese is None:
+        ancien = propositions.derniere(c, ctx, eid, cle_cr)
+        synthese = ancien["controles"].get("synthese", []) if ancien else []
+    phrases = [p for p in synthese if all(k in faits and faits[k].texte == faits[k].citation for k in p["cles"])]
+    sources = [f.source for f in faits.values()]
+    titre = titre_reunion(str(r["titre"]), date)
+    liste = list(faits.values())
+    objet, corps_mail = documents.email(langue, str(r["titre"]), date, liste, phrases)
+    lots: list[tuple[str, str, dict[str, Any]]] = [
+        ("compte_rendu", cle_cr, {
+            "titre": titre, "corps": documents.compte_rendu(langue, titre, liste, phrases),
+            "projet": str(r["projet"]), "sources": sources,
+        }),
+        ("email", cle_mail, {"objet": objet, "corps": corps_mail, "sources": sources}),
+    ]  # fmt: skip
+    ouverts = propositions.lister(c, ctx, eid, ("controlee",), rid)
+    attente = sum(p["type"] in ELEMENTS for p in ouverts)
+    anciennes = {
+        p["type"]: [o for o in p["objections"] if o["origine"] == "ia"]
+        for p in ouverts
+        if p["type"] in ("compte_rendu", "email")
+    }
+    for type_, cle, contenu in lots:
+        pid = propositions.proposer(
+            c, ctx, eid, type=type_, agent="redacteur", origine="regles+ia" if phrases else "regles", cle=cle,
+            contenu=contenu, reunion_id=rid, controles={"synthese": synthese, "elements": len(faits)}, versions=True,
+        )  # fmt: skip
+        if not pid:
+            continue
+        if attente:
+            propositions.objecter(c, ctx, pid, "en_attente", contradicteur.GRAVITES["en_attente"])
+        if phrases:
+            propositions.objecter(c, ctx, pid, "synthese_ia", contradicteur.GRAVITES["synthese_ia"])
+            for o in anciennes.get(type_, []):
+                propositions.objecter(c, ctx, pid, o["code"], o["gravite"], "ia", o["cible"])
+
+
+def relire_synthese(
+    c: sqlite3.Connection,
+    ctx: Contexte,
+    client: ClientIA,
+    rid: str,
+    synthese: Sequence[dict[str, Any]],
+    faits: dict[str, Fait],
+    langue: str,
+) -> None:
+    eid = str(reunions.lire(c, ctx, rid)["espace_id"])
+    phrases = [
+        contradicteur.Affirmation(
+            str(i),
+            "synthese",
+            p["texte"],
+            [f"{faits[k].qui_parle} : {faits[k].citation}" for k in p["cles"] if k in faits],
+        )
+        for i, p in enumerate(synthese)
+    ]
+    for i, code in contradicteur.par_ia(client, phrases, langue, traceur(c, ctx, eid, rid)):
+        for type_ in ("compte_rendu", "email"):
+            d = propositions.derniere(c, ctx, eid, propositions.cle(rid, type_))
+            if d and d["etat"] == "controlee":
+                propositions.objecter(
+                    c, ctx, d["id"], code, contradicteur.GRAVITES[code], "ia", synthese[int(i)]["texte"][:200]
+                )
+
+
+def termes(
+    c: sqlite3.Connection,
+    ctx: Contexte,
+    cfg: Config,
+    client: ClientIA | None,
+    r: dict[str, object],
+    repliques: Sequence[tuple[float, str, str]],
+    langue: str,
+) -> None:
+    """Archiviste, première partie : les termes expliqués pendant la réunion."""
+    rid, eid = str(r["id"]), str(r["espace_id"])
+    reunion = titre_reunion(str(r["titre"]), str(r["date"]) if r["date"] else None)
+    langue_espace = str(espaces.lire(c, ctx, eid)["langue"])
+    ia = pour(client, cfg, "archiviste")
+    for terme, rang, phrase in documents.definitions(ia, repliques, langue, traceur(c, ctx, eid, rid)):
+        debut, qui, _ = repliques[rang]
+        corps = documents.fiche_terme(langue_espace, terme, phrase, qui, debut, reunion)
+        pid = propositions.proposer(
+            c, ctx, eid, type="fiche", agent="archiviste", origine="regles", cle=propositions.cle("terme", terme.lower()),
+            contenu={"genre": "terme", "titre": terme, "corps": corps, "projet": str(r["projet"]),
+                     "sources": [{"reunion_id": rid, "rang": rang}]},
+            reunion_id=rid, controles={"citation_exacte": True}, versions=True,
+        )  # fmt: skip
+        if pid and contradicteur.est_une_instruction(phrase):
+            propositions.objecter(c, ctx, pid, "instruction_suspecte", 3)
+
+
+def fiches(c: sqlite3.Connection, ctx: Contexte, eid: str, coffre: Coffre) -> None:
+    """Archiviste, seconde partie : fiches de projet et de personne, faites des seuls éléments validés."""
+    langue = str(espaces.lire(c, ctx, eid)["langue"])
+    tous = fiches_faits.elements(coffre)
+    projets: dict[str, list[Fait]] = {}
+    personnes: dict[str, list[Fait]] = {}
+    for f, projet in tous:
+        if projet:
+            projets.setdefault(projet, []).append(f)
+        if f.genre == "action" and f.responsable:
+            personnes.setdefault(f.responsable, []).append(f)
+    for genre, groupes, composer in (
+        ("projet", projets, documents.fiche_projet),
+        ("personne", personnes, documents.fiche_personne),
+    ):
+        for titre, liste in groupes.items():
+            pid = propositions.proposer(
+                c, ctx, eid, type="fiche", agent="archiviste", origine="regles",
+                cle=propositions.cle(genre, nom_de_fichier(titre).lower()),
+                contenu={"genre": genre, "titre": titre, "corps": composer(langue, titre, liste),
+                         "projet": titre if genre == "projet" else "", "sources": [f.source for f in liste]},
+                controles={"elements": len(liste)}, versions=True,
+            )  # fmt: skip
+            if pid and (voisin := documents.proche(titre, [t for t in groupes if t != titre])):
+                propositions.objecter(c, ctx, pid, "fiche_proche", 2, "regles", voisin[:200])
+
+
+def reporting(
+    c: sqlite3.Connection, ctx: Contexte, cfg: Config, client: ClientIA | None, eid: str, projet: str, coffre: Coffre
+) -> None:
+    """Rapporteur : l'état d'un projet, lu dans les fiches validées de plusieurs réunions."""
+    langue = str(espaces.lire(c, ctx, eid)["langue"])
+    jour = Date.today().isoformat()
+    faits = [f for f, p in fiches_faits.elements(coffre) if p == projet]
+    tracer = traceur(c, ctx, eid, None)
+    synthese = documents.synthetiser(pour(client, cfg, "rapporteur"), documents.RAPPORTEUR, langue, faits, tracer)
+    corps = documents.reporting(langue, projet, jour, faits, synthese)
+    pid = propositions.proposer(
+        c, ctx, eid, type="reporting", agent="rapporteur", origine="regles+ia" if synthese else "regles",
+        cle=propositions.cle("reporting", projet, jour),
+        contenu={"titre": corps.split("\n", 1)[0].removeprefix("# ")[:200], "projet": projet, "corps": corps,
+                 "sources": [f.source for f in faits]},
+        controles={"elements": len(faits), "synthese": synthese}, versions=True,
+    )  # fmt: skip
+    if pid and synthese:
+        propositions.objecter(c, ctx, pid, "synthese_ia", 1)
+        if ia := pour(client, cfg, "contradicteur"):
+            par_cle = {f.cle: f for f in faits}
+            phrases = [
+                contradicteur.Affirmation(str(i), "synthese", p["texte"], [par_cle[k].citation for k in p["cles"]])
+                for i, p in enumerate(synthese)
+            ]
+            for i, code in contradicteur.par_ia(ia, phrases, langue, tracer):
+                propositions.objecter(
+                    c, ctx, pid, code, contradicteur.GRAVITES[code], "ia", synthese[int(i)]["texte"][:200]
+                )
+
+
+def dossier(langue: str, type_: str) -> str:
+    return DOSSIERS[langue][type_]

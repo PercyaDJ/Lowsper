@@ -25,14 +25,14 @@ Désigne les phrases qui portent :
 - "action" : une tâche confiée à une personne ou prise par une personne identifiable. Pas une suggestion sans responsable.
 - "risque" : un danger pour le projet, dit clairement.
 - "question" : une question restée sans réponse, ou un point déclaré non tranché. Pas une question qui reçoit une réponse, ni une question technique ou de politesse.
-La plupart des phrases ne portent rien : ne les cite pas. Dans le doute, abstiens-toi.""",  # noqa: E501
+La plupart des phrases ne portent rien : ne les cite pas. Dans le doute, abstiens-toi.""",
         "en": """You review the transcript of a meeting. Each sentence has a number.
 Point out the sentences that carry:
 - "decision": a choice settled during this meeting (option chosen, date set, explicit refusal). Not a proposal still under discussion, nor a past decision being recalled, nor a hypothesis.
 - "action": a task given to a person or taken by an identifiable person. Not a suggestion without an owner.
 - "risque": a danger for the project, clearly stated.
 - "question": a question left unanswered, or a point declared undecided. Not a question that gets an answer, nor a technical or polite question.
-Most sentences carry nothing: do not list them. When in doubt, leave it out.""",  # noqa: E501
+Most sentences carry nothing: do not list them. When in doubt, leave it out.""",
     },
 )
 

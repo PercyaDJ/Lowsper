@@ -70,6 +70,7 @@ def lister(c: sqlite3.Connection, ctx: Contexte, tous: bool = False) -> list[dic
                     "langue": r["langue"],
                     "dossier": r["dossier"],
                     "dossier_notes": r["dossier_notes"],
+                    "vocabulaire": r["vocabulaire"] if role else "",
                     "role": role.value if role else None,
                 }
             )
@@ -113,6 +114,14 @@ def regler_notes(c: sqlite3.Connection, ctx: Contexte, espace_id: str, dossier: 
                     raise Invalide("dossier_deja_utilise")
         c.execute("UPDATE espaces SET dossier_notes=? WHERE id=?", (dossier, espace_id))
         noter(c, ctx.acteur, "dossier_notes_regle", espace_id, actif=dossier is not None)
+
+
+def regler_vocabulaire(c: sqlite3.Connection, ctx: Contexte, espace_id: str, vocabulaire: str) -> None:
+    """Noms propres et sigles de l'espace : la transcription les écrit mieux quand elle les connaît."""
+    ctx.exiger(espace_id, Role.ADMINISTRATEUR)
+    with transaction(c):
+        c.execute("UPDATE espaces SET vocabulaire=? WHERE id=?", (" ".join(vocabulaire.split())[:600], espace_id))
+        noter(c, ctx.acteur, "vocabulaire_regle", espace_id)
 
 
 def membres(c: sqlite3.Connection, ctx: Contexte, espace_id: str) -> list[dict[str, object]]:

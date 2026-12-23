@@ -43,6 +43,8 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Header"]
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106", "S310", "S311", "S608"]
 "demo/**" = ["S311"]
+# Consignes et motifs : une ligne longue se relit mieux qu'une phrase coupée
+"lowsper_hub/agents/**" = ["E501"]
 
 [tool.mypy]
 python_version = "3.12"

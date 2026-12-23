@@ -1,0 +1,135 @@
+"""Commandes du serveur : « docker compose exec app lowsper-hub <commande> »."""
+
+import argparse
+import json
+import logging
+import sqlite3
+import sys
+from pathlib import Path
+
+from . import __version__
+from .acces import base, comptes, espaces, savoir
+from .acces.contexte import Contexte, Introuvable, Invalide
+from .config import Config, charger
+from .journal import chaine
+from .savoir.fichiers import Coffre
+
+
+def _ouvrir(cfg: Config) -> sqlite3.Connection:
+    if not cfg.donnees.is_dir():
+        sys.exit(f"Dossier absent : {cfg.donnees}")
+    c = base.connecter(cfg.base)
+    base.migrer(c)
+    return c
+
+
+def api(cfg: Config, a: argparse.Namespace) -> None:
+    import uvicorn
+
+    from .api.application import creer
+
+    # X-Forwarded-For : la façade est seule à pouvoir joindre ce port, sur un réseau interne
+    uvicorn.run(
+        creer(cfg), host=a.hote, port=a.port, access_log=False, server_header=False, proxy_headers=True,
+        forwarded_allow_ips="*", timeout_keep_alive=30,
+    )  # fmt: skip
+
+
+def travailleur(cfg: Config, a: argparse.Namespace) -> None:
+    from .travailleur import Travailleur
+
+    _ouvrir(cfg).close()
+    Travailleur(cfg).lancer(Path(a.vivant) if a.vivant else None)
+
+
+def jeton_initial(cfg: Config, a: argparse.Namespace) -> None:
+    try:
+        jeton = comptes.jeton_initial(_ouvrir(cfg))
+    except Invalide:
+        sys.exit("Un administrateur existe déjà. Mot de passe perdu : lowsper-hub jeton-secours <identifiant>")
+    print("Jeton du premier administrateur, valable 72 heures et une seule fois :\n")
+    print(f"  {jeton}\n")
+    print("Ouvrez le Hub dans le navigateur et collez-le.")
+
+
+def jeton_secours(cfg: Config, a: argparse.Namespace) -> None:
+    try:
+        jeton = comptes.jeton_secours(_ouvrir(cfg), a.identifiant)
+    except Introuvable:
+        sys.exit("Identifiant inconnu.")
+    print(f"Jeton pour choisir un nouveau mot de passe, valable 72 heures et une seule fois :\n\n  {jeton}")
+
+
+def verifier_journal(cfg: Config, a: argparse.Namespace) -> None:
+    v = chaine.verifier(_ouvrir(cfg), a.tete)
+    if v.premiere_erreur is not None:
+        sys.exit(f"JOURNAL ALTÉRÉ à la ligne {v.premiere_erreur} ({v.lignes} lignes intactes avant)")
+    if not v.tete_connue:
+        sys.exit("JOURNAL RÉÉCRIT : l'empreinte donnée ne s'y trouve plus")
+    print(f"Journal intact : {v.lignes} lignes. Empreinte de tête à noter ailleurs :\n{v.tete}")
+
+
+def reconstruire(cfg: Config, a: argparse.Namespace) -> None:
+    c = _ouvrir(cfg)
+    for eid in espaces.identifiants(c):
+        ctx = Contexte.systeme("reconstruction", eid)
+        dossier = str(espaces.lire(c, ctx, eid)["dossier"])
+        savoir.vider(c, ctx, eid)
+        n = savoir.synchroniser(c, ctx, eid, Coffre(cfg.savoir, dossier))
+        print(f"{dossier} : {n} fiches relues")
+
+
+def sauver_base(cfg: Config, a: argparse.Namespace) -> None:
+    """Copie cohérente de la base, même pendant l'utilisation."""
+    cible = Path(a.cible)
+    source, copie = _ouvrir(cfg), sqlite3.connect(cible)
+    with copie:
+        source.backup(copie)
+    # Les secrets de connexion n'ont rien à faire dans une sauvegarde : chacun se reconnecte
+    copie.executescript(
+        "PRAGMA journal_mode=DELETE; PRAGMA secure_delete=ON; DELETE FROM sessions; DELETE FROM jetons_uniques;"
+        " DELETE FROM envois; VACUUM;"
+    )
+    copie.close()
+    print(f"{cible} : {cible.stat().st_size} octets")
+
+
+def openapi(cfg: Config, a: argparse.Namespace) -> None:
+    from .api.application import creer
+
+    print(json.dumps(creer(cfg).openapi(), ensure_ascii=False, indent=1))
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(prog="lowsper-hub")
+    p.add_argument("--version", action="version", version=__version__)
+    s = p.add_subparsers(dest="commande", required=True)
+    x = s.add_parser("api", help="serveur web (lancé par Compose)")
+    x.add_argument("--hote", default="0.0.0.0")  # noqa: S104 (dans un conteneur, sans port publié)
+    x.add_argument("--port", type=int, default=8000)
+    x.set_defaults(f=api)
+    x = s.add_parser("travailleur", help="tâches longues (lancé par Compose)")
+    x.add_argument("--vivant", help="fichier touché tant que tout va bien (contrôle de santé)")
+    x.set_defaults(f=travailleur)
+    s.add_parser("jeton-initial", help="jeton du premier administrateur").set_defaults(f=jeton_initial)
+    x = s.add_parser("jeton-secours", help="jeton pour un mot de passe perdu")
+    x.add_argument("identifiant")
+    x.set_defaults(f=jeton_secours)
+    x = s.add_parser("verifier-journal", help="contrôle l'intégrité du journal")
+    x.add_argument("--tete", help="empreinte notée auparavant, qui doit s'y trouver encore")
+    x.set_defaults(f=verifier_journal)
+    s.add_parser("reconstruire", help="refait l'index du savoir à partir des fichiers").set_defaults(f=reconstruire)
+    x = s.add_parser("sauver-base", help="copie cohérente de la base (utilisé par sauvegarder.sh)")
+    x.add_argument("cible")
+    x.set_defaults(f=sauver_base)
+    s.add_parser("openapi", help="contrat de l'API REST").set_defaults(f=openapi)
+    a = p.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    # Les bibliothèques peuvent journaliser une adresse ou un contenu : seulement leurs alertes
+    for nom in ("httpx", "faster_whisper", "uvicorn"):
+        logging.getLogger(nom).setLevel(logging.WARNING)
+    a.f(charger(), a)
+
+
+if __name__ == "__main__":
+    main()

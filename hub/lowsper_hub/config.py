@@ -5,6 +5,10 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+AGENTS_IA = ("extracteur", "contradicteur", "redacteur", "rapporteur", "archiviste", "repondeur")
+# Réglé par la mesure (docs/hub/mesures.md) : un agent qui n'apporte rien ou invente reste éteint
+AGENTS_IA_DEFAUT = frozenset({"contradicteur", "repondeur"})
+
 
 @dataclass(frozen=True)
 class Config:
@@ -22,6 +26,7 @@ class Config:
     ia_modele: str = ""
     ia_externe_autorisee: bool = False
     ia_delai_s: float = 600.0
+    ia_agents: frozenset[str] = AGENTS_IA_DEFAUT
 
     @property
     def base(self) -> Path:
@@ -42,6 +47,9 @@ def charger(env: Mapping[str, str] | None = None) -> Config:
             raise SystemExit(f"{cle} doit être compris entre {mini:g} et {maxi:g}")
         return valeur
 
+    agents = {a for a in e.get("HUB_IA_AGENTS", "").replace(" ", "").split(",") if a}
+    if inconnus := agents - set(AGENTS_IA) - {"aucun"}:
+        raise SystemExit(f"HUB_IA_AGENTS : inconnu(s) {', '.join(sorted(inconnus))}")
     modele = e.get("HUB_MODELE_WHISPER", "").strip() or "small"
     if not modele.replace("-", "").replace(".", "").isalnum():
         raise SystemExit("HUB_MODELE_WHISPER : nom de modèle invalide")
@@ -60,4 +68,5 @@ def charger(env: Mapping[str, str] | None = None) -> Config:
         ia_modele=e.get("HUB_IA_MODELE", "").strip(),
         ia_externe_autorisee=e.get("HUB_IA_EXTERNE_AUTORISEE", "non").strip().lower() == "oui",
         ia_delai_s=nombre("HUB_IA_DELAI_S", 600, 1, 7200),
+        ia_agents=frozenset(agents - {"aucun"}) if agents else AGENTS_IA_DEFAUT,
     )

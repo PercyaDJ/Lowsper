@@ -48,11 +48,11 @@ _REDACTION = {
     "fr": """Tu résumes une réunion à partir d'éléments numérotés, déjà vérifiés.
 Écris au plus {n} phrases courtes, au présent, à la troisième personne. Reprends les mots exacts des éléments.
 Pour chaque phrase, donne les numéros des éléments qui la prouvent.
-N'ajoute aucun nom, chiffre, date, cause ou jugement absent des éléments. Moins de phrases vaut mieux qu'une phrase incertaine.""",  # noqa: E501
+N'ajoute aucun nom, chiffre, date, cause ou jugement absent des éléments. Moins de phrases vaut mieux qu'une phrase incertaine.""",
     "en": """You summarise a meeting from numbered items that are already verified.
 Write at most {n} short sentences, in the present tense and third person. Reuse the exact words of the items.
 For each sentence, give the numbers of the items that prove it.
-Add no name, figure, date, cause or judgement that is not in the items. Fewer sentences are better than an uncertain one.""",  # noqa: E501
+Add no name, figure, date, cause or judgement that is not in the items. Fewer sentences are better than an uncertain one.""",
 }
 PHRASES_MAX = 5
 REDACTEUR = Agent("redacteur", "1", {k: v.format(n=PHRASES_MAX) for k, v in _REDACTION.items()}, 700)
@@ -62,9 +62,9 @@ ARCHIVISTE = Agent(
     "1",
     {
         "fr": """Tu lis des phrases numérotées d'une réunion. Repère celles qui expliquent ce que veut dire un sigle ou un terme de métier.
-Rends le terme, recopié exactement de la phrase, et le numéro de la phrase. Si aucune phrase n'explique un terme, rends une liste vide.""",  # noqa: E501
+Rends le terme, recopié exactement de la phrase, et le numéro de la phrase. Si aucune phrase n'explique un terme, rends une liste vide.""",
         "en": """You read numbered sentences of a meeting. Find those that explain what an acronym or a business term means.
-Return the term, copied exactly from the sentence, and the number of the sentence. If no sentence explains a term, return an empty list.""",  # noqa: E501
+Return the term, copied exactly from the sentence, and the number of the sentence. If no sentence explains a term, return an empty list.""",
     },
     400,
 )
@@ -221,7 +221,7 @@ _SIGLE = r"\p{Lu}[\p{Lu}\p{N}]{1,9}"
 _DEFINITIONS = [
     regex.compile(s)
     for s in (
-        rf"\b({_SIGLE}),? (?:c'est[- ]à[- ]dire|c'est|ça veut dire|signifie|veut dire) (?:le |la |les |l'|un |une )?\p{{L}}+",
+        rf"\b({_SIGLE}),? (?:c'est[- ]à[- ]dire|c'est|ça veut dire|signifie|veut dire) (?:l[ea]s? |l'|une? )?\p{{L}}+",
         rf"\b({_SIGLE}),? (?:stands for|means|is short for) \p{{L}}+",
     )
 ]
