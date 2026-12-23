@@ -78,6 +78,16 @@ export function navigateur() {
   return lancer();
 }
 
+/** Ce que l'on voyait au moment d'un échec : sans cela, un échec rare reste inexpliqué. */
+export async function texteAffiche(nav) {
+  const vues = [];
+  for (const p of nav.contexts().flatMap((x) => x.pages()))
+    vues.push(
+      `${p.url()} : ${(await p.innerText('body', { timeout: 2000 }).catch(String)).replace(/\s+/g, ' ').slice(0, 500)}`
+    );
+  return vues.join('\n');
+}
+
 /** Page surveillée : toute erreur de la console, toute adresse extérieure et tout refus de la CSP sont relevés. */
 export async function page(nav, options) {
   const cx = await nav.newContext({ ignoreHTTPSErrors: true, ...options });
@@ -104,6 +114,8 @@ export async function page(nav, options) {
 
 export async function premierCompte(p, jeton, anglais = false) {
   await p.goto(`${BASE}/#/premier?jeton=${jeton}`);
+  // Le formulaire est redessiné avec le jeton du lien : le remplir avant ferait perdre la saisie du test
+  await p.waitForFunction((j) => document.querySelector('input[name=jeton]')?.value === j, jeton);
   await p.getByLabel(anglais ? 'Your name' : 'Votre nom').fill('Camille Fictif');
   await p.getByLabel(anglais ? 'Username' : 'Identifiant').fill('camille');
   await p.getByLabel(anglais ? 'Password' : 'Mot de passe').fill(MOT);

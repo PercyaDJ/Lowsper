@@ -10,6 +10,7 @@ import {
   page,
   premierCompte,
   serveur,
+  texteAffiche,
   verifier,
 } from './outils.mjs';
 
@@ -182,7 +183,7 @@ try {
   verifier('aucune erreur, aucun refus de la CSP', !p.releve.erreurs.length, p.releve.erreurs.slice(0, 3).join(' ; '));
   verifier('aucune adresse extérieure', !p.releve.dehors.length, p.releve.dehors.slice(0, 3).join(' '));
 } catch (e) {
-  verifier('parcours mené au bout', false, String(e).slice(0, 700));
+  verifier('parcours mené au bout', false, `${String(e).slice(0, 700)}\n${await texteAffiche(nav)}`);
 } finally {
   code = bilan(`téléphone, ${NAVIGATEUR}`);
   await nav.close();

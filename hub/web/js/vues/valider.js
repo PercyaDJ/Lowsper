@@ -51,6 +51,7 @@ export async function montrer(zone, { suite }) {
     }
     rang = Math.min(Math.max(0, i), props.length - 1);
     const moi = ++demande;
+    if (!zone.contains(detail)) installer(); // une proposition a pu arriver entre deux lectures
     dessinerListe();
     compteur.textContent = t('valider.position', { i: rang + 1, n: props.length });
     try {
@@ -141,12 +142,10 @@ export async function montrer(zone, { suite }) {
   const attendre = async () => {
     props = await charger();
     if (!zone.isConnected) return;
-    if (props.length) installer();
     await aller(0);
     void compter();
   };
   const installer = () => zone.replaceChildren(h('h1', {}, t('valider.titre')), h('div', { class: 'deux' }, h('div', { class: 'colonne' }, position, liste), h('div', {}, detail, h('p', { class: 'fin raccourcis' }, t('valider.raccourcis'))))); // prettier-ignore
-  if (props.length) installer();
   await aller(rang);
   return () => {
     fini = true;

@@ -1,6 +1,6 @@
 // Ce qui arrive un jour de réunion : VPN en retard, deux onglets, session perdue, réseau coupé, mauvaise touche.
 // Un enregistrement ne se perd jamais, et une décision n'est jamais prise par erreur.
-import { aller, BASE, bilan, locaux, MOT, navigateur, NAVIGATEUR, page, premierCompte, serveur, verifier } from './outils.mjs'; // prettier-ignore
+import { aller, BASE, bilan, locaux, MOT, navigateur, NAVIGATEUR, page, premierCompte, serveur, texteAffiche, verifier } from './outils.mjs'; // prettier-ignore
 
 const s = await serveur();
 const nav = await navigateur();
@@ -135,6 +135,13 @@ try {
     .first()
     .click();
   await p.getByText('Ce qui a été dit').waitFor();
+  // Une proposition qui arrive entre deux lectures : la page ne reste pas vide
+  await aller(p, '');
+  let vides = 1;
+  await cx.route('**/propositions', (r) => (vides-- > 0 ? r.fulfill({ json: [] }) : r.continue()));
+  await aller(p, 'valider').catch(() => {});
+  verifier('proposition arrivée entre deux lectures : affichée', await vu(p.getByText('Ce qui a été dit')));
+  await cx.unroute('**/propositions');
   const avant = await p.locator('.compteur').innerText();
   await p.getByRole('button', { name: 'Modifier' }).click();
   await p.getByLabel('Texte').fill('Correction en cours.');
@@ -178,7 +185,7 @@ try {
   verifier('aucun enregistrement resté en route', (await locaux(p)) === 0);
   verifier('aucune erreur, aucun refus de la CSP', !p.releve.erreurs.length, p.releve.erreurs.slice(0, 3).join(' ; '));
 } catch (e) {
-  verifier('parcours mené au bout', false, String(e).slice(0, 700));
+  verifier('parcours mené au bout', false, `${String(e).slice(0, 700)}\n${await texteAffiche(nav)}`);
 } finally {
   code = bilan(`incidents, ${NAVIGATEUR}`);
   await nav.close();

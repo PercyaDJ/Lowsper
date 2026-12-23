@@ -11,6 +11,7 @@ import {
   page,
   premierCompte,
   serveur,
+  texteAffiche,
   verifier,
 } from './outils.mjs';
 
@@ -68,7 +69,8 @@ try {
 
   // Dépôt d'une note contenant du HTML piégé
   await p.locator('select.espaces').selectOption({ label: 'Finance' });
-  await aller(p, '');
+  // Changer d'espace ramène déjà à l'accueil : y retourner en même temps fait échouer WebKit
+  await p.waitForFunction(() => location.hash === '#/' && document.querySelector('#fichier'));
   await p
     .locator('#fichier')
     .setInputFiles({ name: '2026-10-05 budget.md', mimeType: 'text/markdown', buffer: Buffer.from(NOTE) });
@@ -173,7 +175,7 @@ try {
     verifier('aucune adresse extérieure', !x.releve.dehors.length, x.releve.dehors.slice(0, 3).join(' '));
   }
 } catch (e) {
-  verifier('parcours mené au bout', false, String(e).slice(0, 700));
+  verifier('parcours mené au bout', false, `${String(e).slice(0, 700)}\n${await texteAffiche(nav)}`);
 } finally {
   code = bilan(`ordinateur, ${NAVIGATEUR}`);
   await nav.close();
