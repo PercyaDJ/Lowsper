@@ -25,6 +25,7 @@ durée des traitements selon le modèle est dans [mesures.md](mesures.md).
 git clone https://github.com/PercyaDJ/Lowsper.git
 cd Lowsper/hub
 cp .env.example .env
+sudo chown -R 1000:1000 dossiers/savoir   # Linux, seulement si « id -u » n'affiche pas 1000
 docker compose up -d --build --wait
 docker compose exec app lowsper-hub jeton-initial
 ```
@@ -65,8 +66,9 @@ puis dans `.env` : `COMPOSE_PROFILES=ia`, `HUB_IA_URL=http://ia:11434/v1`,
 ## Selon le système
 
 ### Linux (*testé*)
-`id -u` et `id -g` donnent votre identifiant. S'il n'est pas 1000, reportez-le dans `HUB_UID` et
-`HUB_GID` : le Hub écrit les fiches sous ce nom. Le dossier `dossiers/savoir` doit lui appartenir.
+Le Hub écrit les fiches sous l'identifiant 1000 : le dossier `dossiers/savoir` doit lui appartenir,
+d'où la ligne `chown` ci-dessus. Pour que les fiches vous appartiennent plutôt à vous, reportez
+`id -u` et `id -g` dans `HUB_UID` et `HUB_GID`. Ne mettez pas 0 : le Hub ne tourne jamais en root.
 
 ### Windows (*non vérifié*)
 Docker Desktop avec WSL 2. Clonez le dépôt **dans WSL** (par exemple `~/Lowsper`), pas dans

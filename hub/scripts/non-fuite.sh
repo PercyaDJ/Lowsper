@@ -40,8 +40,8 @@ for service in app travailleur ${IA:+ia}; do
   # Et par la configuration : un seul réseau, déclaré interne, aucun port publié
   for r in $(docker inspect -f '{{range $n, $_ := .NetworkSettings.Networks}}{{$n}} {{end}}' "$id"); do
     [[ $(docker network inspect -f '{{.Internal}}' "$r") == true ]] || { echo "FUITE $service : réseau $r ouvert"; ECHEC=1; }
-    # La machine hôte a-t-elle une adresse sur ce réseau ? Ses services y seraient joignables
-    [[ -z $(docker network inspect -f '{{range .IPAM.Config}}{{.Gateway}}{{end}}' "$r") ]] ||
+    # La machine hôte a-t-elle une adresse sur ce réseau ? Ses services y seraient joignables (sans adresse, Docker 29 répond « invalid IP »)
+    [[ ! $(docker network inspect -f '{{range .IPAM.Config}}{{.Gateway}}{{end}}' "$r") =~ ^[0-9]+\. ]] ||
       echo "ATTENTION $service : la machine hôte est joignable depuis $r (Docker plus ancien que la version 28)"
   done
 done

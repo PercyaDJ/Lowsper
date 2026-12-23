@@ -20,6 +20,7 @@ Il faut Docker. Rien d'autre.
 ```bash
 cd hub
 cp .env.example .env
+sudo chown -R 1000:1000 dossiers/savoir              # Linux, seulement si « id -u » n'affiche pas 1000
 docker compose up -d --build --wait
 docker compose exec app lowsper-hub jeton-initial   # puis ouvrez https://localhost:8443
 docker compose exec app lowsper-hub demo            # dix réunions fictives, après le premier compte
