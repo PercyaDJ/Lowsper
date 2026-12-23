@@ -26,3 +26,6 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+# Dossiers de travail du Hub : seuls leurs repères sont versionnés
+hub/dossiers/*/*
+!hub/dossiers/*/.gitkeep

@@ -66,7 +66,7 @@ def echeance_dite(phrase: str) -> str:
     for m in _ECHEANCES:
         for t in m.finditer(droite):
             # « lundi dernier », « last Friday » : du passé, pas une échéance
-            if regex.match(r" dernière?\b", droite[t.end() :], _I) or regex.search(
+            if regex.match(r" derni(?:er|ère)s?\b", droite[t.end() :], _I) or regex.search(
                 r"\blast $", droite[: t.start()], _I
             ):
                 continue
@@ -161,7 +161,7 @@ _APPEL = regex.compile(
     rf"(?:^|[\s,.!?])({_NOM}),? (?:s'il te plaît,? )?(?:tu |vous |peux-tu |pouvez-vous |est-ce que tu |"
     r"could you |can you |would you |you |you're )"
 )
-_APPEL_FIN = regex.compile(rf"\b(?:tu|vous|you)\b.*, ({_NOM}) ?[?.!]*$")
+_APPEL_FIN = regex.compile(rf"\b(?i:tu|vous|you)\b.*, ({_NOM}) ?[?.!]*$")
 _TIERS = regex.compile(
     rf"(?:^|[\s,.!?])({_NOM}) (?:s'occupe|se charge|prend|envoie|prépare|relance|rédige|vérifie|appelle|contacte|"
     r"transmet|organise|will|takes|owns|sends|prepares|handles|drafts|calls|is going to)\b"

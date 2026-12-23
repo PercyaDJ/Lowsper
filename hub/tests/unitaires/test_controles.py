@@ -1,0 +1,23 @@
+import pytest
+
+from lowsper_hub.agents.controles import ancree
+
+S = ["Camille : On garde le fournisseur actuel et on signe avant le 15 octobre pour 12 000 euros."]
+
+
+def test_phrase_fidele():
+    assert ancree("Camille garde le fournisseur actuel.", S) is None
+
+
+@pytest.mark.parametrize(
+    ("phrase", "code"),
+    [
+        ("La signature aura lieu avant le 16 octobre.", "nombre"),
+        ("On signe en novembre.", "date_ou_nombre"),
+        ("Le fournisseur Durandal est gardé.", "nom"),
+        ("On ne garde pas le fournisseur actuel.", "negation"),
+        ("On garde le fournisseur car il est rapide.", "mot_absent"),
+    ],
+)
+def test_invention_refusee(phrase, code):
+    assert ancree(phrase, S) == code

@@ -1,0 +1,25 @@
+{
+	admin off
+	auto_https disable_redirects
+	# Ni page d'état, ni télémétrie, ni autorité publique : le certificat vient de l'autorité interne,
+	# ou des fichiers donnés dans HUB_CERTIFICAT
+	skip_install_trust
+	servers {
+		protocols h1 h2
+	}
+}
+
+https://{$HUB_NOM:localhost}:8443 {
+	tls {$HUB_CERTIFICAT:internal}
+	request_body {
+		max_size 5MB
+	}
+	encode zstd gzip
+	reverse_proxy app:8000 {
+		# L'IA locale peut mettre du temps à répondre à une question
+		transport http {
+			response_header_timeout 15m
+		}
+	}
+	header -Server
+}
