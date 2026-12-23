@@ -166,6 +166,18 @@ Hub, depuis `hub/` (Python 3.12, [uv](https://docs.astral.sh/uv/), Docker, Node.
 | Installer l'environnement de développement | `uv sync --locked` |
 | Tous les contrôles du Hub, une ligne chacun | `scripts/verifier.sh` |
 | Tests Python (unitaires, intégration, sécurité) | `.venv/bin/pytest` |
+| Un seul contrôle, ou plusieurs | `scripts/verifier.sh lint types securite` |
+| Parcours dans le navigateur (Chromium) | `node tests/e2e/ordinateur.mjs`, `node tests/e2e/telephone.mjs` |
+| Mêmes parcours sous Firefox et WebKit, dans un conteneur | `scripts/autres-navigateurs.sh` |
+| Essai complet sur de vrais conteneurs, dans un projet jetable | `scripts/essai-conteneurs.sh` |
+| Prouver que rien ne sort, sur un Hub démarré | `scripts/non-fuite.sh` |
+| Failles, licences et liste des composants (Docker, réseau) | `scripts/audit.sh` |
+| Captures de la documentation, sur la démonstration fictive | `node scripts/captures.mjs` |
+| Mesures avec de vrais modèles (longues, à la main) | `tests/evals/eval_*.py`, commandes exactes dans `docs/hub/mesures.md` |
+
+Deux jeux sont aveugles : `tools/test/corpus/compte-rendu-aveugle-2.json` et
+`hub/tests/securite/attaques_aveugles.py`. Ne les utilisez jamais pour régler une règle ou une
+consigne, sinon leur mesure ne vaut plus rien.
 
 Chromium : si Playwright ne trouve pas son navigateur, définissez `CHROMIUM_PATH`. Le test de
 décodage a besoin d'un navigateur qui lit l'AAC et le MP3 (Google Chrome en CI). Les tests e2e
@@ -211,6 +223,7 @@ Changer de révision d'un modèle : `node fetch-model.mjs <id> --update`, puis r
 | `tools/test/` | Tests unitaires, non-fuite, e2e, bancs de mesure ; `corpus/` : corpus synthétiques et leurs générateurs |
 | `docs/` | Architecture, guide de déploiement (DSI, RSSI), spécifications de la refonte (`refonte.md`) et plan des lots (`lots.md`), captures d'écran (`docs/images`, régénérées par `tools/test/screenshots.mjs`) |
 | `hub/` | Lowsper Hub : service auto-hébergé, indépendant de la page (`docs/hub/architecture.md`) |
+| `.github/workflows/hub.yml` | Contrôles du Hub, séparés de la CI de la page |
 | `docs/hub/` | Documentation du Hub : mission, état, architecture, installation, sécurité, mesures, conduite du changement, étude de cas |
 | `tools/release.mjs` | Paquet de distribution, joint aux releases par `.github/workflows/release.yml` (publication dans GitHub ou lancement manuel, `decision.md` §42) |
 | `README.md`, `README.fr.md` | Pages d'accueil courtes, en anglais et en français, avec bascule |

@@ -3740,3 +3740,96 @@ aucune connexion de plus : `connect-src` est inchangé.
 
 **Machine de développement** (toutes les mesures du Hub, sauf mention contraire) : Linux 6.18, Intel
 Xeon à 2,10 GHz, 4 cœurs virtuels, 15 Go de mémoire, sans carte graphique, Docker 29.10.
+
+## 61. Lowsper Hub : socle, un seul fichier de données et une seule porte (lot H1)
+
+**Contexte.** Le Hub garde des réunions de plusieurs équipes. La faute la plus grave serait de
+montrer à l'une ce qui appartient à l'autre.
+
+**Arbitrage.**
+- **SQLite en mode WAL**, pas PostgreSQL : un seul fichier à sauvegarder, aucun service de plus à
+  exploiter pour 5 à 30 personnes. Prix : une seule machine, une seule écriture à la fois.
+- **File de tâches dans la même base**, un processus travailleur, deux fils (calculs longs, tâches
+  courtes) : valider une proposition n'attend pas la fin d'une transcription.
+- **Toute requête SQL est dans `acces/`**, qui reçoit l'identité de la personne. Un test échoue si
+  du SQL apparaît ailleurs. **Un index de recherche par espace** : filtrer après la recherche
+  laisserait passer des indices (scores, comptes) d'un espace à l'autre.
+- **Même réponse « introuvable »** pour un objet absent et un objet interdit.
+- **Journal chaîné par empreinte**, en ajout seul par déclencheurs. Il détecte une retouche, pas une
+  réécriture complète par quelqu'un qui contrôle le serveur : `verifier-journal` donne une empreinte
+  de tête à noter ailleurs.
+- **Aucun compte par défaut** : jeton à usage unique, lu sur le serveur.
+
+**Limites.** Pas de haute disponibilité, pas d'annuaire d'entreprise (LDAP, SSO), pas de second
+facteur. Le disque n'est pas chiffré par le Hub.
+
+## 62. Lowsper Hub : entrées et transcription (lot H2)
+
+**ffmpeg compilé dans l'image**, sept formats, aucun code réseau, lancé dans un sous-processus borné,
+plutôt que le paquet Debian : la surface exposée à un fichier hostile est bien plus petite.
+
+**Le paquet Python `av` est exclu.** faster-whisper l'exige pour lire des fichiers, ce que le Hub ne
+lui demande jamais. Déclaré « BSD-3-Clause », son paquet binaire contient en fait `libx264` et
+`libx265`, sous GPL. Il est retiré par `exclude-dependencies` et remplacé par un module vide à
+l'import. Image : 751 Mo avant, 609 Mo après. À surveiller à chaque mise à jour de faster-whisper.
+
+**Reprise.** Son transcrit par morceaux de cinq minutes, chacun enregistré avec le suivant : après un
+arrêt brutal, on repart du dernier morceau fini.
+
+**Distinction des voix : pas dans cette version.** Les §15.14, §37 et §58 montrent un nombre de voix
+trouvées de 2 à 8 pour 6 personnes sur ce type de son. Un responsable d'action attribué à la
+mauvaise personne est pire qu'un responsable absent. Le Hub écrit « Participants » et propose de
+renommer ; les notes de Lowsper gardent leurs intervenants. Aucune mesure nouvelle n'a été faite.
+
+**Pas d'anti-écho** dans le Hub : sur un micro qui capte aussi les haut-parleurs, les paroles des
+autres sont transcrites en plus. Lowsper, qui a les deux sources séparées, fait mieux.
+
+Mesures : `docs/hub/mesures.md`.
+
+## 63. Lowsper Hub : des agents qui désignent au lieu d'écrire (lots H3 et H4)
+
+**Contexte.** Les §22 et §43 concluent que les petits modèles inventent quand ils rédigent.
+
+**Options.** (a) Faire rédiger l'IA, puis chercher ses inventions. (b) Lui interdire de rédiger :
+elle rend des numéros de phrases et des codes pris dans une liste fermée, le code recopie le texte.
+
+**Arbitrage : (b).** Une invention devient impossible à exprimer, au lieu d'être difficile à
+détecter. Reste l'erreur de jugement : une vraie phrase, mal classée. Elle est visible, puisque la
+phrase et son contexte sont à l'écran, et une personne tranche. Seule exception, la synthèse du
+rédacteur et du rapporteur : désactivée par défaut, phrases rejetées si un nom, un chiffre ou une
+date manque aux sources, relue par le contradicteur.
+
+**Conséquence sur les attaques.** Un agent n'a ni outil, ni droit d'exécution. Le pire résultat d'une
+réunion piégée est une proposition de trop dans une file relue par une personne.
+
+**Deux mesures d'attaque, parce qu'une seule mentirait.** Le jeu connu a servi à écrire les règles
+de détection : son score est flatteur. Un second jeu, écrit ensuite et jamais utilisé pour régler,
+donne le chiffre à croire. Les deux sont publiés.
+
+**Agents actifs par défaut** : réglés par la mesure, voir `docs/hub/mesures.md`.
+
+## 64. Lowsper Hub : application web (lot H5)
+
+- **Sans framework ni étape de construction**, comme la page Lowsper : le code du dépôt est celui
+  qui s'exécute, et la CSP n'a aucune exception.
+- **Texte posé par `textContent` seulement**, Markdown rendu par un petit analyseur maison qui ne
+  produit que des éléments connus. Pas de bibliothèque d'assainissement, puisque rien n'est interprété.
+- **Une proposition à la fois au téléphone**, liste et détail sur ordinateur, boutons toujours visibles.
+- **Un fichier illisible est refusé tout de suite**, l'appareil le garde et explique pourquoi. La
+  première version l'acceptait puis l'oubliait en silence : trouvé par le test de bout en bout.
+- **« Je ne trouve pas » puis des pistes.** Sans IA, le répondeur exige trois quarts des mots de la
+  question. Plutôt que d'abaisser ce seuil, il montre à part les passages proches, annoncés comme tels.
+- WebKit sous Linux écrit une erreur dans la console quand un rechargement annule une requête vers
+  le même site. Le test l'ignore pour cette seule adresse et ce seul message.
+
+## 65. Lowsper Hub : exploitation (lot H6)
+
+- **La restauration refait l'index de recherche** au lieu de reprendre celui de l'archive : deux
+  failles de SQLite (CVE-2026-119374 et CVE-2026-154740) s'exploitent avec un index fabriqué, et
+  Debian n'a pas encore de correctif.
+- **Un Hub qui vient de démarrer est vide** même si sa base existe : la première version exigeait
+  `--remplacer` sur une instance neuve. Trouvé en jouant la restauration sur de vrais conteneurs.
+- **L'audit échoue sur une faille haute seulement s'il existe un correctif**, sauf justification
+  écrite et datée dans `hub/.trivyignore`. Celles sans correctif sont listées et analysées dans
+  `docs/hub/securite.md`.
+- **Workflow séparé** `.github/workflows/hub.yml` : la CI de la page n'est pas touchée.

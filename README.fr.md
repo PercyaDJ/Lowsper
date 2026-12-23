@@ -74,6 +74,13 @@ confiée à une IA pour le compte rendu. Ni le son ni le texte ne quittent l'ord
 - **Mise à jour** : copiez `app\models`, `app\reglages.txt` et le dossier `Notes` de l'ancienne
   version vers la nouvelle : rien n'est perdu.
 
+## Pour une équipe : Lowsper Hub
+
+Lowsper reste une page, sans rien à installer. À côté, [Lowsper Hub](hub/README.md) s'adresse à une
+équipe qui dispose d'un serveur : il transforme les réunions en décisions et en actions à valider,
+puis en fiches consultables, sans rien envoyer hors du serveur. Vous n'en avez pas besoin pour
+utiliser Lowsper.
+
 ## Pour aller plus loin
 
 - [Guide complet](docs/guide.md) : chaque écran, questions fréquentes, limites connues.
