@@ -174,6 +174,12 @@ def indexer(c: sqlite3.Connection, espace_id: str, genre: str, objet: str, ligne
     )
 
 
+def refaire_index(c: sqlite3.Connection) -> None:
+    for eid in identifiants(c):
+        t = index_de(eid)
+        c.execute(f"INSERT INTO {t}({t}) VALUES ('rebuild')")  # noqa: S608
+
+
 def chercher(
     c: sqlite3.Connection, ctx: Contexte, espace_id: str, mots: list[str], tous: bool = True, limite: int = 30
 ) -> list[dict[str, object]]:

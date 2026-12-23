@@ -20,7 +20,7 @@ dependencies = [
 lowsper-hub = "lowsper_hub.commandes:main"
 
 [dependency-groups]
-dev = ["cyclonedx-bom", "mypy", "pip-audit", "pip-licenses", "pytest", "pytest-xdist", "ruff", "types-pyyaml", "types-regex"]
+dev = ["mypy", "pip-audit", "pip-licenses", "pytest", "pytest-xdist", "ruff", "types-pyyaml", "types-regex"]
 
 [build-system]
 requires = ["hatchling"]
@@ -60,3 +60,8 @@ ignore_missing_imports = true
 testpaths = ["tests"]
 addopts = "-q"
 markers = ["lent: demande un modèle ou plusieurs minutes"]
+
+[tool.uv]
+# « av » (exigé par faster-whisper) embarque x264 et x265, sous GPL, et des dizaines de décodeurs.
+# Le Hub décode avec son propre ffmpeg : ce paquet n'est donc pas installé (transcription/moteur).
+exclude-dependencies = ["av"]

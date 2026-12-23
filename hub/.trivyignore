@@ -1,0 +1,2 @@
+# Failles avec correctif, pas encore dans l'image officielle de Caddy. Chacune a une date de fin :
+# l'audit échoue de nouveau après. Analyse complète : docs/hub/securite.md, « Failles examinées ».

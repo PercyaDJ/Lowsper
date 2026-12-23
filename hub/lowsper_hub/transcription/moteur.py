@@ -1,9 +1,11 @@
 """Transcription par faster-whisper, morceau par morceau, avec reprise au morceau suivant après un arrêt."""
 
 import os
+import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from types import ModuleType
 from typing import Any, Protocol
 
 import numpy as np
@@ -33,6 +35,9 @@ class Whisper:
     def __init__(self, dossier: Path, coeurs: int) -> None:
         if not (dossier / "model.bin").is_file():
             raise Invalide("modele_absent")
+        # faster-whisper importe « av » pour lire des fichiers, ce que le Hub ne lui demande jamais.
+        # Ce paquet embarque du code GPL et des décodeurs inutiles : il n'est pas installé (pyproject.toml).
+        sys.modules.setdefault("av", ModuleType("av"))
         from faster_whisper import WhisperModel
 
         self._modele = WhisperModel(

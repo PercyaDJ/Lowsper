@@ -4,6 +4,7 @@ La recherche ne voit que l'espace autorisé (acces/espaces.py). L'IA, si elle ex
 les passages trouvés. Elle n'écrit aucune phrase : une réponse inventée est impossible à exprimer.
 """
 
+import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -48,17 +49,23 @@ def racines(mots: Sequence[str]) -> list[str]:
 
 
 def classer(question: str, passages: Sequence[Passage], maximum: int = 8) -> list[tuple[Passage, float]]:
-    """Part des mots de la question présents dans chaque passage, du meilleur au moins bon."""
+    """Part des mots de la question présents dans chaque passage. Un mot rare pèse plus dans l'ordre."""
     cles = racines(mots_cles(question))
     if not cles:
         return []
-    notes = []
+    presents = []
     for p in passages:
         texte = regex.findall(r"[\p{L}\p{N}]+", normaliser(f"{p.titre} {p.texte}").replace("'", " "))
-        presents = sum(any(m.startswith(k) for m in texte) for k in cles)
-        notes.append((p, presents / len(cles)))
-    notes.sort(key=lambda x: -x[1])  # stable : à égalité, l'ordre du moteur de recherche
-    return notes[:maximum]
+        presents.append({k for k in cles if any(m.startswith(k) for m in texte)})
+    poids = {k: math.log(1 + len(presents) / (1 + sum(k in x for x in presents))) for k in cles}
+    # Tri stable : à égalité, l'ordre du moteur de recherche
+    ordre = sorted(range(len(passages)), key=lambda i: -sum(poids[k] for k in presents[i]))
+    return [(passages[i], len(presents[i]) / len(cles)) for i in ordre[:maximum]]
+
+
+def proches(question: str, passages: Sequence[Passage]) -> list[Passage]:
+    """Quand rien ne répond sûrement : de quoi continuer à chercher, présenté comme tel, jamais comme une réponse."""
+    return [p for p, note in classer(question, passages, 3) if note >= SEUIL_PROCHE]
 
 
 AGENT = Agent(
@@ -75,6 +82,7 @@ A passage on the same topic that does not give the answer does not count. If non
     200,
 )
 SEUIL_SANS_IA = 0.75
+SEUIL_PROCHE = 0.3
 
 
 def repondre(

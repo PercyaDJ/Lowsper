@@ -9,7 +9,7 @@ import pytest
 from aides import Instance, config, envoyer, note
 
 from lowsper_hub import commandes
-from lowsper_hub.acces import base, sauvegarde
+from lowsper_hub.acces import base, comptes, sauvegarde
 
 REPLIQUES = [
     ("Camille", "On part sur la version deux du site, c'est décidé."),
@@ -114,6 +114,10 @@ def test_sauvegarde_puis_restauration_sur_instance_vide(plein, tmp_path):
 
     neuf = config(tmp_path / "neuf")
     archive.seek(0)
+    vide = base.connecter(neuf.base)  # comme dans les conteneurs : la base existe dès le premier démarrage
+    base.migrer(vide)
+    comptes.jeton_initial(vide)
+    vide.close()
     assert sauvegarde.restaurer(neuf, archive, False) == ""
     c = base.connecter(neuf.base)
     # Aucune session ni aucun jeton de connexion dans une sauvegarde
@@ -127,6 +131,9 @@ def test_sauvegarde_puis_restauration_sur_instance_vide(plein, tmp_path):
     )
     contenu = lambda r: {p.relative_to(r): p.read_bytes() for p in r.rglob("*.*")}  # noqa: E731
     assert contenu(neuf.savoir / "site-web") == contenu(racine)
+
+    # L'index de recherche, refait à la restauration, trouve la même chose
+    assert b("GET", f"/espaces/{eid}/recherche?q=portail", 200) == a("GET", f"/espaces/{eid}/recherche?q=portail", 200)
 
     # Un Hub déjà rempli n'est jamais remplacé sans le demander, et l'ancien état est mis de côté
     archive.seek(0)

@@ -53,6 +53,11 @@ export async function serveur() {
   });
   return {
     jeton,
+    demo: () =>
+      new Promise((ok) => {
+        p.stdout.on('data', (d) => String(d).includes('chargée') && ok());
+        p.stdin.write('demo\n');
+      }),
     fermer() {
       p.kill();
       rmSync(dossier, { recursive: true, force: true });

@@ -15,6 +15,7 @@ import uvicorn
 sys.path.insert(0, str(Path(__file__).parents[1]))
 from aides import FauxMoteur, config
 
+from lowsper_hub import demo
 from lowsper_hub.acces import base, comptes
 from lowsper_hub.api.application import creer
 from lowsper_hub.travailleur import Travailleur
@@ -59,7 +60,10 @@ def principal() -> None:
             sys.exit(1)
         time.sleep(0.05)
     print("prêt", comptes.jeton_initial(c), flush=True)
-    sys.stdin.read()  # vit tant que le test vit
+    for ligne in sys.stdin:  # vit tant que le test vit
+        if ligne.strip() == "demo":  # captures d'écran : les réunions fictives de la démonstration
+            demo.charger(c)
+            print("démonstration chargée", flush=True)
 
 
 principal()

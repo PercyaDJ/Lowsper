@@ -450,7 +450,7 @@ def recherche(eid: Id, c: Base, moi: Moi, q: Annotated[str, Query(max_length=200
 
 @routeur.post("/espaces/{eid}/question", tags=["savoir"])
 def question(eid: Id, corps: k.Question, r: Request, c: Base, cfg: Cfg, moi: Moi) -> dict[str, Any]:
-    """Passages exacts qui répondent, ou une liste vide : « je ne trouve pas »."""
+    """Passages exacts qui répondent, ou une liste vide : « je ne trouve pas », avec les passages les plus proches."""
     moi.exiger(eid)
     langue = str(espaces.lire(c, moi, eid)["langue"])
     mots = repondeur.racines(repondeur.mots_cles(corps.question))
@@ -460,7 +460,9 @@ def question(eid: Id, corps: k.Question, r: Request, c: Base, cfg: Cfg, moi: Moi
     tracer = chaine.traceur(c, Contexte.systeme("question", eid), eid, None)
     client = chaine.pour(r.app.state.client, cfg, "repondeur")
     retenus, methode = repondeur.repondre(client, corps.question, passages, langue, tracer)
-    return {"passages": [par_cle[p.genre, p.objet, p.rang] for p in retenus], "methode": methode}
+    proches = [] if retenus else repondeur.proches(corps.question, passages)
+    lire = lambda liste: [par_cle[p.genre, p.objet, p.rang] for p in liste]  # noqa: E731
+    return {"passages": lire(retenus), "proches": lire(proches), "methode": methode}
 
 
 @routeur.get("/espaces/{eid}/actions", tags=["suivi"])

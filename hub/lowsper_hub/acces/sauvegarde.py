@@ -14,7 +14,7 @@ from typing import IO
 from .. import __version__
 from ..config import Config
 from ..journal import chaine
-from . import base
+from . import base, comptes, espaces
 
 BASE = "hub.db"
 FICHES = "savoir"
@@ -51,12 +51,32 @@ def sauvegarder(cfg: Config, c: sqlite3.Connection, sortie: IO[bytes]) -> None:
         with tarfile.open(fileobj=sortie, mode="w|gz") as t:
             t.add(infos, INFOS)
             t.add(copie, BASE)
-            t.add(cfg.savoir, FICHES, filter=lambda x: x if x.isfile() or x.isdir() else None)
+            t.add(cfg.savoir, FICHES, filter=_a_garder)
+
+
+def _a_garder(x: tarfile.TarInfo) -> tarfile.TarInfo | None:
+    """Fichiers ordinaires seulement, sans les dossiers cachés (réglages d'Obsidian, états mis de côté)."""
+    cache = any(m.startswith(".") for m in x.name.split("/"))
+    return x if (x.isfile() or x.isdir()) and not cache else None
+
+
+def _remplie(cfg: Config) -> bool:
+    """Un Hub qui vient de démarrer a déjà une base, mais ni compte ni fiche : rien à y perdre."""
+    if any(not p.name.startswith(".") for p in cfg.savoir.iterdir()):
+        return True
+    if not cfg.base.exists():
+        return False
+    c = base.connecter(cfg.base)
+    base.migrer(c)
+    try:
+        return comptes.initialisee(c)
+    finally:
+        c.close()
 
 
 def restaurer(cfg: Config, entree: IO[bytes], remplacer: bool) -> str:
     """Vérifie tout avant de toucher à quoi que ce soit. L'état précédent est mis de côté, pas effacé."""
-    occupee = cfg.base.exists() or any(p for p in cfg.savoir.iterdir() if not p.name.startswith("."))
+    occupee = _remplie(cfg)
     if occupee and not remplacer:
         sys.exit("Ce Hub contient déjà des données. Pour les mettre de côté et restaurer : ajoutez --remplacer")
     if not os.access(cfg.savoir, os.W_OK):
@@ -78,6 +98,9 @@ def restaurer(cfg: Config, entree: IO[bytes], remplacer: bool) -> str:
             sys.exit("Ce fichier n'est pas une sauvegarde du Hub.")
         c = base.connecter(neuve)
         base.migrer(c)
+        # L'index de recherche est refait à partir du texte : celui de l'archive n'est jamais lu
+        # (CVE-2026-119374 et CVE-2026-154740 de SQLite, par une base fabriquée)
+        espaces.refaire_index(c)
         intacte = c.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
         v = chaine.verifier(c, json.loads((Path(d) / INFOS).read_text())["journal"])
         c.execute("PRAGMA journal_mode=DELETE")

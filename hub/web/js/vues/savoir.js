@@ -57,13 +57,19 @@ function chercher() {
     h('p', { class: 'fin' }, t('savoir.aide')), sortie); // prettier-ignore
 }
 
-function resultats({ passages, methode }, question) {
-  if (!passages.length) return [h('p', { class: 'vide' }, t(question ? 'savoir.rien' : 'savoir.aucun'))];
-  return [
-    question && h('p', { class: 'fin' }, t(methode === 'ia' ? 'savoir.parIA' : 'savoir.parMots')),
-    h('ul', { class: 'liste' }, passages.map((p) => h('li', {}, h('a', { class: 'carte', href: p.genre === 'reunion' ? `#/reunion/${p.objet}?r=${p.rang}` : lien(p.objet) },
-      h('p', {}, `« ${p.texte} »`), h('p', { class: 'fin' }, [t(p.genre === 'reunion' ? 'savoir.deReunion' : 'savoir.deFiche'), p.titre, p.date && dateLongue(p.date)].filter(Boolean).join(' · ')))))),
-  ].filter(Boolean); // prettier-ignore
+function resultats({ passages, proches = [], methode }, question) {
+  if (!passages.length)
+    return [
+      h('p', { class: 'vide' }, t(question ? 'savoir.rien' : 'savoir.aucun')),
+      proches.length && h('p', { class: 'fin' }, t('savoir.proches')),
+      proches.length && liste(proches),
+    ].filter(Boolean);
+  return [question && h('p', { class: 'fin' }, t(methode === 'ia' ? 'savoir.parIA' : 'savoir.parMots')), liste(passages)].filter(Boolean); // prettier-ignore
+}
+
+function liste(passages) {
+  return h('ul', { class: 'liste' }, passages.map((p) => h('li', {}, h('a', { class: 'carte', href: p.genre === 'reunion' ? `#/reunion/${p.objet}?r=${p.rang}` : lien(p.objet) },
+    h('p', {}, `« ${p.texte} »`), h('p', { class: 'fin' }, [t(p.genre === 'reunion' ? 'savoir.deReunion' : 'savoir.deFiche'), p.titre, p.date && dateLongue(p.date)].filter(Boolean).join(' · ')))))); // prettier-ignore
 }
 
 async function fiche(zone, chemin) {

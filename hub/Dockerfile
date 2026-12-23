@@ -31,7 +31,8 @@ RUN UV_PROJECT_ENVIRONMENT=/venv UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy \
 
 # --- Façade : Caddy, sans aucun privilège (le port est supérieur à 1024) -----------------------------
 FROM caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0 AS facade
-RUN setcap -r /usr/bin/caddy && install -d -m 0777 /data/caddy /config/caddy
+# Correctifs de sécurité publiés par Alpine depuis l'image officielle
+RUN apk upgrade --no-cache && setcap -r /usr/bin/caddy && install -d -m 0777 /data/caddy /config/caddy
 COPY Caddyfile /etc/caddy/Caddyfile
 USER 10001:10001
 

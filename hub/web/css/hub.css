@@ -220,7 +220,7 @@ summary { min-height: 44px; display: flex; gap: 6px; align-items: center; cursor
   .signal { margin-left: auto; color: var(--warn-ink); }
   .signal.g3 { color: var(--alerte); }
   .detail { padding: 24px; }
-  .barre { position: static; margin: 16px 0 0; padding: 16px 0 0; justify-content: flex-end; }
+  .barre { bottom: 0; justify-content: flex-end; }
   .barre .btn { flex: 0 0 auto; padding: 9px 22px; }
   .raccourcis { display: block; }
 }
