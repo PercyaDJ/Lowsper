@@ -1,0 +1,94 @@
+# Publication des images de Lowsper Hub. À la main seulement, depuis main : rien ne part sans le mainteneur.
+# Chaque image porte sa liste de composants (SBOM) et une attestation signée de son origine.
+# À lire avant la première publication : docs/hub/installation.md, « Images déjà construites ».
+name: Images du Hub
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version du Hub, par exemple 0.1.0"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hub-images
+  cancel-in-progress: false
+
+env:
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  construire:
+    name: ${{ matrix.image }} (${{ matrix.arch }})
+    if: github.ref == 'refs/heads/main'
+    strategy:
+      matrix:
+        image: [lowsper-hub, lowsper-hub-facade]
+        arch: [amd64, arm64]
+        include:
+          - { image: lowsper-hub, cible: application }
+          - { image: lowsper-hub-facade, cible: facade }
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Construire et envoyer
+        env:
+          JETON: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE: ${{ matrix.image }}
+          CIBLE: ${{ matrix.cible }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          [[ $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Version attendue : X.Y.Z" >&2; exit 1; }
+          grep -qx "version = \"$VERSION\"" hub/pyproject.toml || { echo "Version différente de hub/pyproject.toml" >&2; exit 1; }
+          depot="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/$IMAGE"
+          docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$JETON"
+          if docker manifest inspect "$depot:$VERSION" > /dev/null 2>&1; then
+            echo "$depot:$VERSION existe déjà : une version publiée ne change pas." >&2; exit 1
+          fi
+          docker buildx create --use
+          docker buildx build hub --target "$CIBLE" --platform "linux/$ARCH" --sbom=true --provenance=mode=max \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --tag "$depot:$VERSION-$ARCH" --push
+
+  signer:
+    name: Réunir et signer ${{ matrix.image }}
+    needs: construire
+    strategy:
+      matrix:
+        image: [lowsper-hub, lowsper-hub-facade]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Réunir les deux processeurs sous une même version
+        id: reunir
+        env:
+          JETON: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE: ${{ matrix.image }}
+        run: |
+          depot="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/$IMAGE"
+          docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$JETON"
+          docker buildx imagetools create --tag "$depot:$VERSION" "$depot:$VERSION-amd64" "$depot:$VERSION-arm64"
+          empreinte=$(docker buildx imagetools inspect "$depot:$VERSION" --format '{{.Manifest.Digest}}')
+          echo "depot=$depot" >> "$GITHUB_OUTPUT"
+          echo "empreinte=$empreinte" >> "$GITHUB_OUTPUT"
+          echo "$depot@$empreinte" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/attest-build-provenance@96278af6caaf10aea03fd8d33a09a777ca52d62f # v3.2.0
+        with:
+          subject-name: ${{ steps.reunir.outputs.depot }}
+          subject-digest: ${{ steps.reunir.outputs.empreinte }}
+          push-to-registry: true
