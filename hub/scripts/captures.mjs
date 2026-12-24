@@ -5,6 +5,18 @@ import { fileURLToPath } from 'node:url';
 
 import { aller, navigateur, page, premierCompte, serveur } from '../tests/e2e/outils.mjs';
 
+const VOIX = `---
+titre: "Point vitrine (fictif)"
+---
+
+# Point vitrine (fictif)
+
+**[00:00:01] Intervenant 1 :** On garde la vitrine d'hiver jusqu'à fin janvier, c'est décidé.
+
+**[00:00:08] Intervenant 2 :** Je m'occupe du devis de l'éclairage pour vendredi.
+
+**[00:00:15] Intervenant 1 :** Est-ce qu'on prévoit une affiche pour les vélos cargo ?
+`;
 const CIBLE = fileURLToPath(new URL('../../docs/images/hub/', import.meta.url));
 mkdirSync(CIBLE, { recursive: true });
 const s = await serveur();
@@ -34,6 +46,14 @@ try {
   await photo(bureau, 'suivi');
   await aller(bureau, 'admin/indicateurs');
   await photo(bureau, 'indicateurs');
+
+  // Une réunion dont les voix ne sont pas encore nommées
+  await aller(bureau, '');
+  await bureau.locator('#fichier').setInputFiles({ name: '2026-10-20 vitrine.md', mimeType: 'text/markdown', buffer: Buffer.from(VOIX) }); // prettier-ignore
+  await bureau.getByRole('link', { name: /Point vitrine/ }).click();
+  await bureau.locator('span', { hasText: 'Reçu par le serveur' }).waitFor({ state: 'hidden' });
+  await bureau.getByRole('region', { name: 'Qui parle ?' }).screenshot({ path: `${CIBLE}qui-parle.png` });
+  console.log('qui-parle.png');
 
   // Le même compte au téléphone
   const session = await bureau.context().storageState();

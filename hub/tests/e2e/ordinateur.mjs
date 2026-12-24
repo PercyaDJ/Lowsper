@@ -15,6 +15,18 @@ import {
   verifier,
 } from './outils.mjs';
 
+const VOIX = `---
+titre: "Point voix"
+---
+
+# Point voix
+
+**[00:00:01] Intervenant 1 :** On valide la nouvelle vitrine, c'est décidé.
+
+**[00:00:08] Intervenant 2 :** Je m'occupe du devis pour vendredi.
+
+**[00:00:15] Intervenant 3 :** Très bien, on en reparle lundi matin.
+`;
 const NOTE = `# Budget review
 
 - **Date** : 2026-10-05
@@ -130,6 +142,26 @@ try {
   verifier('bascule en français sur place', (await p.locator('html').getAttribute('lang')) === 'fr');
   await p.getByRole('button', { name: /thème/ }).click(); // prettier-ignore
   await ecran(p, 'réunion, clair');
+
+  // Voix sans nom : les nommer depuis la réunion, deux numéros pour une même personne
+  await aller(p, '');
+  await p.locator('#fichier').setInputFiles({ name: 'voix.md', mimeType: 'text/markdown', buffer: Buffer.from(VOIX) });
+  await p.getByRole('link', { name: /Point voix/ }).click(); // prettier-ignore
+  const carte = p.getByRole('region', { name: 'Qui parle ?' });
+  await carte.waitFor();
+  await ecran(p, 'réunion, voix à nommer');
+  verifier('voix à nommer : une ligne par voix, avec une phrase', (await carte.getByRole('listitem').count()) === 3);
+  for (const n of [1, 3]) {
+    await carte.getByRole('button', { name: `Nommer Intervenant ${n}` }).click();
+    await p.getByRole('dialog').getByRole('textbox').fill('Soline');
+    await p.keyboard.press('Enter');
+    await carte.getByRole('button', { name: `Nommer Intervenant ${n}` }).waitFor({ state: 'detached' });
+  }
+  verifier(
+    'deux voix réunies sous le même nom, la dernière reste à nommer',
+    (await p.getByRole('button', { name: 'Soline', exact: true }).count()) >= 2 &&
+      (await carte.getByRole('listitem').count()) === 1
+  );
 
   // Autre personne : lecture seule, un seul espace
   const q = await page(nav, { locale: 'en-US', viewport: { width: 1280, height: 800 } });

@@ -39,7 +39,7 @@ docker compose exec app lowsper-hub jeton-initial
 **Transcription** (facultative si vous n'importez que des notes) :
 
 ```bash
-scripts/installer-modeles.sh          # Whisper small, 490 Mo
+scripts/installer-modeles.sh          # Whisper small, 490 Mo, et séparation des voix, 7 Mo
 ```
 
 C'est la seule commande qui télécharge un modèle. La révision est figée et l'empreinte SHA-256
@@ -169,6 +169,7 @@ scripts/mettre-a-jour.sh --retour <archive affichée>   # en cas de problème
 | Symptôme | Cause probable et remède |
 |---|---|
 | `travailleur is unhealthy` | `docker compose logs travailleur`. Souvent le dossier des fiches : `sudo chown -R 1000:1000 dossiers/savoir` |
+| Un seul intervenant, « Participants » | Hub installé avant la séparation des voix : `scripts/installer-modeles.sh wespeaker` ; ou une seule voix trouvée |
 | « Modèle de transcription absent » | `scripts/installer-modeles.sh` |
 | La façade s'arrête, `hub.key: permission denied` | La clé n'est pas lisible par elle : voir [HTTPS](#https) |
 | `ia is unhealthy`, `mkdir /modeles-ia/ollama: read-only` | Aucun modèle installé : `scripts/installer-modeles.sh gemma-4-e4b` |
@@ -176,6 +177,23 @@ scripts/mettre-a-jour.sh --retour <archive affichée>   # en cas de problème
 | Micro refusé sur le téléphone | L'adresse doit être en `https://` et le certificat accepté |
 | Transcription lente | `HUB_MODELE_WHISPER=base`, plus rapide et moins précis |
 | Une fiche a disparu de la recherche | `docker compose exec travailleur lowsper-hub reconstruire` |
+
+## Images déjà construites (*non vérifié*, rien n'est publié)
+
+Aujourd'hui, chacun construit les images chez soi. Le workflow `.github/workflows/hub-images.yml` est prêt à
+les publier sur `ghcr.io`, pour amd64 et arm64, avec liste de composants et attestation signée. Il ne se
+lance qu'à la main, depuis `main`, et n'a jamais tourné. **Avant la première publication**, le mainteneur doit
+trancher un point : publier une image, c'est distribuer FFmpeg (LGPL) et des paquets Debian et Alpine (dont
+certains sous GPL), donc devoir proposer leur code source. Une fois une version publiée :
+
+```bash
+V=X.Y.Z
+for i in lowsper-hub lowsper-hub-facade; do
+  gh attestation verify "oci://ghcr.io/percyadj/$i:$V" --repo PercyaDJ/Lowsper
+  docker pull "ghcr.io/percyadj/$i:$V" && docker tag "ghcr.io/percyadj/$i:$V" "$i:local"
+done
+docker compose up -d --wait    # sans --build
+```
 
 ## Vérifier soi-même
 

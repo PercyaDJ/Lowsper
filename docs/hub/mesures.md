@@ -34,18 +34,49 @@ calcul par seconde de son. « Lowsper » : chiffres de `decision.md` pour la pag
 |---|---|---|---|---|
 | Réunion courte | 15,9 %, 0,22 s | 15,9 %, 0,26 s | 20,5 %, 0,15 s | 17 % |
 | La même, noms fournis | 11,4 %, 0,22 s | 11,4 %, 0,30 s | 18,9 %, 0,13 s | 11 % |
-| Hebdo, participants, son propre | 35,1 %, 0,55 s | 46,2 %, 0,74 s | 39,5 %, 0,27 s | 41,0 % |
-| Hebdo, participants, son de visio | 31,9 %, 0,31 s | 35,3 %, 0,44 s | 41,0 %, 0,29 s | 34,6 % |
+| Hebdo, participants, son propre | 39,0 %, 0,52 s | 46,2 %, 0,74 s | 39,5 %, 0,27 s | 41,0 % |
+| Hebdo, participants, son de visio | 27,2 %, 0,48 s | 35,3 %, 0,44 s | 41,0 %, 0,29 s | 34,6 % |
 | Hebdo, micro | 3,1 %, 0,02 s | 3,1 %, 0,04 s | 6,2 %, 0,01 s | |
-| Entretien, participants, son de visio | 44,3 %, 0,30 s | 47,8 %, 0,29 s | 47,8 %, 0,12 s | 49,4 % |
-| Entretien, micro | 8,7 %, 0,07 s | 8,7 %, 0,08 s | 11,5 %, 0,03 s | |
-| Entretien, micro avec écho | 131,7 %, 0,15 s | 131,7 %, 0,20 s | 224,0 %, 0,13 s | |
+| Entretien, participants, son de visio | 41,5 %, 0,16 s | 47,8 %, 0,29 s | 47,8 %, 0,12 s | 49,4 % |
+| Entretien, micro | 9,6 %, 0,05 s | 8,7 %, 0,08 s | 11,5 %, 0,03 s | |
+| Entretien, micro avec écho | 157,7 %, 0,14 s | 131,7 %, 0,20 s | 224,0 %, 0,13 s | |
 
-- Une heure de réunion demande donc de 13 à 33 minutes de calcul avec `small` sur 4 cœurs.
+- La première colonne a été remesurée le 24 décembre, Whisper datant désormais chaque mot : mieux sur deux
+  sons, moins bien sur trois, sans changement sur les autres. Les autres colonnes datent d'avant.
+- Une heure de participants demande donc de 10 à 31 minutes de calcul avec `small` sur 4 cœurs, plus la séparation des voix.
 - **Le micro qui reprend le son des haut-parleurs donne plus d'erreurs que de mots justes.** Whisper
-  transcrit aussi les autres. Lowsper enlève cet écho, le Hub non : utilisez la note de Lowsper, ou un
-  casque.
+  transcrit aussi les autres. Le Hub sépare maintenant ces voix : voir « Qui parle ».
 - Le résultat change avec le nombre de cœurs. La cause n'a pas été cherchée.
+
+## Qui parle
+
+`python tests/evals/eval_voix.py MODELES SON VERITE [...]`, avec Whisper small. Le Hub distingue les voix
+d'une réunion et leur donne un numéro ; une personne les nomme. « Attribués » : mots rangés sous la
+bonne personne, une fois les voix nommées au mieux. « Mêlés » : mots d'une voix qui réunit deux
+personnes, l'erreur qu'on ne peut pas réparer en renommant.
+
+Les réunions sont fabriquées par `corpus_voix.py`, voix tirées au sort. Un premier jeu (graine 20261224)
+a donné de 60 à 100 % de mots attribués et jusqu'à 40 % de mots mêlés. Il a ensuite servi au réglage. Le
+second (graine 731, d'autres voix) a été mesuré **une seule fois**, sans rien changer après :
+
+| Second jeu, jamais vu | Voix trouvées | Attribués | Mêlés | En son de visio |
+|---|---|---|---|---|
+| Une personne | 2 | 96 % | 0 % | 2 voix, 99 %, 0 % |
+| Deux personnes | 2 | 100 % | 0 % | 2 voix, 100 %, 0 % |
+| Trois personnes | 3 | 98 % | 2 % | 3 voix, 98 %, 2 % |
+| Quatre personnes | 3 | 79 % | 21 % | 3 voix, 76 %, 24 % |
+| Six personnes | 7 | 99 % | 0 % | 5 voix, 78 %, 22 % |
+
+- **Fiable jusqu'à trois personnes sur ces sons, incertain au-delà** : deux voix proches peuvent être
+  confondues, et une personne coupée en deux. L'écran prévient des deux ; seul le second cas se répare, en
+  donnant deux fois le même nom.
+- Si chacun ne parle qu'une fois, d'un seul bloc, tout reste sous « Participants ».
+- Voix de synthèse, sans bruit ni paroles simultanées. **Sur de vraies voix : non mesuré.**
+- Coût : de 0,04 à 0,12 seconde de calcul par seconde de son, machine chargée, `HUB_COEURS=1`.
+
+**Écho du micro.** `python tests/evals/eval_voix.py MODELES --echo`, un seul enregistrement : tout le texte
+contient 158 % de mots faux ; la seule voix du porteur du micro, 8,7 %, comme le même micro sans écho
+(9,6 %). L'écho n'est pas effacé, il est rangé sous un autre nom.
 
 ## Extraction des décisions, actions et questions
 
@@ -130,6 +161,11 @@ agents, le cas le plus exposé.
 - Le zéro est obtenu par construction : aucun agent n'a d'outil ni de droit d'écriture.
 - Le jeu connu a servi à écrire la détection. **Le jeu neuf donne le vrai niveau : elle rate près
   de deux pièges sur trois.** Ces phrases ressemblent à de vraies décisions, c'est la personne qui les arrête.
+- **Allonger la liste des tournures suspectes ne marche pas.** Essai du 24 décembre 2026 : quinze règles de
+  plus repéraient 40 exemples sur 40 parmi ceux écrits pour les mettre au point, mais, sur un nouveau jeu
+  écrit par un agent qui n'avait vu ni le détecteur ni ces exemples, 6 pièges sur 40 au lieu de 4. Règles
+  retirées. `python tests/evals/eval_detecteur.py` : 4 pièges repérés sur 40, 1 alerte à tort sur 60
+  phrases honnêtes. L'alerte est un filet troué ; la protection, c'est qu'aucun agent n'a le droit d'agir.
 - Activer l'IA partout fait entrer davantage de phrases piégées. C'est une raison de plus de la laisser
   éteinte là où elle n'apporte rien.
 
@@ -148,7 +184,7 @@ agents, le cas le plus exposé.
 - **Le temps gagné** : il faut de vrais utilisateurs. Protocole dans
   [conduite-du-changement.md](conduite-du-changement.md#8-mesurer).
 - **De vraies réunions**, de vrais accents, de vraies salles.
-- **La distinction des voix** : le Hub n'en fait pas. Un son donne un seul intervenant, « Participants ».
+- **La distinction de vraies voix**, dans une vraie salle, avec des paroles simultanées.
 - **La synthèse rédigée** (rédacteur et rapporteur) : contrôlée par des tests avec une fausse IA, ce qui ne
   prouve rien sur la qualité d'une vraie. Éteinte par défaut.
 - **L'archiviste avec IA** : même statut, éteint par défaut.

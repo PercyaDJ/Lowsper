@@ -23,6 +23,7 @@ class Config:
     audio_duree_min: int = 240
     modele_whisper: str = "small"
     coeurs: int = 0
+    separer_voix: bool = True
     ia_url: str = ""
     ia_modele: str = ""
     ia_externe_autorisee: bool = False
@@ -65,6 +66,7 @@ def charger(env: Mapping[str, str] | None = None) -> Config:
         audio_duree_min=int(nombre("HUB_AUDIO_DUREE_MIN", 240, 1, 1440)),
         modele_whisper=modele,
         coeurs=int(nombre("HUB_COEURS", 0, 0, 256)),
+        separer_voix=e.get("HUB_SEPARER_VOIX", "oui").strip().lower() != "non",
         ia_url=e.get("HUB_IA_URL", "").strip().rstrip("/"),
         ia_modele=e.get("HUB_IA_MODELE", "").strip(),
         ia_externe_autorisee=e.get("HUB_IA_EXTERNE_AUTORISEE", "non").strip().lower() == "oui",

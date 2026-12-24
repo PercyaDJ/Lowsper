@@ -19,11 +19,16 @@ from .execution import sorties
 from .ingestion import audio, importer
 from .savoir.fichiers import Coffre, changer_statut
 from .transcription import moteur as transcription
+from .transcription import voix
 
 journal = logging.getLogger("lowsper_hub")
 LOURDES = ("transcrire", "analyser", "reporting")
 LEGERES = ("executer", "documents", "fiches", "statut", "importer")
 PERIODE_S = 30.0
+
+
+def _lues(c: sqlite3.Connection, ctx: Contexte, rid: str) -> list[reunions.Replique]:
+    return [reunions.Replique(x["debut"], x["cle"], x["texte"], x["fin"]) for x in reunions.repliques(c, ctx, rid)]
 
 
 class Travailleur:
@@ -32,6 +37,7 @@ class Travailleur:
         cfg: Config,
         client: ClientIA | None = None,
         moteur: Callable[[], transcription.Moteur] | None = None,
+        empreintes: voix.Empreintes | None = None,
     ) -> None:
         self.cfg = cfg
         self.client = client if client is not None else depuis_config(cfg)
@@ -39,6 +45,7 @@ class Travailleur:
             lambda: transcription.Whisper(cfg.modeles / f"whisper-{cfg.modele_whisper}", cfg.coeurs)
         )
         self._moteur: transcription.Moteur | None = None
+        self._empreintes = empreintes
         self._surveillance = importer.Surveillance(cfg.notes)
         self.arret = threading.Event()
 
@@ -183,25 +190,43 @@ class Travailleur:
                 raise Invalide("audio_expire")
             reunions.annoncer_troncons(c, ctx, rid, total)
             reunions.ajouter_troncon(c, ctx, rid, i, repliques)
-            reunions.avancer(c, ctx, rid, "transcription", (i + 1) / total, langue=langue or None)
+            reunions.avancer(c, ctx, rid, "transcription", 0.95 * (i + 1) / total, langue=langue or None)
 
         langue = str(reunions.lire(c, ctx, rid)["langue"]) or None
         transcription.transcrire(
             self._moteur, pcm, langue, str(espaces.lire(c, ctx, t.espace_id)["vocabulaire"]),
             reunions.troncons_faits(c, ctx, rid), enregistrer,
         )  # fmt: skip
-        if not reunions.repliques(c, ctx, rid):
+        phrases = _lues(c, ctx, rid)
+        if not phrases:
             self._effacer_sons(c, ctx, rid)
             raise Invalide("audio_sans_parole")
+        phrases = self._separer(pcm, phrases, str(espaces.lire(c, ctx, t.espace_id)["langue"]))
         with base.transaction(c):
-            reunions.reindexer(c, ctx, rid)
+            reunions.remplacer_repliques(c, ctx, rid, transcription.reunir(phrases))
             reunions.avancer(c, ctx, rid, "analyse", 1.0)
             taches.ajouter(c, "analyser", t.espace_id, rid)
         # Transcription enregistrée : le son n'a plus de raison d'exister
         self._effacer_sons(c, ctx, rid)
 
+    def _separer(self, pcm: Path, phrases: list[reunions.Replique], langue: str) -> list[reunions.Replique]:
+        """Sans modèle de voix, ou s'il échoue, le texte reste attribué aux « Participants » : rien n'est perdu."""
+        dossier = self.cfg.modeles / "wespeaker"
+        if not self.cfg.separer_voix or (self._empreintes is None and not dossier.is_dir()):
+            return phrases
+        try:
+            if self._empreintes is None:
+                self._empreintes = voix.WeSpeaker(dossier, self.cfg.coeurs)
+            return transcription.separer(self._empreintes, pcm, phrases, "Speaker" if langue == "en" else "Intervenant")
+        except Exception as e:
+            journal.error("voix non séparées erreur=%s ligne=%s", type(e).__name__, _ligne(e))
+            return phrases
+
     def _analyser(self, c: sqlite3.Connection, ctx: Contexte, t: taches.Tache) -> None:
         reunions.avancer(c, ctx, t.objet, "analyse", 1.0)
+        if reunions.incomplete(c, ctx, t.objet):
+            # Son expiré en route : les phrases déjà lues n'ont pas été réunies en paragraphes
+            reunions.remplacer_repliques(c, ctx, t.objet, transcription.reunir(_lues(c, ctx, t.objet)))
         chaine.analyser(c, ctx, self.cfg, self.client, t.objet)
         manque = reunions.incomplete(c, ctx, t.objet)
         reunions.avancer(c, ctx, t.objet, "prete", 1.0, erreur="texte_incomplet" if manque else None)

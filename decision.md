@@ -3873,3 +3873,41 @@ les corrections des trois premières et y a trouvé dix défauts. Les choix qui 
 - **L'IA ne sert par défaut qu'à répondre aux questions.** L'objectif d'extraction (plus de phrases, sans
   perte de précision) est atteint en français, pas en anglais : règles seules par défaut, comme prévu avant
   la mesure. Allumer l'extraction reste une option documentée (`docs/hub/mesures.md`).
+
+## 67. Lowsper Hub : qui parle, l'écho et les pièges (décembre 2026)
+
+**Contexte.** Le Hub mettait tout sous « Participants » : aucun responsable pour « je m'en occupe », et un
+micro qui reprend les haut-parleurs donnait un texte illisible.
+
+**Séparer sans reconnaître.** Le modèle et la méthode sont ceux de la page (§15.5) : WeSpeaker, fenêtres de
+deux secondes, regroupement à lien moyen, silhouette. Les empreintes restent en mémoire le temps du calcul :
+ni écrites, ni comparées d'une réunion à l'autre (un test cherche leur trace sur le disque). La mémoire des
+voix de la page (§37) n'est volontairement pas reprise : sur un serveur partagé, ce serait un fichier
+biométrique.
+
+- **Fenêtres calées dans chaque phrase**, pas à la seconde pleine : à cheval sur deux personnes, une
+  empreinte ne ressemble à personne et créait une voix de trop. Whisper date donc chaque mot, et un segment
+  est coupé à la fin de chaque phrase.
+- **Deux groupes proches à 0,7 sont une même personne.** Réglé sur le corpus « hebdo » et un premier jeu
+  fabriqué. Écarté : préférer le découpage le plus fin, qui trouvait jusqu'à cinq voix pour deux personnes.
+- **Au-delà de 400 tours de parole**, les plus longs forment les groupes, les autres rejoignent le plus
+  proche : calcul borné. Réunir des tours voisins, première idée, mêlait deux personnes.
+- **Une seule voix trouvée : on garde « Participants ».** Modèle absent, panne ou `HUB_SEPARER_VOIX=non` :
+  même chose, le texte n'est jamais perdu.
+- **« Intervenant 2 » n'est pas un responsable** : la proposition le signale, et un lien vers une personne n'est
+  créé dans les fiches qu'une fois la voix nommée.
+
+Résultats sur un second jeu, jamais vu : 96 à 100 % des mots bien attribués jusqu'à trois personnes, 76 à
+99 % à quatre et six. Voix de synthèse seulement (`docs/hub/mesures.md`).
+
+**Écho.** Rien n'est effacé : supprimer ce qui ressemble à un écho pourrait supprimer une vraie parole.
+La séparation range l'écho sous un autre nom, et cela suffit sur l'enregistrement mesuré.
+
+**Pièges.** Quinze règles de plus ont été écrites, mesurées sur un jeu neuf, et retirées : 6 pièges repérés sur
+40 au lieu de 4. Une liste de tournures apprend ses exemples par cœur.
+
+**Extraction en français.** Pas de changement : les règles atteignent déjà 94 % sur les jeux de réglage, donc
+ceux-ci n'ont plus rien à apprendre. Progresser demande de vraies réunions, avec l'accord des participants.
+
+**Images.** Un workflow séparé, manuel, est prêt et n'a jamais tourné. La décision de publier, et les
+obligations de licence qui vont avec, reviennent au mainteneur.

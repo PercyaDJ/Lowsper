@@ -5,6 +5,8 @@ import { dateLongue, duree, erreurLisible, minutes, t } from '../i18n.js';
 import { relancer } from './accueil.js';
 
 const ELEMENTS = ['decision', 'action', 'risque', 'question'];
+// Nom donné par la séparation des voix, tant que personne n'a dit qui parle
+const PROVISOIRE = /^(Intervenant|Speaker) \d+$/;
 const EN_COURS = ['attente', 'transcription', 'analyse'];
 
 export async function montrer(zone, { suite: [id], params }) {
@@ -66,10 +68,23 @@ function page(r, refaire) {
       h('ul', { class: 'puces' }, elements.map((p) => h('li', {}, h('span', { class: `genre ${p.type}` }, t(`type.${p.type}`)), ' ', p.contenu.texte, ' ',
         h('button', { class: 'lien', type: 'button', onclick: () => viser(p.rang) }, t('reunion.passage')), ' ',
         h('span', { class: 'fin' }, t(`etatp.${p.etat}`)))))),
+    libre && !EN_COURS.includes(r.etat) && quiParle(r, (x) => agir(() => renommer(r, x))),
     r.notes && h('section', { class: 'carte' }, h('h2', {}, t('reunion.notes')), h('div', { class: 'brut' }, r.notes)),
     h('section', { class: 'transcript', 'aria-labelledby': 't-texte' }, h('h2', { id: 't-texte' }, t('reunion.texte')),
       r.repliques.length ? r.repliques.map((x) => replique(x, parRang.get(x.rang) || [], libre && agir(() => renommer(r, x)))) : h('p', { class: 'fin' }, t('reunion.sansTexte'))),
   ].filter(Boolean); // prettier-ignore
+}
+
+// Voix que personne n'a encore nommées, avec la phrase la plus longue pour les reconnaître
+function quiParle(r, nommer) {
+  const voix = new Map();
+  for (const x of r.repliques)
+    if (PROVISOIRE.test(x.nom) && x.texte.length > (voix.get(x.cle)?.texte.length || 0)) voix.set(x.cle, x);
+  return voix.size > 0 && h('section', { class: 'carte', 'aria-labelledby': 't-voix' }, h('h2', { id: 't-voix' }, t('reunion.quiParle')),
+    h('p', { class: 'fin' }, t('reunion.quiParleTexte')),
+    h('ul', { class: 'liste' }, [...voix.values()].map((x) => h('li', { class: 'voix' },
+      h('div', {}, h('strong', {}, x.nom), h('p', {}, `« ${x.texte.length > 160 ? `${x.texte.slice(0, 160)}…` : x.texte} »`)),
+      h('button', { class: 'btn', type: 'button', onclick: nommer(x), 'aria-label': `${t('reunion.nommer')} ${x.nom}` }, t('reunion.nommer')))))); // prettier-ignore
 }
 
 function replique(x, elements, renommer) {
@@ -93,7 +108,7 @@ function replique(x, elements, renommer) {
 }
 
 async function renommer(r, x) {
-  const d = await dialogue(t('reunion.renommer'), h('div', {}, h('p', {}, t('reunion.renommerTexte', { nom: x.nom })), champ(t('nom'), h('input', { name: 'nom', type: 'text', maxlength: '80', required: true, value: x.nom }))), [[t('annuler'), ''], [t('enregistrer'), 'oui', 'principal']]); // prettier-ignore
+  const d = await dialogue(t('reunion.renommer'), h('div', {}, h('p', {}, t('reunion.renommerTexte', { nom: x.nom })), champ(t('nom'), h('input', { name: 'nom', type: 'text', maxlength: '80', required: true, value: PROVISOIRE.test(x.nom) ? '' : x.nom }))), [[t('annuler'), ''], [t('enregistrer'), 'oui', 'principal']]); // prettier-ignore
   if (!d) return false;
   return api('PUT', `/reunions/${r.id}/intervenants`, { cle: x.cle, nom: d.nom });
 }

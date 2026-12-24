@@ -63,6 +63,7 @@ def installer(nom: str, racine: Path) -> Path:
     dossier = racine / nom
     dossier.mkdir(parents=True, exist_ok=True)
     for fichier, h in m["fichiers"].items():
+        (dossier / fichier).parent.mkdir(parents=True, exist_ok=True)
         telecharger(f"https://huggingface.co/{m['depot']}/resolve/{m['revision']}/{fichier}", dossier / fichier, h)
     if m["genre"] == "ia":
         gguf = next(iter(m["fichiers"]))

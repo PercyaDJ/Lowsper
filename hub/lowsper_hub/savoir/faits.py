@@ -4,6 +4,7 @@ from typing import Any
 
 from ..agents.documents import Fait
 from ..agents.textes import TEXTES, horodatage
+from ..extraction.enrichir import nom_provisoire
 from .fichiers import Coffre, Fiche, lien, texte_sur
 
 ELEMENTS = ("decision", "action", "risque", "question")
@@ -34,7 +35,9 @@ def composer_element(langue: str, f: Fait, pid: str, projet: str, date: str | No
     corps += [f"> {guillemets[0]}{texte_sur(f.citation)}{guillemets[1]}", ">"]
     corps += [f"> {texte_sur(f.qui_parle)}, [{horodatage(f.debut)}], {lien(f.reunion)}", ""]
     if f.genre == "action":
-        corps.append(f"- {t['qui']} : {lien(f.responsable) if f.responsable else t['non_precise']}")
+        # Pas de lien vers « Intervenant 2 » : il relierait des personnes différentes d'une réunion à l'autre
+        qui = texte_sur(f.responsable) if nom_provisoire(f.responsable) else lien(f.responsable)
+        corps.append(f"- {t['qui']} : {qui if f.responsable else t['non_precise']}")
         corps.append(f"- {t['quand']} : {f.echeance or t['non_precise']}")
     if projet:
         corps.append(f"- {t['projet']} : {lien(projet)}")

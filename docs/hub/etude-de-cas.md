@@ -31,7 +31,7 @@ a le droit de montrer une phrase du doigt. Elle n'a pas le droit d'en écrire un
 | Un index de recherche par espace | plus de tables | aucune fuite par les scores entre équipes |
 | Fiches Markdown d'abord | des conflits à gérer | des données lisibles sans le Hub |
 | Conteneurs sans route vers Internet | une commande à part pour les modèles | une promesse vérifiable, pas une déclaration |
-| Pas de distinction des voix | « Participants » au lieu de noms | aucun responsable attribué au hasard |
+| Des voix numérotées, jamais reconnues | quelqu'un doit les nommer à chaque réunion | aucune empreinte gardée, aucun nom deviné |
 
 Le détail est dans `decision.md` §60 à §66, les chiffres dans [mesures.md](mesures.md).
 

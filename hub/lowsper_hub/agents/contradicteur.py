@@ -11,6 +11,7 @@ from typing import Any
 import regex
 
 from ..extraction import regles
+from ..extraction.enrichir import nom_provisoire
 from .client import ClientIA
 from .moteur import Agent, Appel, SortieInvalide, appeler
 
@@ -24,6 +25,7 @@ REGLES = {
     "en_attente": 2,
     "fiche_proche": 2,
     "sans_responsable": 1,
+    "responsable_a_nommer": 2,
     "sans_echeance": 1,
     "ia_seule": 1,
     "synthese_ia": 1,
@@ -103,6 +105,8 @@ def par_regles(
         if a.genre == "action":
             if not a.responsable:
                 sortie.append((a.cle, "sans_responsable", None))
+            elif nom_provisoire(a.responsable):
+                sortie.append((a.cle, "responsable_a_nommer", None))
             if not a.echeance_dite and not a.echeance:
                 sortie.append((a.cle, "sans_echeance", None))
         if a.echeance and a.echeance < jour:

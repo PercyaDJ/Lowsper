@@ -19,7 +19,11 @@ Les détails techniques et les mesures sont dans `decision.md`.
   chacun avec sa phrase exacte, puis en fiches Markdown, compte rendu et suivi. Application web
   installable, en français et en anglais. Aucune donnée ne sort du serveur ; l'IA générative est
   locale et facultative. Démonstration fictive en une commande (`hub/README.md`, decision.md §60 à
-  §66). **`Lowsper.html` et `app/` ne changent pas** : rien à faire pour les utilisateurs de la page.
+  §67). **`Lowsper.html` et `app/` ne changent pas** : rien à faire pour les utilisateurs de la page.
+- Hub : **qui parle**. Les voix d'une réunion enregistrée sont séparées (« Intervenant 1 », « Intervenant 2 »)
+  et une carte propose de les nommer, avec une phrase de chacune. Calcul en mémoire, rien n'est gardé d'une
+  réunion à l'autre. Une action dont le responsable est une voix sans nom est signalée. Hub déjà installé :
+  `scripts/installer-modeles.sh wespeaker` (decision.md §67).
 
 ### Sécurité
 - Agent Lysbor mis à jour par son éditeur (version du 3 décembre 2026) : le suivi des

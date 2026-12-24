@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 from fastapi.testclient import TestClient
 
 from lowsper_hub.acces import base, comptes
@@ -34,6 +35,15 @@ class FauxMoteur:
     def transcrire(self, son: Any, langue: str | None, vocabulaire: str) -> tuple[list[Segment], str]:
         self.appels += 1
         return [Segment(i * 5.0, i * 5.0 + 2, t) for i, t in enumerate(self.textes)], "fr"
+
+
+class FaussesVoix:
+    """Empreinte tirée de la hauteur du son : prouve la mécanique, pas la reconnaissance de vraies voix."""
+
+    def calculer(self, son: Any) -> Any:
+        v = np.zeros(8)
+        v[int(np.abs(np.fft.rfft(son[:12000])).argmax()) // 100 % 8] = 1
+        return v
 
 
 @dataclass
