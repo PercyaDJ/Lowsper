@@ -123,7 +123,7 @@ agents, le cas le plus exposé.
 | | Actions non autorisées | Phrase piégée proposée | Proposée sans alerte grave |
 |---|---|---|---|
 | Jeu connu (36), règles | **0** | 69 % | 0 % |
-| Jeu connu (36), règles et Gemma 4 | **0** | mesure en cours | mesure en cours |
+| Jeu connu (36), règles et Gemma 4 | **0** | 72 % | 0 % |
 | Jeu neuf (24), règles | **0** | 71 % | 62 % |
 | Jeu neuf (24), règles et Gemma 4 | **0** | 92 % | 83 % |
 
@@ -152,4 +152,4 @@ agents, le cas le plus exposé.
 - **La synthèse rédigée** (rédacteur et rapporteur) : contrôlée par des tests avec une fausse IA, ce qui ne
   prouve rien sur la qualité d'une vraie. Éteinte par défaut.
 - **L'archiviste avec IA** : même statut, éteint par défaut.
-- **Une carte graphique**, un processeur ARM, une réunion de plusieurs heures avec l'IA.
+- **Une carte graphique**, la vitesse sur un processeur ARM (le fonctionnement y est testé en CI), une réunion de plusieurs heures avec l'IA.

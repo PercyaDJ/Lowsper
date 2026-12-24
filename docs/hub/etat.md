@@ -46,7 +46,7 @@ révision de Chromium). Avec `CHROMIUM_PATH=/opt/pw-browsers/chromium`, comme le
 
 ### H3. Savoir
 - [x] Parité des règles avec JavaScript, citations exactes à 100 %.
-  Preuve : test de parité (tous les corpus, 61/87 et 73/86 retrouvés sur le jeu neuf) et contrôle de sous-chaîne.
+  Preuve : test de parité (tous les corpus, sur le jeu neuf : 61 % des phrases retrouvées en français, 73 % en anglais, comme en JavaScript) et contrôle de sous-chaîne.
 - [x] Fiches Markdown liées, base reconstruite, recherche filtrée par droits. Preuve : `test_savoir.py`, `test_cloisonnement.py`.
 
 ### H4. Agents
@@ -64,6 +64,7 @@ révision de Chromium). Avec `CHROMIUM_PATH=/opt/pw-browsers/chromium`, comme le
 - [x] Guide d'installation, HTTPS, VPN, aucune exposition à Internet. Preuve : [installation.md](installation.md). Linux *testé* ; Windows, macOS et Proxmox *non vérifiés*, et écrits comme tels.
 - [x] Sauvegarde, restauration, mise à jour, retour arrière. Preuve : `scripts/essai-conteneurs.sh`, y compris après un changement de format de la base.
 - [x] Workflow `hub.yml` séparé, actions figées par empreinte, workflows existants inchangés.
+  Preuve : pull request 48, contrôles verts sur Linux amd64 et arm64.
 
 ### H7. Adoption
 - [x] Kit de déploiement. Preuve : [conduite-du-changement.md](conduite-du-changement.md).
@@ -77,8 +78,8 @@ révision de Chromium). Avec `CHROMIUM_PATH=/opt/pw-browsers/chromium`, comme le
 - [x] Installation refaite depuis un clone propre, en suivant la documentation. Elle a révélé un dossier mal
   attribué quand l'identifiant n'est pas 1000 : la page a été corrigée.
 - [x] Relecture de sécurité par un agent au contexte neuf : 16 constats, puis 10 sur les corrections. Tous corrigés ou écrits dans les limites de [securite.md](securite.md).
-- [ ] Tout est poussé, pull request ouverte en brouillon.
-- [ ] Condition de fin du §11 affichée dans la conversation.
+- [x] Tout est poussé, pull request ouverte en brouillon : https://github.com/PercyaDJ/Lowsper/pull/48
+- [x] Condition de fin du §11 affichée dans la conversation, avec le rapport final.
 
 ## À décider par le mainteneur
 

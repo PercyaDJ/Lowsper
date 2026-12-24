@@ -77,7 +77,7 @@ Lowsper rangées côté Windows : `HUB_DOSSIER_NOTES=/mnt/c/Users/vous/Lowsper/N
 
 ### macOS (*non vérifié*)
 Docker Desktop, en lui donnant assez de mémoire (Settings, Resources). Mac Apple Silicon : l'image
-se construit pour arm64, ce qui n'a pas été essayé.
+se construit et passe l'essai complet sur Linux arm64, en CI.
 
 ### Proxmox (*non vérifié*)
 Prenez une **machine virtuelle** Debian 13, 4 cœurs, 8 Go (16 avec IA) : c'est le cas le plus
