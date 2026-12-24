@@ -19,6 +19,13 @@
       "vocabulary.txt": "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913"
     }
   },
+  "wespeaker": {
+    "genre": "voix", "depot": "onnx-community/wespeaker-voxceleb-resnet34-LM", "licence": "CC-BY-4.0",
+    "revision": "6a61a1833ff2583aabeba044f5c8221f00b67ceb",
+    "fichiers": {
+      "onnx/model_quantized.onnx": "f73f647730ae440ae411c2241290f42ff5b2106dd3176c897fe6fbb1950d5393"
+    }
+  },
   "ministral-3-3b": {
     "genre": "ia", "depot": "mistralai/Ministral-3-3B-Instruct-2512-GGUF", "licence": "Apache-2.0",
     "revision": "eb599d408350ea2bb60452cb86be7c7b2fc28227",

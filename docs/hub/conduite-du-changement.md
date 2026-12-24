@@ -121,7 +121,9 @@ personne, et pourquoi chaque élément montre la phrase exacte dont il vient.
 
 **Peut-on corriger une fiche ?** Oui, avec n'importe quel éditeur. Le Hub ne l'écrasera pas.
 
-**Reconnaît-il les voix ?** Non. Il ne garde aucune empreinte de voix. Une personne renomme les
-intervenants quand c'est utile.
+**Reconnaît-il les voix ?** Il les distingue, il ne les reconnaît pas. Dans une réunion, il
+sépare « Intervenant 1 » d'« Intervenant 2 » ; il ne sait pas qui c'est, et une personne donne les noms.
+Le calcul a lieu en mémoire, puis il est oublié : aucune empreinte n'est écrite, ni comparée d'une réunion
+à l'autre. Pour s'en passer tout à fait : `HUB_SEPARER_VOIX=non`.
 
 **Que devient tout cela si nous arrêtons ?** Vos fiches sont des fichiers Markdown dans un dossier.

@@ -13,6 +13,7 @@ dossier dans le coffre. Les assistants n'ont ni clé, ni téléphone.
 |---|---|
 | Son des réunions | Voix, propos tenus en confiance : le plus sensible, donc le plus bref |
 | Transcripts, propositions, fiches | Décisions, noms, chiffres |
+| Empreintes de voix | Donnée biométrique : calculées en mémoire, jamais écrites ni comparées entre réunions (`integration/test_voix.py`) |
 | Comptes, sessions, jetons | Ouvrent tout le reste |
 | Journal | Preuve de qui a validé quoi |
 

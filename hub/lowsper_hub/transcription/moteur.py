@@ -1,8 +1,9 @@
 """Transcription par faster-whisper, morceau par morceau, avec reprise au morceau suivant après un arrêt."""
 
 import os
+import re
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from types import ModuleType
@@ -13,6 +14,7 @@ import numpy as np
 from ..acces.contexte import Invalide
 from ..acces.reunions import Replique
 from ..ingestion.audio import FREQUENCE
+from . import voix
 from .filtres import est_une_invention, sans_repetition
 
 MORCEAU_S = 300
@@ -25,6 +27,7 @@ class Segment:
     debut: float
     fin: float
     texte: str
+    mots: tuple[tuple[float, float, str], ...] = ()
 
 
 class Moteur(Protocol):
@@ -57,8 +60,12 @@ class Whisper:
             # Un passage mal compris ne doit pas entraîner les suivants
             condition_on_previous_text=False,
             initial_prompt=vocabulaire or None,
+            word_timestamps=True,
         )
-        return [Segment(s.start, s.end, s.text.strip()) for s in segments], str(info.language)
+        return [
+            Segment(s.start, s.end, s.text.strip(), tuple((m.start, m.end, m.word) for m in s.words or ()))
+            for s in segments
+        ], str(info.language)
 
 
 def morceaux(son: Any) -> list[tuple[int, int]]:
@@ -77,20 +84,60 @@ def morceaux(son: Any) -> list[tuple[int, int]]:
     return coupes
 
 
+_ABREGE = re.compile(r"\s*(?:mme|mlle|mrs?|ms|dr|pr|st|[a-z])\.$", re.I)  # « M. Exemple » : pas une fin de phrase
+
+
+def _phrases(s: Segment) -> list[Segment]:
+    """Coupe un segment après chaque fin de phrase : deux personnes peuvent s'y suivre."""
+    if "".join(m[2] for m in s.mots).strip() != s.texte:
+        return [s]
+    sortie, debut = [], 0
+    for i, m in enumerate(s.mots):
+        if i == len(s.mots) - 1 or (
+            m[2].rstrip().endswith((".", "?", "!", "…")) and not _ABREGE.match(m[2]) and i - debut >= 1
+        ):
+            groupe = s.mots[debut : i + 1]
+            sortie.append(Segment(groupe[0][0], groupe[-1][1], "".join(x[2] for x in groupe).strip()))
+            debut = i + 1
+    return sortie
+
+
 def en_repliques(segments: list[Segment], decalage: float) -> list[Replique]:
-    """Segments filtrés, puis réunis en paragraphes : une pause de plus d'une seconde en ouvre un nouveau."""
-    sortie: list[Replique] = []
+    """Une réplique par phrase, filtrée. Elles sont réunies en paragraphes à la fin (voir reunir)."""
+    sortie = []
     for s in segments:
         texte = sans_repetition(s.texte)
         if est_une_invention(texte, s.fin - s.debut):
             continue
-        d, f = round(s.debut + decalage, 2), round(s.fin + decalage, 2)
-        avant = sortie[-1] if sortie else None
-        if avant and avant.fin is not None and d - avant.fin < 1.0 and len(avant.texte) + len(texte) < 400:
-            sortie[-1] = Replique(avant.debut, INTERVENANT, f"{avant.texte} {texte}", f)
-        else:
-            sortie.append(Replique(d, INTERVENANT, texte, f))
+        for p in _phrases(s) if texte == s.texte else [Segment(s.debut, s.fin, texte)]:
+            sortie.append(Replique(round(p.debut + decalage, 2), INTERVENANT, p.texte, round(p.fin + decalage, 2)))
     return sortie
+
+
+def reunir(phrases: Sequence[Replique]) -> list[Replique]:
+    """Paragraphes : une pause de plus d'une seconde, ou une autre voix, en ouvre un nouveau."""
+    sortie: list[Replique] = []
+    for r in phrases:
+        avant = sortie[-1] if sortie else None
+        if (
+            avant
+            and avant.intervenant == r.intervenant
+            and r.debut - (avant.fin or avant.debut) < 1.0
+            and len(avant.texte) + len(r.texte) < 400
+        ):
+            sortie[-1] = Replique(avant.debut, avant.intervenant, f"{avant.texte} {r.texte}", r.fin)
+        else:
+            sortie.append(r)
+    return sortie
+
+
+def separer(empreintes: voix.Empreintes, pcm: Path, phrases: Sequence[Replique], nom: str) -> list[Replique]:
+    """Un nom provisoire par voix : « Intervenant 1 ». Une seule voix trouvée : on ne prétend rien."""
+    son = np.memmap(pcm, dtype=np.int16, mode="r")
+    numeros = voix.attribuer(empreintes, son, [(r.debut, r.fin or r.debut) for r in phrases])
+    if len(set(numeros)) < 2:
+        return list(phrases)
+    return [Replique(r.debut, f"{nom} {n}", r.texte, r.fin) for r, n in zip(phrases, numeros, strict=True)]
 
 
 def transcrire(

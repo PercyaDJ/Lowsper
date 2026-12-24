@@ -36,6 +36,7 @@ The interface is in English or French. The full guide, with phone access, is in 
   `scripts/non-fuite.sh` checks it on your machine.
 - **Useful without generative AI.** Rules do the groundwork; a local model is optional.
 - **A challenger** reviews the proposals and flags what looks wrong. It corrects nothing.
+- **It tells voices apart, you name them.** Nothing about a voice is kept, or compared between meetings.
 - **Your notes are yours.** Markdown you can read anywhere and edit by hand, never overwritten.
 - **Audio is short-lived.** Deleted right after transcription, and after 24 hours at the latest.
 
@@ -43,7 +44,7 @@ The interface is in English or French. The full guide, with phone access, is in 
 
 ## What it does not do
 
-It sends no email, joins no call, recognizes no voices and ranks no one. It makes mistakes: that is
+It sends no email, joins no call, recognizes no voice from one meeting to the next and ranks no one. It makes mistakes: that is
 why someone approves.
 
 ## Lowsper or Lowsper Hub?

@@ -86,7 +86,7 @@ rôles s'activent par `HUB_IA_AGENTS` dans `.env`.
 | `acces/` | base, migrations, comptes, droits, toutes les requêtes |
 | `api/` | routes REST, contrats de données, en-têtes de sécurité |
 | `ingestion/` | son, notes Lowsper, Meetily, dossier surveillé |
-| `transcription/` | faster-whisper, reprise, filtres de répétitions |
+| `transcription/` | faster-whisper, reprise, filtres de répétitions, séparation des voix d'une réunion |
 | `extraction/` | règles de Lowsper en Python, responsables et échéances |
 | `agents/` | consignes, client compatible OpenAI, contrôles, chaîne |
 | `savoir/` | fiches Markdown, liens, conflits |

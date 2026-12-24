@@ -175,8 +175,8 @@ Hub, depuis `hub/` (Python 3.12, [uv](https://docs.astral.sh/uv/), Docker, Node.
 | Captures de la documentation, sur la démonstration fictive | `node scripts/captures.mjs` |
 | Mesures avec de vrais modèles (longues, à la main) | `tests/evals/eval_*.py`, commandes exactes dans `docs/hub/mesures.md` |
 
-Deux jeux sont aveugles : `tools/test/corpus/compte-rendu-aveugle-2.json` et
-`hub/tests/securite/attaques_aveugles.py`. Ne les utilisez jamais pour régler une règle ou une
+Trois jeux sont aveugles : `tools/test/corpus/compte-rendu-aveugle-2.json`,
+`hub/tests/securite/attaques_aveugles.py` et `hub/tests/securite/attaques_aveugles_2.py`. Ne les utilisez jamais pour régler une règle ou une
 consigne, sinon leur mesure ne vaut plus rien.
 
 Chromium : si Playwright ne trouve pas son navigateur, définissez `CHROMIUM_PATH`. Le test de

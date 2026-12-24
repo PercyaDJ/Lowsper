@@ -182,6 +182,13 @@ _MOTS_DEBUT = frozenset(
 ) | {m.capitalize() for m in _JOURS + _DAYS + _MOIS + _MONTHS}
 _COLLECTIFS = frozenset({"participants", "participant", "intervenants", "?", ""})
 
+_PROVISOIRE = regex.compile(r"(?:intervenant|speaker) \d+", _I)
+
+
+def nom_provisoire(nom: str) -> bool:
+    """« Intervenant 2 » : une voix que personne n'a encore nommée."""
+    return bool(_PROVISOIRE.fullmatch(nom.strip()))
+
 
 def responsable(phrase: str, intervenant: str) -> str:
     """Personne nommée dans la phrase, ou celle qui parle si elle s'engage. Sinon vide."""

@@ -1,7 +1,9 @@
 import numpy as np
+from aides import FaussesVoix
 
+from lowsper_hub.transcription import voix
 from lowsper_hub.transcription.filtres import est_une_invention, sans_repetition
-from lowsper_hub.transcription.moteur import MORCEAU_S, Segment, en_repliques, morceaux
+from lowsper_hub.transcription.moteur import MORCEAU_S, Segment, en_repliques, morceaux, reunir
 
 
 def test_inventions_connues():
@@ -35,5 +37,52 @@ def test_coupes_dans_le_silence_et_reproductibles():
 
 
 def test_repliques_decalees_et_regroupees():
-    r = en_repliques([Segment(0, 2, "Bonjour."), Segment(2.5, 4, "On commence."), Segment(8, 9, "Voilà.")], 300)
+    s = [Segment(0, 2, "Bonjour."), Segment(2.5, 4, "On commence."), Segment(8, 9, "Voilà.")]
+    r = reunir(en_repliques(s, 300))
     assert [(x.debut, x.texte) for x in r] == [(300, "Bonjour. On commence."), (308, "Voilà.")]
+
+
+def test_une_replique_par_phrase_quand_les_mots_sont_dates():
+    mots = ((0.0, 0.4, " On"), (0.4, 0.9, " valide."), (1.0, 1.3, " Je"), (1.3, 2.0, " l'envoie."))
+    r = en_repliques([Segment(0, 2, "On valide. Je l'envoie.", mots)], 10)
+    assert [(x.debut, x.fin, x.texte) for x in r] == [(10.0, 10.9, "On valide."), (11.0, 12.0, "Je l'envoie.")]
+    # Le texte a été nettoyé : les mots ne correspondent plus, le segment reste entier
+    assert len(en_repliques([Segment(0, 2, "On valide.", mots)], 0)) == 1
+
+
+def _son(tours):
+    t = np.arange(16000 * 4) / 16000
+    return (np.concatenate([np.sin(2 * np.pi * f * t) for f in tours]) * 8000).astype(np.int16)
+
+
+def test_voix_separees_dans_l_ordre_d_apparition():
+    paroles = [(i * 4 + 0.2, i * 4 + 3.6) for i in range(6)]
+    assert voix.attribuer(FaussesVoix(), _son([200, 400, 200, 700, 400, 700]), paroles) == [1, 2, 1, 3, 2, 3]
+    assert voix.attribuer(FaussesVoix(), _son([200] * 6), paroles) == [1] * 6
+    assert voix.attribuer(FaussesVoix(), np.zeros(16000 * 24, np.int16), paroles) == [1] * 6
+    assert voix.attribuer(FaussesVoix(), _son([200]), [(0.1, 0.3)]) == [1]
+
+
+def test_une_phrase_tres_courte_prend_la_voix_voisine():
+    son = _son([200, 400, 200, 400])
+    paroles = [(0.2, 3.6), (4.2, 7.6), (7.65, 7.9), (8.2, 11.6), (12.2, 15.6)]
+    assert voix.attribuer(FaussesVoix(), son, paroles) == [1, 2, 2, 1, 2]
+
+
+def test_une_abreviation_ne_coupe_pas_la_phrase():
+    mots = ((0, 0.3, " Voir"), (0.3, 0.5, " avec"), (0.5, 0.7, " M."), (0.7, 1.5, " Exemple"), (1.5, 2.0, " demain."))
+    r = en_repliques([Segment(0, 2, "Voir avec M. Exemple demain.", mots)], 0)
+    assert [x.texte for x in r] == ["Voir avec M. Exemple demain."]
+
+
+def test_voix_bornees_en_temps():
+    """Quatre heures de réunion : le regroupement reste de l'ordre de la minute."""
+    n = 7000
+    hasard = np.random.default_rng(1)
+    centres = voix._norme(hasard.normal(size=(5, 256)))
+    qui = np.repeat(hasard.integers(0, 5, n // 5), 5)
+    traits = voix._norme(centres[qui] + hasard.normal(size=(n, 256)) * 0.03)
+    bornes = np.stack([np.arange(n) * 2.0, np.arange(n) * 2.0 + 2], axis=1)
+    groupes = voix.regrouper(bornes, traits)
+    assert len(set(groupes)) == 5
+    assert all(len({g for g, q in zip(groupes, qui, strict=True) if q == p}) == 1 for p in range(5))

@@ -11,6 +11,7 @@ from ..acces import espaces, propositions, reunions
 from ..acces.base import transaction
 from ..acces.contexte import Contexte, Invalide
 from ..config import Config
+from ..extraction.enrichir import nom_provisoire
 from ..savoir import faits as fiches_faits
 from ..savoir.fichiers import Coffre, nom_de_fichier
 from ..validation.contenus import ELEMENTS
@@ -262,7 +263,7 @@ def fiches(c: sqlite3.Connection, ctx: Contexte, eid: str, coffre: Coffre) -> No
     for f, projet in tous:
         if projet:
             projets.setdefault(commun(projet), []).append(f)
-        if f.genre == "action" and f.responsable:
+        if f.genre == "action" and f.responsable and not nom_provisoire(f.responsable):
             personnes.setdefault(commun(f.responsable), []).append(f)
     for genre, groupes, composer in (
         ("projet", projets, documents.fiche_projet),

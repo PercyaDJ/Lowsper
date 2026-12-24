@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from datetime import date as Jour
 from pathlib import PurePosixPath
 
+from ..extraction.enrichir import nom_provisoire
 from ..journal.chaine import noter
 from . import espaces
 from .base import maintenant, nouvel_id, transaction
@@ -263,16 +264,33 @@ def renommer(c: sqlite3.Connection, ctx: Contexte, rid: str, cle: str, nom: str)
             c.execute("INSERT INTO intervenants VALUES (?,?,?)", (rid, cle, nom))
         # Le responsable d'une proposition encore ouverte suit le nouveau nom
         avant, apres = (ancien[0] if ancien else cle), (nom or cle)
+        # Une autre voix porte le même nom : ne suivre que ce que celle-ci a dit
+        partage = c.execute(
+            "SELECT 1 FROM repliques r LEFT JOIN intervenants i ON i.reunion_id=r.reunion_id AND i.cle=r.intervenant"
+            " WHERE r.reunion_id=? AND r.intervenant<>? AND coalesce(i.nom, r.intervenant)=?",
+            (rid, cle, avant),
+        ).fetchone()
+        siens = {x[0] for x in c.execute("SELECT rang FROM repliques WHERE reunion_id=? AND intervenant=?", (rid, cle))}
         for p in c.execute(
-            "SELECT id, contenu FROM propositions WHERE reunion_id=? AND etat='controlee'", (rid,)
+            "SELECT id, rang, contenu FROM propositions WHERE reunion_id=? AND etat='controlee'", (rid,)
         ).fetchall():
             contenu = json.loads(p["contenu"])
-            if contenu.get("responsable") == avant:
+            if contenu.get("responsable") == avant and (not partage or p["rang"] in siens):
                 contenu["responsable"] = apres
                 c.execute(
                     "UPDATE propositions SET contenu=? WHERE id=?",
                     (json.dumps(contenu, ensure_ascii=False), p["id"]),
                 )
+                if nom_provisoire(apres):
+                    c.execute(
+                        "INSERT INTO objections VALUES (?,'responsable_a_nommer',2,'regles',NULL)"
+                        " ON CONFLICT DO NOTHING",
+                        (p["id"],),
+                    )
+                else:
+                    c.execute(
+                        "DELETE FROM objections WHERE proposition_id=? AND code='responsable_a_nommer'", (p["id"],)
+                    )
         noter(c, ctx.acteur, "intervenant_renomme", r["espace_id"], rid)
 
 

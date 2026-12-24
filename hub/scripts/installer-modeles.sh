@@ -2,15 +2,15 @@
 # Télécharge les modèles, une seule fois. C'est la seule étape qui parle à Internet (Hugging Face).
 # Révisions et empreintes SHA-256 figées dans lowsper_hub/modeles.lock.json.
 # Usage : scripts/installer-modeles.sh [whisper-small] [whisper-base] [qwen3.5-4b] ...
-#         sans argument : la transcription seule (HUB_MODELE_WHISPER, 490 Mo)
+#         sans argument : la transcription (HUB_MODELE_WHISPER, 490 Mo) et la séparation des voix (7 Mo)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [[ -f .env ]] && WHISPER=$(sed -n 's/^HUB_MODELE_WHISPER=//p' .env | tail -n1)
-[[ $# -gt 0 ]] || set -- "whisper-${WHISPER:-small}"
+[[ $# -gt 0 ]] || set -- "whisper-${WHISPER:-small}" wespeaker
 docker image inspect lowsper-hub:local >/dev/null 2>&1 || docker compose build app
 for modele in "$@"; do
   case $modele in
-    whisper-*) docker compose run --rm telechargeur /modeles "$modele" ;;
+    whisper-* | wespeaker) docker compose run --rm telechargeur /modeles "$modele" ;;
     *)
       docker compose run --rm telechargeur /modeles-ia "$modele"
       # Le dossier « manifests » : Ollama veut le créer au démarrage, or le service lit ce volume sans y écrire

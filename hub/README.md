@@ -36,14 +36,17 @@ Le guide complet, avec l'accès depuis un téléphone : [installation](../docs/h
   `scripts/non-fuite.sh` le vérifie chez vous.
 - **Utile sans IA générative.** Des règles font le travail de base ; un modèle local est une option.
 - **Un contradicteur**, fait de règles, relit les propositions et signale ce qui cloche. Il ne corrige rien.
+- **Il distingue les voix, vous les nommez.** Rien n'est gardé des voix, ni comparé d'une réunion à l'autre.
 - **Vos fiches vous appartiennent.** Markdown lisible partout, modifiable à la main, jamais écrasé.
 - **Le son est éphémère.** Supprimé dès la transcription, au plus tard après 24 heures.
+
+![Carte « Qui parle ? » : une phrase par voix, un bouton pour la nommer](../docs/images/hub/qui-parle.png)
 
 <img src="../docs/images/hub/telephone-a-valider.png" alt="Validation au téléphone" width="300">
 
 ## Ce qu'il ne fait pas
 
-Aucun envoi d'e-mail, aucun robot qui rejoint une visio, aucune reconnaissance des voix, aucun
+Aucun envoi d'e-mail, aucun robot qui rejoint une visio, aucune reconnaissance des voix d'une réunion à l'autre, aucun
 classement des personnes. Il se trompe : c'est pour cela que quelqu'un valide.
 
 ## Lowsper ou Lowsper Hub ?

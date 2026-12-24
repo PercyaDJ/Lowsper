@@ -81,10 +81,17 @@ révision de Chromium). Avec `CHROMIUM_PATH=/opt/pw-browsers/chromium`, comme le
 - [x] Tout est poussé, pull request ouverte en brouillon : https://github.com/PercyaDJ/Lowsper/pull/48
 - [x] Condition de fin du §11 affichée dans la conversation, avec le rapport final.
 
+### Après la mission : qui parle
+- [x] Voix d'une réunion séparées, nommées par une personne, jamais gardées. Preuve : `tests/integration/test_voix.py`,
+  mesures dans [mesures.md](mesures.md). Sur de vraies voix : *non vérifié*.
+- [x] Écho du micro rangé sous un autre intervenant. Mesuré sur un seul enregistrement de synthèse.
+- [x] Pièges : essai de quinze règles de plus, sans effet sur un jeu neuf, retirées.
+
 ## À décider par le mainteneur
 
 1. **Fusionner ou non**, et sous quelle version : le Hub ne change pas la version de la page Lowsper.
-2. **Où publier les images** : aujourd'hui chacun les construit. Les publier demande un registre et une signature.
+2. **Publier les images.** Le workflow `hub-images.yml` est prêt, jamais lancé. Publier oblige à proposer le code
+   source des composants LGPL et GPL : voir [installation.md](installation.md).
 3. **Règles du pilote** : qui valide, quelles réunions, critères d'arrêt (modèle prêt dans le kit).
 4. **Allumer l'IA pour l'extraction.** Éteinte, parce que l'objectif fixé n'est atteint qu'en français. Sur le jeu
    neuf elle y fait passer les phrases retrouvées de 61 à 85 %, sans perte de précision. En contrepartie, plus

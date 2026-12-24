@@ -45,9 +45,16 @@ export async function serveur() {
   const python = process.env.HUB_PYTHON || join(ICI, '../../.venv/bin/python');
   const p = spawn(python, [join(ICI, 'serveur.py'), dossier, String(PORT)], { stdio: ['pipe', 'pipe', 'inherit'] });
   const jeton = await new Promise((ok, non) => {
+    let recu = '';
+    const delai = setTimeout(() => {
+      p.kill();
+      non(new Error(`serveur muet après une minute, reçu : ${JSON.stringify(recu)}`));
+    }, 60000);
     p.stdout.on('data', (d) => {
-      const m = /prêt (\S+)/.exec(d);
-      if (m) ok(m[1]);
+      const m = /prêt (\S+)\n/.exec((recu += d));
+      if (!m) return;
+      clearTimeout(delai);
+      ok(m[1]);
     });
     p.on('exit', (c) => non(new Error(`serveur arrêté, code ${c}`)));
   });
