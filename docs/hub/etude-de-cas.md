@@ -33,7 +33,7 @@ a le droit de montrer une phrase du doigt. Elle n'a pas le droit d'en écrire un
 | Conteneurs sans route vers Internet | une commande à part pour les modèles | une promesse vérifiable, pas une déclaration |
 | Pas de distinction des voix | « Participants » au lieu de noms | aucun responsable attribué au hasard |
 
-Le détail est dans `decision.md` §60 à §65, les chiffres dans [mesures.md](mesures.md).
+Le détail est dans `decision.md` §60 à §66, les chiffres dans [mesures.md](mesures.md).
 
 ## Ce qui a échoué, et ce que cela a changé
 
@@ -54,6 +54,15 @@ Le détail est dans `decision.md` §60 à §65, les chiffres dans [mesures.md](m
   phrase piégée n'arrivait sans alerte. Sur un jeu nouveau, écrit ensuite, **15 sur 24** passaient
   sans l'alerte la plus grave. Nous publions les deux. La protection réelle ne vient donc pas de la
   détection : elle vient de ce qu'un agent n'a aucun pouvoir.
+- **L'IA a rendu les pièges plus efficaces.** Activée partout, elle a fait entrer 92 % des pièges
+  du jeu nouveau dans la file, contre 71 % avec les règles seules.
+- **Notre jeu de réglage aurait conduit à la mauvaise conclusion.** Les règles y trouvaient tout, l'IA
+  n'ajoutait que des erreurs. Sur un jeu neuf, mesuré une seule fois, elle fait passer les phrases
+  retrouvées de 61 à 85 % en français. Elle reste éteinte, car en anglais la précision baisse et que la
+  règle était fixée d'avance ; mais c'est maintenant un choix ouvert, chiffres en main.
+- **L'IA fait un mauvais contradicteur.** La plus prudente signale une erreur sur dix, l'autre accuse à
+  tort un élément juste sur six. Le rôle reste,
+  tenu par du code ; l'IA y est éteinte par défaut.
 - **Répondre à une question sans IA marche mal** : 3 bonnes réponses sur 16. Plutôt que de baisser le
   seuil et d'afficher des réponses fausses, le Hub dit « je ne trouve pas » et montre les passages
   proches.

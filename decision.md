@@ -3870,3 +3870,6 @@ les corrections des trois premières et y a trouvé dix défauts. Les choix qui 
   nouvelle version s'affiche au-dessus du formulaire, qui reste tel quel.
 - **La structure d'une sauvegarde est comparée sans aucune exception de nom.** Un filtre `LIKE
   'sqlite_%'` laissait passer un déclencheur nommé `sqliteX…`, parce que `_` y est un joker.
+- **L'IA ne sert par défaut qu'à répondre aux questions.** L'objectif d'extraction (plus de phrases, sans
+  perte de précision) est atteint en français, pas en anglais : règles seules par défaut, comme prévu avant
+  la mesure. Allumer l'extraction reste une option documentée (`docs/hub/mesures.md`).

@@ -57,14 +57,16 @@ function chercher() {
     h('p', { class: 'fin' }, t('savoir.aide')), sortie); // prettier-ignore
 }
 
-function resultats({ passages, proches = [], methode }, question) {
+function resultats({ passages, proches = [], methode, sans_ia: sansIA }, question) {
+  const occupee = sansIA && h('p', { class: 'bandeau', role: 'status' }, t('savoir.sansIA'));
   if (!passages.length)
     return [
+      occupee,
       h('p', { class: 'vide' }, t(question ? 'savoir.rien' : 'savoir.aucun')),
       proches.length && h('p', { class: 'fin' }, t('savoir.proches')),
       proches.length && liste(proches),
     ].filter(Boolean);
-  return [question && h('p', { class: 'fin' }, t(methode === 'ia' ? 'savoir.parIA' : 'savoir.parMots')), liste(passages)].filter(Boolean); // prettier-ignore
+  return [occupee, question && h('p', { class: 'fin' }, t(methode === 'ia' ? 'savoir.parIA' : 'savoir.parMots')), liste(passages)].filter(Boolean); // prettier-ignore
 }
 
 function liste(passages) {

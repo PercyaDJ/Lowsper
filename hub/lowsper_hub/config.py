@@ -6,8 +6,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 AGENTS_IA = ("extracteur", "contradicteur", "redacteur", "rapporteur", "archiviste", "repondeur")
-# Réglé par la mesure (docs/hub/mesures.md) : un agent qui n'apporte rien ou invente reste éteint
-AGENTS_IA_DEFAUT = frozenset({"contradicteur", "repondeur"})
+# Réglé par la mesure (docs/hub/mesures.md) : un agent qui n'apporte rien reste éteint. Les règles, elles,
+# travaillent toujours : « contradicteur » absent d'ici ne coupe que son aide par l'IA
+AGENTS_IA_DEFAUT = frozenset({"repondeur"})
 
 
 @dataclass(frozen=True)

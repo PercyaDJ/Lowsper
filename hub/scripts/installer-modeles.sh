@@ -13,9 +13,11 @@ for modele in "$@"; do
     whisper-*) docker compose run --rm telechargeur /modeles "$modele" ;;
     *)
       docker compose run --rm telechargeur /modeles-ia "$modele"
+      # Le dossier « manifests » : Ollama veut le créer au démarrage, or le service lit ce volume sans y écrire
       docker compose run --rm importateur-ia \
         "ollama serve >/tmp/ollama.log 2>&1 & until ollama list >/dev/null 2>&1; do sleep 1; done
-         cd /modeles-ia/$modele && ollama create $modele -f Modelfile && chmod -R a+rX /modeles-ia/ollama
+         cd /modeles-ia/$modele && ollama create $modele -f Modelfile
+         mkdir -p /modeles-ia/ollama/manifests && chmod -R a+rX /modeles-ia/ollama
          rm -f /modeles-ia/$modele/*.gguf"
       echo "Pour l'activer, dans .env : COMPOSE_PROFILES=ia, HUB_IA_URL=http://ia:11434/v1, HUB_IA_MODELE=$modele"
       ;;

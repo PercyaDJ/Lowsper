@@ -19,7 +19,7 @@ Les détails techniques et les mesures sont dans `decision.md`.
   chacun avec sa phrase exacte, puis en fiches Markdown, compte rendu et suivi. Application web
   installable, en français et en anglais. Aucune donnée ne sort du serveur ; l'IA générative est
   locale et facultative. Démonstration fictive en une commande (`hub/README.md`, decision.md §60 à
-  §65). **`Lowsper.html` et `app/` ne changent pas** : rien à faire pour les utilisateurs de la page.
+  §66). **`Lowsper.html` et `app/` ne changent pas** : rien à faire pour les utilisateurs de la page.
 
 ### Sécurité
 - Agent Lysbor mis à jour par son éditeur (version du 3 décembre 2026) : le suivi des

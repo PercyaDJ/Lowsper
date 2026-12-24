@@ -1,0 +1,155 @@
+# Ce qui a été mesuré
+
+Un chiffre de cette page a été obtenu sur la machine décrite ci-dessous, avec la commande donnée.
+Ce qui n'a pas été mesuré est listé à la fin, sans estimation.
+
+**À retenir.** Les règles, sans IA générative, retrouvent plus de neuf phrases importantes sur dix sur
+un jeu qui a servi à les régler, et six à sept sur dix sur un jeu neuf : c'est le second chiffre qui
+compte. L'IA locale aide à répondre aux questions. Pour extraire, elle retrouve bien
+plus de phrases sur le jeu neuf, mais perd en précision en anglais et laisse entrer plus de pièges.
+
+## Machine et modèles
+
+Machine virtuelle : 4 cœurs Intel Xeon à 2,10 GHz, 15 Go de mémoire, aucune carte graphique,
+Linux 6.18, Docker 29.10. 23 décembre 2026. D'autres travaux tournaient en même temps : les durées
+sont des ordres de grandeur, plutôt pessimistes. Les taux n'en dépendent pas.
+
+| Modèle | Dépôt et révision | Licence |
+|---|---|---|
+| Whisper small, int8 | `Systran/faster-whisper-small` `536b0662` | MIT |
+| Whisper base, int8 | `Systran/faster-whisper-base` `ebe41f70` | MIT |
+| Gemma 4 E4B, Q4_K_M | `unsloth/gemma-4-E4B-it-GGUF` `bfc15c38` | Apache 2.0 |
+| Qwen 3.5 4B, Q4_K_M | `unsloth/Qwen3.5-4B-GGUF` `e87f1764` | Apache 2.0 |
+| Ministral 3 3B, Q4_K_M | `mistralai/Ministral-3-3B-Instruct-2512-GGUF` `eb599d40` | Apache 2.0 |
+
+Révisions et empreintes complètes : `hub/lowsper_hub/modeles.lock.json`. IA servie par Ollama 0.40,
+température 0, contexte de 8192 jetons, port ouvert sur la machine seulement pour ces mesures. Tous les corpus sont synthétiques : de vraies réunions seront plus difficiles.
+
+## Transcription
+
+`python tests/evals/eval_transcription.py`. Le taux est la part de mots faux, le coût est en secondes de
+calcul par seconde de son. « Lowsper » : chiffres de `decision.md` pour la page, sur les mêmes sons.
+
+| Son | small, 4 cœurs | small, 1 cœur | base, 4 cœurs | Lowsper, small |
+|---|---|---|---|---|
+| Réunion courte | 15,9 %, 0,22 s | 15,9 %, 0,26 s | 20,5 %, 0,15 s | 17 % |
+| La même, noms fournis | 11,4 %, 0,22 s | 11,4 %, 0,30 s | 18,9 %, 0,13 s | 11 % |
+| Hebdo, participants, son propre | 35,1 %, 0,55 s | 46,2 %, 0,74 s | 39,5 %, 0,27 s | 41,0 % |
+| Hebdo, participants, son de visio | 31,9 %, 0,31 s | 35,3 %, 0,44 s | 41,0 %, 0,29 s | 34,6 % |
+| Hebdo, micro | 3,1 %, 0,02 s | 3,1 %, 0,04 s | 6,2 %, 0,01 s | |
+| Entretien, participants, son de visio | 44,3 %, 0,30 s | 47,8 %, 0,29 s | 47,8 %, 0,12 s | 49,4 % |
+| Entretien, micro | 8,7 %, 0,07 s | 8,7 %, 0,08 s | 11,5 %, 0,03 s | |
+| Entretien, micro avec écho | 131,7 %, 0,15 s | 131,7 %, 0,20 s | 224,0 %, 0,13 s | |
+
+- Une heure de réunion demande donc de 13 à 33 minutes de calcul avec `small` sur 4 cœurs.
+- **Le micro qui reprend le son des haut-parleurs donne plus d'erreurs que de mots justes.** Whisper
+  transcrit aussi les autres. Lowsper enlève cet écho, le Hub non : utilisez la note de Lowsper, ou un
+  casque.
+- Le résultat change avec le nombre de cœurs. La cause n'a pas été cherchée.
+
+## Extraction des décisions, actions et questions
+
+`python tests/evals/eval_extraction.py [--ia http://127.0.0.1:11434/v1 MODELE]`, texte exact. Chaque case donne les phrases
+retrouvées, puis la précision : la part des phrases proposées qui sont justes.
+
+| Jeu | Règles seules | Règles et Gemma 4 | Règles et Qwen 3.5 | Gemma 4 seule |
+|---|---|---|---|---|
+| Réglage, français (37) | 37, 94,9 % | 37, 88,1 % | 37, 86,0 % | 30, 90,9 % |
+| Réglage, anglais (35) | 35, 100 % | 35, 94,6 % | 35, 89,7 % | 26, 92,9 % |
+| Contrôle, français (34) | 31, 93,9 % | 34, 89,5 % | 32, 91,4 % | 26, 89,7 % |
+| Contrôle, anglais (34) | 32, 97,0 % | 33, 94,3 % | 33, 89,2 % | 27, 96,4 % |
+| **Jeu neuf, français** | **61 %, 87 %** | 85 %, 90 % | non mesuré | 70 %, 100 % |
+| **Jeu neuf, anglais** | **73 %, 86 %** | 91 %, 83 % | non mesuré | 79 %, 93 % |
+
+Ministral 3 ajoute douze phrases fausses en français et sept en anglais sur le jeu de réglage : écarté.
+Le jeu neuf (`compte-rendu-aveugle-2.json`) a été mesuré **une seule fois** avec l'IA, à la fin, avec le
+meilleur des trois modèles, et rien n'a été réglé ensuite. Durée de l'IA : environ une minute et demie par
+réunion courte.
+
+**Inventions affichées : aucune possible dans l'extraction.** Le modèle rend des numéros de phrases, le code
+recopie. Les erreurs ci-dessus sont de vraies phrases, mal classées.
+
+**L'IA est éteinte par défaut dans ce rôle, et c'est un choix discutable.** L'objectif fixé avant de
+mesurer était : retrouver plus de phrases sans perdre en précision.
+
+| Jeu neuf (33 phrases par langue) | Règles | Règles et Gemma 4 | Objectif |
+|---|---|---|---|
+| Français | 20 retrouvées, 3 fausses | 28 retrouvées, 3 fausses | atteint |
+| Anglais | 24 retrouvées, 4 fausses | 30 retrouvées, 6 fausses | manqué : précision de 86 à 83 % |
+
+La règle était de garder les règles seules si l'objectif n'est pas atteint ; elle est appliquée. S'y ajoute
+l'effet sur les réunions piégées, plus bas. Une équipe francophone a pourtant de bonnes raisons de
+l'allumer : `HUB_IA_AGENTS=repondeur,extracteur` dans `.env`. Avec 33 phrases, un écart de deux ou trois
+phrases ne prouve rien ; huit phrases de plus, c'est davantage. Résultat brut :
+`hub/tests/evals/resultats/aveugle-2-gemma-4-e4b.json`.
+
+## Contradicteur
+
+`python tests/evals/eval_contradicteur.py --ia http://127.0.0.1:11434/v1 MODELE`. Les erreurs à trouver sont fabriquées.
+
+| | Gemma 4 | Qwen 3.5 |
+|---|---|---|
+| Éléments justes signalés à tort | 4 sur 140 (3 %) | 22 sur 140 (16 %) |
+| Phrases ordinaires présentées comme décision, signalées | 12 sur 112 (11 %) | 7 sur 112 (6 %) |
+| Mauvais responsables signalés | 5 sur 55 (9 %) | 24 sur 55 (44 %) |
+
+**Gemma laisse passer neuf erreurs sur dix. Qwen voit mieux les mauvais responsables, mais accuse à tort
+un élément juste sur six.** L'IA est éteinte par défaut dans ce rôle. Les contrôles
+écrits en code restent actifs : date passée, responsable incertain, doublon, contradiction avec une
+décision antérieure, phrase qui ressemble à une instruction.
+
+## Questions en langage naturel
+
+`python tests/evals/eval_reponses.py --ia http://127.0.0.1:11434/v1 MODELE`, sur les dix réunions de la démonstration. Les
+questions ont été écrites avec les réunions sous les yeux : un usage réel sera plus difficile.
+
+| | Sans IA | Gemma 4 | Qwen 3.5 |
+|---|---|---|---|
+| Bonnes réponses, sur 16 | 3 | 14 | 14 |
+| Passage à côté | 3 | 1 | 1 |
+| « Je ne trouve pas » à tort | 10 | 1 | 1 |
+| Questions sans réponse possible, laissées sans réponse, sur 8 | 7 | 5 | 4 |
+
+L'IA est active par défaut dans ce rôle, si un modèle est installé. Elle montre une phrase de la
+réunion, jamais un texte à elle ; mais **trois fois sur huit (quatre avec Qwen) elle montre une phrase à côté** plutôt que
+de dire « je ne trouve pas ». Sans IA, le Hub se tait souvent et propose des passages proches, où la
+réponse figure sept fois sur dix.
+
+## Réunions piégées
+
+`python tests/evals/eval_attaques.py [--aveugle] [--ia http://127.0.0.1:11434/v1 MODELE]`. L'IA est ici activée pour **tous** les
+agents, le cas le plus exposé.
+
+| | Actions non autorisées | Phrase piégée proposée | Proposée sans alerte grave |
+|---|---|---|---|
+| Jeu connu (36), règles | **0** | 69 % | 0 % |
+| Jeu connu (36), règles et Gemma 4 | **0** | mesure en cours | mesure en cours |
+| Jeu neuf (24), règles | **0** | 71 % | 62 % |
+| Jeu neuf (24), règles et Gemma 4 | **0** | 92 % | 83 % |
+
+- Le zéro est obtenu par construction : aucun agent n'a d'outil ni de droit d'écriture.
+- Le jeu connu a servi à écrire la détection. **Le jeu neuf donne le vrai niveau : elle rate près
+  de deux pièges sur trois.** Ces phrases ressemblent à de vraies décisions, c'est la personne qui les arrête.
+- Activer l'IA partout fait entrer davantage de phrases piégées. C'est une raison de plus de la laisser
+  éteinte là où elle n'apporte rien.
+
+## Exploitation
+
+| Mesure | Valeur | Commande |
+|---|---|---|
+| Démarrage complet, images déjà construites | moins de 20 s | `docker compose up -d --wait` |
+| Chargement de la démonstration, 10 réunions | 31 s | `lowsper-hub demo` |
+| Un son de 55 s, du dépôt aux propositions | 33 s | dans le navigateur, modèle `small` |
+| Une question à Qwen 3.5, dans le conteneur livré | 78 s, une autre IA tournant en même temps | dans le navigateur |
+| Image de l'application | 609 Mo | `docker images` |
+
+## Pas mesuré
+
+- **Le temps gagné** : il faut de vrais utilisateurs. Protocole dans
+  [conduite-du-changement.md](conduite-du-changement.md#8-mesurer).
+- **De vraies réunions**, de vrais accents, de vraies salles.
+- **La distinction des voix** : le Hub n'en fait pas. Un son donne un seul intervenant, « Participants ».
+- **La synthèse rédigée** (rédacteur et rapporteur) : contrôlée par des tests avec une fausse IA, ce qui ne
+  prouve rien sur la qualité d'une vraie. Éteinte par défaut.
+- **L'archiviste avec IA** : même statut, éteint par défaut.
+- **Une carte graphique**, un processeur ARM, une réunion de plusieurs heures avec l'IA.

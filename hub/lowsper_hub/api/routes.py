@@ -479,7 +479,9 @@ def question(eid: Id, corps: k.Question, r: Request, c: Base, cfg: Cfg, moi: Moi
     def lire(liste: list[repondeur.Passage]) -> list[dict[str, Any]]:
         return [par_cle[p.genre, p.objet, p.rang] for p in liste]
 
-    return {"passages": lire(retenus), "proches": lire(proches), "methode": methode}
+    # L'IA prévue mais pas consultée (occupée ou en panne) : la personne doit le savoir
+    sans_ia = client is not None and methode != "ia" and bool(repondeur.classer(corps.question, passages))
+    return {"passages": lire(retenus), "proches": lire(proches), "methode": methode, "sans_ia": sans_ia}
 
 
 @routeur.get("/espaces/{eid}/actions", tags=["suivi"])

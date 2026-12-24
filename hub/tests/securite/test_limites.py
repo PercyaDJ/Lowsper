@@ -98,7 +98,10 @@ def test_une_seule_question_a_l_ia_a_la_fois(tmp_path):
     try:
         assert entree.wait(20)
         r = a("POST", f"/espaces/{e}/question", 200, json=q)
-        assert r["methode"] == "mots" and len(hub.app.state.client.appels) == 1
+        # Rien à soumettre à l'IA : ce n'est pas elle qui manque
+        rien = a("POST", f"/espaces/{e}/question", 200, json={"question": "Zygomorphe quintessence ?"})
+        assert rien["passages"] == [] and not rien["sans_ia"]
+        assert r["methode"] == "mots" and r["sans_ia"] and len(hub.app.state.client.appels) == 1
     finally:
         sortie.set()
         premiere.join()

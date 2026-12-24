@@ -35,7 +35,7 @@ Le guide complet, avec l'accès depuis un téléphone : [installation](../docs/h
 - **Rien ne sort.** Les conteneurs qui lisent vos réunions n'ont pas de route vers Internet.
   `scripts/non-fuite.sh` le vérifie chez vous.
 - **Utile sans IA générative.** Des règles font le travail de base ; un modèle local est une option.
-- **Un contradicteur** relit les propositions et signale ce qui cloche. Il ne corrige rien.
+- **Un contradicteur**, fait de règles, relit les propositions et signale ce qui cloche. Il ne corrige rien.
 - **Vos fiches vous appartiennent.** Markdown lisible partout, modifiable à la main, jamais écrasé.
 - **Le son est éphémère.** Supprimé dès la transcription, au plus tard après 24 heures.
 

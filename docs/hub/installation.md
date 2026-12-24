@@ -171,6 +171,7 @@ scripts/mettre-a-jour.sh --retour <archive affichée>   # en cas de problème
 | `travailleur is unhealthy` | `docker compose logs travailleur`. Souvent le dossier des fiches : `sudo chown -R 1000:1000 dossiers/savoir` |
 | « Modèle de transcription absent » | `scripts/installer-modeles.sh` |
 | La façade s'arrête, `hub.key: permission denied` | La clé n'est pas lisible par elle : voir [HTTPS](#https) |
+| `ia is unhealthy`, `mkdir /modeles-ia/ollama: read-only` | Aucun modèle installé : `scripts/installer-modeles.sh gemma-4-e4b` |
 | Mot de passe perdu | `docker compose exec app lowsper-hub jeton-secours <identifiant>`, puis « J'ai un jeton » sur l'écran de connexion |
 | Micro refusé sur le téléphone | L'adresse doit être en `https://` et le certificat accepté |
 | Transcription lente | `HUB_MODELE_WHISPER=base`, plus rapide et moins précis |

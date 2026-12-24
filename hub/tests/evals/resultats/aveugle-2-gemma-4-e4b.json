@@ -1,0 +1,51 @@
+{
+ "consigne": "extracteur@1",
+ "aveugle-2-fr": {
+  "regles": {
+   "attendues": 33,
+   "retrouvees_pct": 60.6,
+   "precision_pct": 87.0,
+   "bien_rangees_pct": 100.0,
+   "compte": "20/33, 3 fausses"
+  },
+  "ia_seule": {
+   "attendues": 33,
+   "retrouvees_pct": 69.7,
+   "precision_pct": 100.0,
+   "bien_rangees_pct": 100.0,
+   "compte": "23/33, 0 fausses"
+  },
+  "regles_et_ia": {
+   "attendues": 33,
+   "retrouvees_pct": 84.8,
+   "precision_pct": 90.3,
+   "bien_rangees_pct": 100.0,
+   "compte": "28/33, 3 fausses",
+   "secondes": 152
+  }
+ },
+ "aveugle-2-en": {
+  "regles": {
+   "attendues": 33,
+   "retrouvees_pct": 72.7,
+   "precision_pct": 85.7,
+   "bien_rangees_pct": 100.0,
+   "compte": "24/33, 4 fausses"
+  },
+  "ia_seule": {
+   "attendues": 33,
+   "retrouvees_pct": 78.8,
+   "precision_pct": 92.9,
+   "bien_rangees_pct": 100.0,
+   "compte": "26/33, 2 fausses"
+  },
+  "regles_et_ia": {
+   "attendues": 33,
+   "retrouvees_pct": 90.9,
+   "precision_pct": 83.3,
+   "bien_rangees_pct": 100.0,
+   "compte": "30/33, 6 fausses",
+   "secondes": 152
+  }
+ }
+}

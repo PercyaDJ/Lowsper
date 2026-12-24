@@ -40,8 +40,8 @@ Tous tournent sans root, avec un système de fichiers en lecture seule, sans auc
    l'envoi reprend au morceau manquant. Une note arrive par le même chemin ou par le dossier surveillé.
 2. **Transcription** par morceaux de cinq minutes, chacun enregistré : après un arrêt brutal, on
    reprend au morceau suivant. Le son est supprimé aussitôt, au plus tard après 24 heures.
-3. **Extraction.** Les règles de Lowsper d'abord, portées en Python avec un test de parité ; l'IA,
-   si elle est là, désigne des phrases que les règles ont manquées.
+3. **Extraction.** Les règles de Lowsper d'abord, portées en Python avec un test de parité ; l'IA
+   peut désigner des phrases qu'elles ont manquées, si on l'active pour ce rôle (éteinte par défaut).
 4. **Contrôle.** Chaque citation doit être une sous-chaîne exacte du transcript, sinon l'élément
    n'existe pas. Le contradicteur ajoute ses objections.
 5. **Décision.** Une personne valide, modifie ou rejette avec un motif.
@@ -62,8 +62,13 @@ entre un assistant qui surligne un document et un assistant qui le réécrit.
 | Archiviste | définitions et sigles repérés | la définition est une phrase de la réunion |
 | Répondeur | numéros de passages | passages de l'espace autorisé seulement |
 
-Seule la synthèse du rédacteur et du rapporteur est rédigée ; elle est désactivée par défaut,
-marquée quand elle est là, et relue par le contradicteur.
+Seule la synthèse du rédacteur et du rapporteur est rédigée ; elle est désactivée par défaut et
+marquée quand elle est là. Le code rejette une phrase dont un nom, un chiffre ou une date manque à sa
+source ; il ne peut pas voir un sens déformé avec les bons mots.
+
+**Par défaut, l'IA ne sert qu'à répondre aux questions.** Pour l'extraction, elle retrouve
+plus de phrases mais n'atteint pas l'objectif de précision en anglais ([mesures.md](mesures.md)). Les autres
+rôles s'activent par `HUB_IA_AGENTS` dans `.env`.
 
 ## Les données
 
