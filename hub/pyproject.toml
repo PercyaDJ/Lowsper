@@ -1,0 +1,67 @@
+[project]
+name = "lowsper-hub"
+version = "0.1.0"
+description = "Lowsper Hub : une réunion entre, du travail prêt à valider en sort, rien ne quitte le serveur."
+requires-python = ">=3.12,<3.14"
+license = "MIT"
+dependencies = [
+  "argon2-cffi",
+  "fastapi",
+  "faster-whisper",
+  "httpx",
+  "numpy",
+  "pydantic",
+  "pyyaml",
+  "regex",
+  "uvicorn",
+]
+
+[project.scripts]
+lowsper-hub = "lowsper_hub.commandes:main"
+
+[dependency-groups]
+dev = ["mypy", "pip-audit", "pip-licenses", "pytest", "pytest-xdist", "ruff", "types-pyyaml", "types-regex"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["lowsper_hub"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "C4", "SIM", "RET", "PTH"]
+ignore = ["S603", "S607", "RET505", "SIM108", "SIM905"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Header"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S310", "S311", "S608"]
+"demo/**" = ["S311"]
+# Consignes et motifs : une ligne longue se relit mieux qu'une phrase coupée
+"lowsper_hub/agents/**" = ["E501"]
+"tests/securite/*attaques*.py" = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+packages = ["lowsper_hub"]
+
+[[tool.mypy.overrides]]
+module = ["faster_whisper.*", "onnxruntime.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = ["lent: demande un modèle ou plusieurs minutes"]
+
+[tool.uv]
+# « av » (exigé par faster-whisper) embarque x264 et x265, sous GPL, et des dizaines de décodeurs.
+# Le Hub décode avec son propre ffmpeg : ce paquet n'est donc pas installé (transcription/moteur).
+exclude-dependencies = ["av"]

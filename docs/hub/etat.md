@@ -1,0 +1,96 @@
+# État de la mission Lowsper Hub
+
+Mémoire de travail, tenue à jour à chaque étape. La mission est dans [mission.md](mission.md).
+
+**Lot en cours** : H8, terminé une fois la condition de fin affichée.
+**Prochaine action** : relecture par le mainteneur (voir « À décider » et la pull request).
+
+## Environnement relevé (H0, 23 décembre 2026)
+
+| Élément | Valeur |
+|---|---|
+| Système | Linux 6.18.44, machine virtuelle éphémère |
+| Processeur | Intel Xeon à 2,10 GHz, 4 cœurs virtuels |
+| Mémoire | 15 Go, sans échange |
+| Disque | environ 60 Go disponibles au départ |
+| Carte graphique | aucune |
+| Docker | 29.10.1, Compose 5.8.1, buildx 0.39.1 (démon lancé dans la session) |
+| Réseau | Hugging Face, Docker Hub, PyPI, Debian, ffmpeg.org : accessibles. Dépôt public de Meetily : lecture Git |
+| Outils | Python 3.12, uv 0.11, Node.js 22, ffmpeg, Playwright 1.63 avec Chromium |
+
+**Référence `npm test`** (avant toute modification) : sans variable, échec au test `test:csp`,
+`Executable doesn't exist at /opt/pw-browsers/chromium_headless_shell-1194` (la machine a une autre
+révision de Chromium). Avec `CHROMIUM_PATH=/opt/pw-browsers/chromium`, comme le prévoit
+`AGENTS.md` : **code 0**.
+
+## Lots
+
+### H0. Départ
+- [x] Mission enregistrée et poussée. Preuve : `docs/hub/mission.md`, extrait de la transcription.
+- [x] `npm test` de référence : ci-dessus.
+- [x] Environnement relevé : ci-dessus.
+- [x] Décisions du §2 dans `decision.md` (§60), section « Hub » dans `AGENTS.md`, squelette, `verifier.sh`.
+
+### H1. Socle
+- [x] `docker compose up` donne une application saine, avec création du premier administrateur.
+  Preuve : `scripts/verifier.sh conteneurs` (HTTPS, jeton à usage unique, ni root ni écriture dans l'image).
+- [x] Comptes, espaces, droits, journal, migrations, modèle de menace et cloisonnement.
+  Preuve : `securite.md`, `tests/securite/`, `tests/unitaires/test_journal.py`.
+
+### H2. Entrées
+- [x] Son, notes Lowsper et Meetily, sans doublon, avec reprise après arrêt brutal.
+  Preuve : `tests/integration/` (`test_audio`, `test_robustesse`, `test_meetily`, `test_notes_surveillees`).
+  La base Meetily des tests est reconstruite d'après son schéma public, pas exportée de Meetily : *non vérifié* sur une vraie.
+- [x] Transcription mesurée et comparée à `decision.md`. Preuve : [mesures.md](mesures.md#transcription).
+- [x] Suppression du son prouvée, succès comme échec. Preuve : `test_audio.py` ; dossier vide constaté sur de vrais conteneurs.
+
+### H3. Savoir
+- [x] Parité des règles avec JavaScript, citations exactes à 100 %.
+  Preuve : test de parité (tous les corpus, sur le jeu neuf : 61 % des phrases retrouvées en français, 73 % en anglais, comme en JavaScript) et contrôle de sous-chaîne.
+- [x] Fiches Markdown liées, base reconstruite, recherche filtrée par droits. Preuve : `test_savoir.py`, `test_cloisonnement.py`.
+
+### H4. Agents
+- [x] Les agents, la fausse IA, le cycle de validation et toutes les sorties. Preuve : `test_parcours.py`, `test_validation.py`.
+- [x] Suite d'attaques : 36 connues et 24 jamais utilisées pour régler, 0 action non autorisée. Preuve : `test_attaques.py`, [mesures.md](mesures.md#réunions-piégées).
+- [x] Évaluation avec de vraies IA locales, trois modèles sous Apache 2.0. Preuve : [mesures.md](mesures.md).
+
+### H5. Application
+- [x] Tous les écrans du §7, installables, en français et en anglais. Preuve : parcours `ordinateur.mjs` (anglais) et `telephone.mjs` (français).
+- [x] Enregistrement au micro, envoi repris après coupure. Preuve : `telephone.mjs`, `incidents.mjs` (micro factice de Chromium).
+- [x] Formats téléphone et ordinateur, Chromium, Firefox et WebKit. Preuve : `scripts/verifier.sh e2e navigateurs`.
+  Vrai iPhone et vrai Android : *non vérifié*.
+
+### H6. Exploitation
+- [x] Guide d'installation, HTTPS, VPN, aucune exposition à Internet. Preuve : [installation.md](installation.md). Linux *testé* ; Windows, macOS et Proxmox *non vérifiés*, et écrits comme tels.
+- [x] Sauvegarde, restauration, mise à jour, retour arrière. Preuve : `scripts/essai-conteneurs.sh`, y compris après un changement de format de la base.
+- [x] Workflow `hub.yml` séparé, actions figées par empreinte, workflows existants inchangés.
+  Preuve : pull request 48, contrôles verts sur Linux amd64 et arm64.
+
+### H7. Adoption
+- [x] Kit de déploiement. Preuve : [conduite-du-changement.md](conduite-du-changement.md).
+- [x] Indicateurs, sans classement des personnes. Preuve : écran Administration, tests d'intégration.
+- [x] Démonstration fictive de 25 personnes et dix réunions, en une commande : `lowsper-hub demo`.
+- [x] Étude de cas : [etude-de-cas.md](etude-de-cas.md).
+- [x] Captures par script (`scripts/captures.mjs`), [storyboard](storyboard.md) de 90 secondes.
+- [x] README du Hub en deux langues, section courte dans les deux README du dépôt.
+
+### H8. Fin
+- [x] Installation refaite depuis un clone propre, en suivant la documentation. Elle a révélé un dossier mal
+  attribué quand l'identifiant n'est pas 1000 : la page a été corrigée.
+- [x] Relecture de sécurité par un agent au contexte neuf : 16 constats, puis 10 sur les corrections. Tous corrigés ou écrits dans les limites de [securite.md](securite.md).
+- [x] Tout est poussé, pull request ouverte en brouillon : https://github.com/PercyaDJ/Lowsper/pull/48
+- [x] Condition de fin du §11 affichée dans la conversation, avec le rapport final.
+
+## À décider par le mainteneur
+
+1. **Fusionner ou non**, et sous quelle version : le Hub ne change pas la version de la page Lowsper.
+2. **Où publier les images** : aujourd'hui chacun les construit. Les publier demande un registre et une signature.
+3. **Règles du pilote** : qui valide, quelles réunions, critères d'arrêt (modèle prêt dans le kit).
+4. **Allumer l'IA pour l'extraction.** Éteinte, parce que l'objectif fixé n'est atteint qu'en français. Sur le jeu
+   neuf elle y fait passer les phrases retrouvées de 61 à 85 %, sans perte de précision. En contrepartie, plus
+   de pièges entrent dans la file. Réglage : `HUB_IA_AGENTS=repondeur,extracteur`.
+5. **Limite de connexion par adresse** : trente échecs bloquent tout un réseau pendant un quart d'heure. Assumé, réglable dans le code.
+
+## Blocages
+
+Aucun. Ce qui demande un vrai téléphone, un autre système ou de vrais utilisateurs est marqué *non vérifié*.

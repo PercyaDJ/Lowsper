@@ -70,6 +70,12 @@ to an AI for the minutes. Neither the sound nor the text leaves the computer.
 - **Updating**: copy `app/models`, `app/reglages.txt` and the `Notes` folder from the old version
   to the new one: nothing is lost.
 
+## For a team: Lowsper Hub
+
+Lowsper stays a page with nothing to install. Next to it, [Lowsper Hub](hub/README.en.md) is for a
+team that has a server: it turns meetings into decisions and actions to approve, then into notes you
+can search, without sending anything outside the server. You do not need it to use Lowsper.
+
 ## Learn more
 
 - [Full guide, in French](docs/guide.md): every screen, FAQ, known limits.

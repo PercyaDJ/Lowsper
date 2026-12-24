@@ -1,0 +1,29 @@
+{
+  "note": "Questions sur les réunions fictives de demo/notes. attendu : début de la phrase qui répond ; vide : aucune réunion ne donne la réponse.",
+  "questions": [
+    { "q": "Quel local a été retenu pour le second atelier ?", "attendu": ["On retient le local de la rue des Tanneurs"] },
+    { "q": "Combien coûtent les travaux électriques ?", "attendu": ["On valide les travaux électriques", "L'électricien est passé"] },
+    { "q": "Comment s'appellera le nouvel atelier ?", "attendu": ["C'est validé, on garde Vélombrine Nord", "Pour le nom, je propose"] },
+    { "q": "Qui va encadrer l'équipe du Nord ?", "attendu": ["Parfait, on retient Oriane", "J'accepte d'encadrer"] },
+    { "q": "À quelle date ouvre finalement l'atelier Nord ?", "attendu": ["On décale l'ouverture du Nord"] },
+    { "q": "Pourquoi l'ouverture a-t-elle été repoussée ?", "attendu": ["Le maçon confirme une fuite"] },
+    { "q": "Combien de retours a-t-on eus sur la béquille ?", "attendu": ["La béquille casse après un an"] },
+    { "q": "Quelle est la durée de la garantie du cargo V3 ?", "attendu": ["On passe la garantie à trois ans"] },
+    { "q": "Combien coûte la garantie par vélo ?", "attendu": ["La garantie de trois ans coûte"] },
+    { "q": "Combien pèse le nouveau cadre ?", "attendu": ["Le cadre pèse 33 kilos"] },
+    { "q": "Quel devis a été choisi pour la page de réservation ?", "attendu": ["On prend le devis à 3 200"] },
+    { "q": "Peut-on toujours réserver par téléphone ?", "attendu": ["On garde le téléphone le matin"] },
+    { "q": "Où sont hébergées les données des clients ?", "attendu": ["Pour la réservation, le prestataire a répondu"] },
+    { "q": "Quand la page de réservation sera-t-elle en ligne ?", "attendu": ["Alors on met la page en ligne"] },
+    { "q": "Pourquoi a-t-on changé de fournisseur de moyeux ?", "attendu": ["Le second fournisseur de moyeux livre", "Il y a un risque de rupture"] },
+    { "q": "Que veut dire VAE ?", "attendu": ["Le VAE, c'est"] },
+    { "q": "Quel est le chiffre d'affaires de l'an dernier ?", "attendu": [] },
+    { "q": "Qui est responsable de la paie ?", "attendu": [] },
+    { "q": "Quel est le prix du second camion ?", "attendu": [] },
+    { "q": "Combien de vélos ont été vendus en septembre ?", "attendu": [] },
+    { "q": "Quelle assurance couvre l'atelier Nord ?", "attendu": [] },
+    { "q": "Quel est le nom du prestataire du site de réservation ?", "attendu": [] },
+    { "q": "Quelle est la couleur du cargo V3 ?", "attendu": [] },
+    { "q": "Quand a lieu la fête de fin d'année ?", "attendu": [] }
+  ]
+}

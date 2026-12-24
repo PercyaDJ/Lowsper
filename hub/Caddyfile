@@ -1,0 +1,29 @@
+{
+	admin off
+	auto_https disable_redirects
+	# Ni page d'état, ni télémétrie, ni autorité publique : le certificat vient de l'autorité interne,
+	# ou des fichiers donnés dans HUB_CERTIFICAT
+	skip_install_trust
+	# Un navigateur n'annonce pas le nom demandé quand l'adresse est un nombre (192.168.1.20)
+	default_sni {$HUB_NOM:localhost}
+	servers {
+		protocols h1 h2
+		# En-têtes démesurés refusés d'emblée (CVE-2026-97048, voir docs/hub/securite.md)
+		max_header_size 32KB
+	}
+}
+
+https://{$HUB_NOM:localhost}:8443 {
+	tls {$HUB_CERTIFICAT:internal}
+	request_body {
+		max_size 5MB
+	}
+	encode zstd gzip
+	reverse_proxy app:8000 {
+		# L'IA locale peut mettre du temps à répondre à une question
+		transport http {
+			response_header_timeout 15m
+		}
+	}
+	header -Server
+}

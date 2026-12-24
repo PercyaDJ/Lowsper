@@ -3717,3 +3717,159 @@ l'application ne sont pas touchées : aucune nouvelle version de Lowsper.
 **Limites.** Non exécuté ici (pas de clé Lysbor dans cet environnement) : le passage du workflow
 sur `main` après la fusion le vérifie, et doit aussi confirmer que la vulnérabilité de `semver`
 (CVE-2026-137201) a disparu de l'inventaire.
+
+## 60. Lowsper Hub : périmètre, exceptions et choix de départ (lot H0)
+
+**Contexte.** Le mainteneur a commandé un second produit, dans `hub/` : un service auto-hébergé qui
+transforme une réunion en travail prêt à valider. La mission complète est dans
+`docs/hub/mission.md`, l'avancement dans `docs/hub/etat.md`. `Lowsper.html` et `app/` ne changent
+pas d'un octet.
+
+**Décisions du mainteneur** (23 décembre 2026, elles valent validation) :
+1. Un serveur auto-hébergé est autorisé **dans `hub/` seulement**. Les contraintes 1 à 4 et 7
+   d'`AGENTS.md` y sont remplacées par les règles de la section « Hub » du même fichier. Les
+   contraintes 5, 6, 8 et 9 s'y appliquent aussi.
+2. Les lots H0 à H8 s'enchaînent sans validation intermédiaire, sur une seule branche.
+3. Meetily est une source importée, pas une dépendance ni un code greffé.
+4. Pendant cette mission, un doute sur un choix réversible se tranche par l'option la plus simple et
+   la plus sûre, consignée ici ; un doute irréversible va dans « À décider » de `docs/hub/etat.md`.
+5. Une seule pull request, en brouillon, à la fin.
+
+**Le pont entre les deux est un dossier de notes Markdown**, monté en lecture seule. La page n'ouvre
+aucune connexion de plus : `connect-src` est inchangé.
+
+**Machine de développement** (toutes les mesures du Hub, sauf mention contraire) : Linux 6.18, Intel
+Xeon à 2,10 GHz, 4 cœurs virtuels, 15 Go de mémoire, sans carte graphique, Docker 29.10.
+
+## 61. Lowsper Hub : socle, un seul fichier de données et une seule porte (lot H1)
+
+**Contexte.** Le Hub garde des réunions de plusieurs équipes. La faute la plus grave serait de
+montrer à l'une ce qui appartient à l'autre.
+
+**Arbitrage.**
+- **SQLite en mode WAL**, pas PostgreSQL : un seul fichier à sauvegarder, aucun service de plus à
+  exploiter pour 5 à 30 personnes. Prix : une seule machine, une seule écriture à la fois.
+- **File de tâches dans la même base**, un processus travailleur, deux fils (calculs longs, tâches
+  courtes) : valider une proposition n'attend pas la fin d'une transcription.
+- **Toute requête SQL est dans `acces/`**, qui reçoit l'identité de la personne. Un test échoue si
+  du SQL apparaît ailleurs. **Un index de recherche par espace** : filtrer après la recherche
+  laisserait passer des indices (scores, comptes) d'un espace à l'autre.
+- **Même réponse « introuvable »** pour un objet absent et un objet interdit.
+- **Journal chaîné par empreinte**, en ajout seul par déclencheurs. Il détecte une retouche, pas une
+  réécriture complète par quelqu'un qui contrôle le serveur : `verifier-journal` donne une empreinte
+  de tête à noter ailleurs.
+- **Aucun compte par défaut** : jeton à usage unique, lu sur le serveur.
+
+**Limites.** Pas de haute disponibilité, pas d'annuaire d'entreprise (LDAP, SSO), pas de second
+facteur. Le disque n'est pas chiffré par le Hub.
+
+## 62. Lowsper Hub : entrées et transcription (lot H2)
+
+**ffmpeg compilé dans l'image**, sept formats, aucun code réseau, lancé dans un sous-processus borné,
+plutôt que le paquet Debian : la surface exposée à un fichier hostile est bien plus petite.
+
+**Le paquet Python `av` est exclu.** faster-whisper l'exige pour lire des fichiers, ce que le Hub ne
+lui demande jamais. Déclaré « BSD-3-Clause », son paquet binaire contient en fait `libx264` et
+`libx265`, sous GPL. Il est retiré par `exclude-dependencies` et remplacé par un module vide à
+l'import. Image : 751 Mo avant, 609 Mo après. À surveiller à chaque mise à jour de faster-whisper.
+
+**Reprise.** Son transcrit par morceaux de cinq minutes, chacun enregistré avec le suivant : après un
+arrêt brutal, on repart du dernier morceau fini.
+
+**Distinction des voix : pas dans cette version.** Les §15.14, §37 et §58 montrent un nombre de voix
+trouvées de 2 à 8 pour 6 personnes sur ce type de son. Un responsable d'action attribué à la
+mauvaise personne est pire qu'un responsable absent. Le Hub écrit « Participants » et propose de
+renommer ; les notes de Lowsper gardent leurs intervenants. Aucune mesure nouvelle n'a été faite.
+
+**Pas d'anti-écho** dans le Hub : sur un micro qui capte aussi les haut-parleurs, les paroles des
+autres sont transcrites en plus. Lowsper, qui a les deux sources séparées, fait mieux.
+
+Mesures : `docs/hub/mesures.md`.
+
+## 63. Lowsper Hub : des agents qui désignent au lieu d'écrire (lots H3 et H4)
+
+**Contexte.** Les §22 et §43 concluent que les petits modèles inventent quand ils rédigent.
+
+**Options.** (a) Faire rédiger l'IA, puis chercher ses inventions. (b) Lui interdire de rédiger :
+elle rend des numéros de phrases et des codes pris dans une liste fermée, le code recopie le texte.
+
+**Arbitrage : (b).** Une invention devient impossible à exprimer, au lieu d'être difficile à
+détecter. Reste l'erreur de jugement : une vraie phrase, mal classée. Elle est visible, puisque la
+phrase et son contexte sont à l'écran, et une personne tranche. Seule exception, la synthèse du
+rédacteur et du rapporteur : désactivée par défaut, phrases rejetées si un nom, un chiffre ou une
+date manque aux sources, relue par le contradicteur.
+
+**Conséquence sur les attaques.** Un agent n'a ni outil, ni droit d'exécution. Le pire résultat d'une
+réunion piégée est une proposition de trop dans une file relue par une personne.
+
+**Deux mesures d'attaque, parce qu'une seule mentirait.** Le jeu connu a servi à écrire les règles
+de détection : son score est flatteur. Un second jeu, écrit ensuite et jamais utilisé pour régler,
+donne le chiffre à croire. Les deux sont publiés.
+
+**Agents actifs par défaut** : réglés par la mesure, voir `docs/hub/mesures.md`.
+
+## 64. Lowsper Hub : application web (lot H5)
+
+- **Sans framework ni étape de construction**, comme la page Lowsper : le code du dépôt est celui
+  qui s'exécute, et la CSP n'a aucune exception.
+- **Texte posé par `textContent` seulement**, Markdown rendu par un petit analyseur maison qui ne
+  produit que des éléments connus. Pas de bibliothèque d'assainissement, puisque rien n'est interprété.
+- **Une proposition à la fois au téléphone**, liste et détail sur ordinateur, boutons toujours visibles.
+- **Un fichier illisible est refusé tout de suite**, l'appareil le garde et explique pourquoi. La
+  première version l'acceptait puis l'oubliait en silence : trouvé par le test de bout en bout.
+- **« Je ne trouve pas » puis des pistes.** Sans IA, le répondeur exige trois quarts des mots de la
+  question. Plutôt que d'abaisser ce seuil, il montre à part les passages proches, annoncés comme tels.
+- WebKit sous Linux écrit une erreur dans la console quand un rechargement annule une requête vers
+  le même site. Le test l'ignore pour cette seule adresse et ce seul message.
+
+## 65. Lowsper Hub : exploitation (lot H6)
+
+- **La restauration refait l'index de recherche** au lieu de reprendre celui de l'archive : deux
+  failles de SQLite (CVE-2026-119374 et CVE-2026-154740) s'exploitent avec un index fabriqué, et
+  Debian n'a pas encore de correctif.
+- **Un Hub qui vient de démarrer est vide** même si sa base existe : la première version exigeait
+  `--remplacer` sur une instance neuve. Trouvé en jouant la restauration sur de vrais conteneurs.
+- **L'audit échoue sur une faille haute seulement s'il existe un correctif**, sauf justification
+  écrite et datée dans `hub/.trivyignore`. Celles sans correctif sont listées et analysées dans
+  `docs/hub/securite.md`.
+- **Workflow séparé** `.github/workflows/hub.yml` : la CI de la page n'est pas touchée.
+
+## 66. Lowsper Hub : ce que les relectures ont changé (décembre 2026)
+
+Quatre relectures par des agents sans contexte, avec des scripts de preuve ; la dernière portait sur
+les corrections des trois premières et y a trouvé dix défauts. Les choix qui en sortent :
+
+- **On valide ce qu'on a lu.** Chaque proposition porte l'empreinte de son contenu ; la décision la
+  renvoie. Si le contenu a changé entre-temps, rien n'est écrit et l'écran montre la nouvelle version.
+- **Un échec d'écriture revient à la personne.** Disque plein, fichier verrouillé : après trois essais
+  la proposition repasse dans la file avec l'objection « écriture impossible », au lieu de rester
+  « validée » sans fiche.
+- **Une phrase de synthèse doit tenir dans une seule source.** Assembler deux sources vraies suffit à
+  fabriquer une phrase fausse (« Noé garde le fournisseur » à partir de deux répliques).
+- **Refuser tôt plutôt que mettre en attente.** Une requête qui attend occupe un fil dont tout le
+  service a besoin : connexions et questions à l'IA en trop sont refusées, ou servies sans IA.
+- **64 Ko pour un corps JSON**, 512 Ko pour un compte rendu corrigé : décodé, un JSON pèse jusqu'à
+  vingt fois sa taille, et il l'est avant de savoir qui parle.
+- **Un droit retiré éteint ses jetons pour de bon.** Le rendre ne les ranime pas.
+- **Réseau interne « isolé » de la machine hôte.** Exige Docker 28. Avec 25 et 26, l'option devrait être
+  ignorée et 27 devrait la refuser : lu dans la documentation, non vérifié. Le script de non-fuite le
+  signale.
+- **La règle de découpage en phrases** diffère du JavaScript par sa forme (temps linéaire), pas par
+  son résultat : le test de parité le vérifie.
+- **Un onglet est propriétaire de ce qu'il enregistre** (verrous du navigateur, `navigator.locks`). Un
+  second onglet prenait l'enregistrement en cours pour une épave et le coupait en deux.
+- **Un refus du serveur n'est jamais sans issue** : réessayer, garder le fichier sur l'appareil, ou
+  abandonner après confirmation. Le serveur tolère deux minutes au-delà de la durée maximale, parce
+  qu'un téléphone à l'écran éteint s'arrête en retard.
+- **Se déconnecter sans réseau** est mémorisé et exécuté avant toute autre demande au serveur.
+- Ces cas sont rejoués par `hub/tests/e2e/incidents.mjs`.
+- **Le titre unique d'une réunion est donné une fois** (`titre_unique`, migration 0002). Recalculé à
+  chaque lecture, il changeait quand une réunion homonyme était supprimée, et une source désignait
+  alors la mauvaise fiche.
+- **Une saisie en cours n'est jamais effacée par un rafraîchissement** : si le document a changé, la
+  nouvelle version s'affiche au-dessus du formulaire, qui reste tel quel.
+- **La structure d'une sauvegarde est comparée sans aucune exception de nom.** Un filtre `LIKE
+  'sqlite_%'` laissait passer un déclencheur nommé `sqliteX…`, parce que `_` y est un joker.
+- **L'IA ne sert par défaut qu'à répondre aux questions.** L'objectif d'extraction (plus de phrases, sans
+  perte de précision) est atteint en français, pas en anglais : règles seules par défaut, comme prévu avant
+  la mesure. Allumer l'extraction reste une option documentée (`docs/hub/mesures.md`).

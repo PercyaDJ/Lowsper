@@ -13,6 +13,14 @@ Les détails techniques et les mesures sont dans `decision.md`.
 
 ## [Non publié]
 
+### Ajouté
+- **Lowsper Hub**, dans `hub/` : un service auto-hébergé, séparé de la page, qui transforme une
+  réunion (son, note Lowsper, export Meetily) en décisions, actions, risques et questions à valider,
+  chacun avec sa phrase exacte, puis en fiches Markdown, compte rendu et suivi. Application web
+  installable, en français et en anglais. Aucune donnée ne sort du serveur ; l'IA générative est
+  locale et facultative. Démonstration fictive en une commande (`hub/README.md`, decision.md §60 à
+  §66). **`Lowsper.html` et `app/` ne changent pas** : rien à faire pour les utilisateurs de la page.
+
 ### Sécurité
 - Agent Lysbor mis à jour par son éditeur (version du 3 décembre 2026) : le suivi des
   vulnérabilités s'arrêtait sur l'empreinte figée. Nouveau script relu en entier, empreinte

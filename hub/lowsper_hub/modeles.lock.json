@@ -1,0 +1,43 @@
+{
+  "whisper-small": {
+    "genre": "transcription", "depot": "Systran/faster-whisper-small", "licence": "MIT",
+    "revision": "536b0662742c02347bc0e980a01041f333bce120",
+    "fichiers": {
+      "config.json": "b55496ac7940a7ae47d2c01eab40edfd8701feec1229d9cce3b40014383fb828",
+      "model.bin": "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671",
+      "tokenizer.json": "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab",
+      "vocabulary.txt": "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913"
+    }
+  },
+  "whisper-base": {
+    "genre": "transcription", "depot": "Systran/faster-whisper-base", "licence": "MIT",
+    "revision": "ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66",
+    "fichiers": {
+      "config.json": "56a6d8110d311f19c8f0471e562832c7527f146b567275bfca59fcf7c184da9a",
+      "model.bin": "d01c3014881c9c6f3133c182f3d2887eb6ca1c789a7538c5c007196857a0a6a9",
+      "tokenizer.json": "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab",
+      "vocabulary.txt": "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913"
+    }
+  },
+  "ministral-3-3b": {
+    "genre": "ia", "depot": "mistralai/Ministral-3-3B-Instruct-2512-GGUF", "licence": "Apache-2.0",
+    "revision": "eb599d408350ea2bb60452cb86be7c7b2fc28227",
+    "fichiers": {
+      "Ministral-3-3B-Instruct-2512-Q4_K_M.gguf": "9ed150d4367e68df0ac8e1540f6ddc65b42d0ee26378329d1ecbca60f93fc5f8"
+    }
+  },
+  "qwen3.5-4b": {
+    "genre": "ia", "depot": "unsloth/Qwen3.5-4B-GGUF", "licence": "Apache-2.0",
+    "revision": "e87f176479d0855a907a41277aca2f8ee7a09523",
+    "fichiers": {
+      "Qwen3.5-4B-Q4_K_M.gguf": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"
+    }
+  },
+  "gemma-4-e4b": {
+    "genre": "ia", "depot": "unsloth/gemma-4-E4B-it-GGUF", "licence": "Apache-2.0",
+    "revision": "bfc15c382204943c3a8fff0c750b94ae2364d7a3",
+    "fichiers": {
+      "gemma-4-E4B-it-Q4_K_M.gguf": "85a896a047553e842f25297ee5b031d64ff30147d9c4af17b1e4b394cd1fab87"
+    }
+  }
+}

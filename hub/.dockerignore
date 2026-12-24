@@ -1,0 +1,8 @@
+*
+!pyproject.toml
+!uv.lock
+!Caddyfile
+!lowsper_hub
+!web
+!demo
+**/__pycache__
