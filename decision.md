@@ -4037,3 +4037,26 @@ La page demande ensuite « Envoyer au Hub ? », puis utilise la file d'attente e
 
 **Limites.** Le geste du système n'est pas simulable : l'essai envoie la même requête. Vrai Android : non vérifié. Safari
 ne connaît pas `share_target`. L'envoi en attente ne part qu'application ouverte.
+
+## 72. Lowsper Hub : un texte plus juste depuis un téléphone (décembre 2026)
+
+**Contexte.** Un premier essai réel, vingt secondes au téléphone avec « Enregistrer », a donné un texte presque
+illisible. Le son est effacé après la transcription : la cause exacte ne peut pas être établie. Trois causes possibles
+ont donc été reproduites avec des voix de synthèse : niveau trop faible, pièce qui résonne, bruit.
+
+**Ce que disent les mesures** (`docs/hub/mesures.md`). Avec `small`, un son propre se lit bien et un niveau faible
+gêne peu, sauf quand le son est presque muet. Le bruit et la distance, eux, rendent faux jusqu'à deux mots sur trois.
+
+**Choix.**
+
+- **`turbo` au catalogue** (Whisper large-v3-turbo) : moins d'erreurs que `small` sur les huit sons, pour 1,5 à 4,3 fois
+  plus de calcul. `small` reste le réglage par défaut : une petite machine doit pouvoir suivre.
+- **Bruit réduit par le navigateur** (`noiseSuppression`). Avec `turbo`, 29,5 % de mots faux au lieu de 51,5 % dans le
+  bruit, et rien de perdu sur un son propre. L'anti-écho reste coupé : ses résultats vont dans les deux sens.
+- **Son presque muet remonté avant la lecture**, en dessous d'un seuil seulement. Remonter tous les sons a été
+  essayé : aucun gain régulier, et plus d'erreurs dans le bruit.
+- **« Le micro n'entend presque rien »**, dit après dix secondes, pendant la réunion et non après. La jauge est
+  maintenant en décibels : une voix lointaine la fait bouger.
+
+**Limites.** Voix de synthèse et bruits calculés. La réduction du bruit est celle de Chrome sur Linux ; celle d'un
+téléphone Android peut différer : *non vérifié*. Aucun réglage ne remplace un téléphone posé près des personnes.

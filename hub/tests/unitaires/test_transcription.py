@@ -3,7 +3,7 @@ from aides import FaussesVoix
 
 from lowsper_hub.transcription import voix
 from lowsper_hub.transcription.filtres import est_une_invention, sans_repetition
-from lowsper_hub.transcription.moteur import MORCEAU_S, Segment, en_repliques, morceaux, reunir
+from lowsper_hub.transcription.moteur import MORCEAU_S, Segment, en_repliques, morceaux, remonter, reunir
 
 
 def test_inventions_connues():
@@ -23,6 +23,20 @@ def test_repetitions():
     assert sans_repetition("on y va on y va on y va, c'est bon") == "on y va, c'est bon"
     assert sans_repetition("il y a combien, il y a combien de temps") == "il y a combien, il y a combien de temps"
     assert sans_repetition("non non") == "non non"
+
+
+def test_son_presque_muet_remonte_et_son_normal_intact():
+    t = np.arange(16000 * 3) / 16000
+    voix_ = np.sin(2 * np.pi * 200 * t).astype(np.float32)
+    normal = voix_ * 0.1
+    assert remonter(normal) is normal
+    faible = remonter(voix_ * 0.002)
+    assert faible.dtype == np.float32
+    assert 0.05 < np.abs(faible).max() <= 1
+    # Le gain est borné : un souffle ne devient pas un vacarme
+    assert np.abs(remonter(voix_ * 1e-5)).max() < 0.002
+    for vide in (np.zeros(16000, np.float32), np.zeros(10, np.float32)):
+        assert remonter(vide) is vide
 
 
 def test_coupes_dans_le_silence_et_reproductibles():

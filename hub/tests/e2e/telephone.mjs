@@ -59,6 +59,8 @@ try {
     await p.getByRole('button', { name: 'Marquer ce moment (1 marqué)' }).waitFor();
     await ecran(p, 'enregistrement en cours');
     verifier('le son est rangé pendant la réunion', (await locaux(p)) >= 2);
+    verifier('jauge du micro : elle bouge', await p.waitForFunction(() => document.getElementById('niveau').value > 0.2).then(() => true, () => false)); // prettier-ignore
+    verifier("micro entendu : pas d'alerte", !(await p.getByText("Le micro n'entend presque rien").isVisible()));
     await cx.setOffline(true);
     await p.getByRole('button', { name: 'Terminer et envoyer' }).tap();
     await p.getByText('En attente').first().waitFor();

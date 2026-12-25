@@ -218,6 +218,10 @@ function enregistrer(zone) {
     if (c && micro.courant.actif) {
       c.textContent = minutes(micro.ecoule());
       document.getElementById('niveau').value = micro.courant.pause ? 0 : micro.courant.niveau;
+      // Sans redessiner l'écran : ni la place au clavier ni le nombre de moments marqués ne se perdent
+      const alerte = micro.courant.sourd && !micro.courant.coupe ? t('micro.sourd') : '';
+      const p = document.getElementById('sourd');
+      if (p.textContent !== alerte) p.textContent = alerte;
     }
     minuteur = setTimeout(battre, 250);
   };
@@ -271,7 +275,7 @@ function avant() {
         }
       },
     },
-    h('div', { class: 'avis' }, icone('alerte'), h('div', {}, h('p', {}, h('strong', {}, t('micro.avis1'))), h('p', {}, t('micro.avis2')), h('p', {}, t('micro.avis3')))),
+    h('div', { class: 'avis' }, icone('alerte'), h('div', {}, h('p', {}, h('strong', {}, t('micro.avis1'))), h('p', {}, t('micro.avis4')), h('p', {}, t('micro.avis2')), h('p', {}, t('micro.avis3')))),
     champ(t('micro.nom'), titre), champ(t('projet'), projet, t('micro.projetAide')), projets,
     champ(t('micro.langue'), choix('langue', [['', t('micro.auto')], ['fr', 'Français'], ['en', 'English']], etat.espace.langue)),
     h('p', { class: 'fin' }, t('micro.accord')), erreur, b),
@@ -286,6 +290,7 @@ function pendant() {
       h('p', { id: 'chrono', class: 'chrono', role: 'timer' }, minutes(micro.ecoule())),
       h('meter', { id: 'niveau', min: '0', max: '1', 'aria-label': t('micro.niveau') }),
       (erreur || coupe) && h('p', { class: 'erreur', role: 'alert' }, erreur ? erreurLisible(erreur) : t('micro.coupe')),
+      h('p', { id: 'sourd', class: 'erreur', role: 'alert' }),
       h('p', { class: 'fin' }, t('micro.gardez')),
       h('button', { class: 'btn large', type: 'button', disabled: pause || !!coupe, onclick: (e) => {
         e.currentTarget.lastChild.textContent = t('micro.marques', { n: micro.marquer() });

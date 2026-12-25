@@ -54,7 +54,7 @@ Fichier produit par `scripts/licences.py`.
 | FFmpeg 8.1, compilé sans composant GPL, sans réseau | application, travailleur | LGPL-2.1-or-later |
 | Caddy 2 et Alpine Linux (image officielle) | façade HTTPS | Apache-2.0 ; Alpine : licence de chaque paquet |
 | Ollama (image officielle) | profil facultatif « ia » | MIT |
-| Whisper small et base, au format CTranslate2 | téléchargés à l'installation | MIT |
+| Whisper small, base et large-v3-turbo, au format CTranslate2 | téléchargés à l'installation | MIT |
 | WeSpeaker ResNet34-LM (VoxCeleb), au format ONNX | téléchargé à l'installation | CC-BY-4.0, équipe WeSpeaker |
 | Modèles de langage proposés (voir `lowsper_hub/modeles.lock.json`) | téléchargés sur demande | Apache-2.0 |
 

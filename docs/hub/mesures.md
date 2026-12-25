@@ -48,6 +48,38 @@ calcul par seconde de son. « Lowsper » : chiffres de `decision.md` pour la pag
   transcrit aussi les autres. Le Hub sépare maintenant ces voix : voir « Qui parle ».
 - Le résultat change avec le nombre de cœurs. La cause n'a pas été cherchée.
 
+### `turbo`, et un son difficile
+
+*Mesuré* le 25 décembre 2026 : `eval_transcription.py`, 2 cœurs d'un Ryzen 7 5825U, conteneur limité à 2 Go.
+
+| Son | small | turbo |
+|---|---|---|
+| Réunion courte | 16,7 %, 0,34 s | 12,9 %, 0,85 s |
+| La même, noms fournis | 11,4 %, 0,32 s | 8,3 %, 0,87 s |
+| Hebdo, participants, son propre | 32,3 %, 0,59 s | 24,7 %, 0,87 s |
+| Hebdo, participants, son de visio | 35,1 %, 0,65 s | 27,4 %, 1,10 s |
+| Hebdo, micro | 3,1 %, 0,04 s | 0,0 %, 0,14 s |
+| Entretien, participants, son de visio | 40,3 %, 0,26 s | 34,4 %, 0,79 s |
+| Entretien, micro | 5,8 %, 0,09 s | 4,8 %, 0,39 s |
+| Entretien, micro avec écho | 160,6 %, 0,29 s | 140,4 %, 0,92 s |
+
+Pic de mémoire : 1,53 Go avec `small`, 1,80 Go avec `turbo`. Avec la séparation des voix, sur l'hebdo : 1,70 Go.
+
+**Réduction du bruit par le navigateur.** « Réunion courte » abîmée par calcul, captée par Chrome comme le fait le
+Hub (gain automatique, Opus à 48 kbit/s), puis lue par sherpa-onnx, qui n'est pas le moteur du Hub : seuls les
+écarts comptent. Un seul son de 132 mots : quelques points d'écart ne prouvent rien.
+
+| Son capté | small, sans | small, avec | turbo, sans | turbo, avec |
+|---|---|---|---|---|
+| Propre | 17,4 % | 17,4 % | 9,1 % | 9,1 % |
+| Pièce qui résonne | 40,2 % | 34,1 % | 23,5 % | 24,2 % |
+| Bruit de ventilation, 5 dB sous la voix | 62,9 % | 61,4 % | 51,5 % | 29,5 % |
+| Loin : résonance, bruit à 10 dB, 30 dB plus faible | 65,2 % | 63,6 % | 42,4 % | 40,9 % |
+
+**Son presque muet** (50 dB plus faible, `small`, moteur du Hub) : remonté avant la lecture, il passe de 47,1 à
+6,7 % sur « Entretien, micro », de 19,7 à 18,2 % sur « Réunion courte ». À 35 dB de moins, aucun gain. Du bruit seul,
+remonté de la même façon, n'est jamais pris pour de la parole (neuf essais de deux minutes).
+
 ## Qui parle
 
 `python tests/evals/eval_voix.py MODELES SON VERITE [...]`, avec Whisper small. Le Hub distingue les voix

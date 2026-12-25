@@ -195,6 +195,29 @@ try {
   await connecter(p);
   verifier('session expirée : le micro reste visible et le son arrive', await traitee(p, 'Session expirée'));
 
+  // --- Micro presque muet : dit pendant la réunion, pas après ---
+  await p.evaluate(() => {
+    const c = new AudioContext();
+    const [voix, gain, sortie] = [c.createOscillator(), c.createGain(), c.createMediaStreamDestination()];
+    gain.gain.value = 0.0005;
+    voix.connect(gain).connect(sortie);
+    voix.start();
+    window.essai = { gain, demande: null };
+    navigator.mediaDevices.getUserMedia = async (x) => {
+      window.essai.demande = x.audio;
+      return sortie.stream;
+    };
+  });
+  await enregistrer(p, 'Micro muet', 3000);
+  const sourd = p.getByText("Le micro n'entend presque rien");
+  verifier('micro muet : aucune alerte pour un court silence', !(await sourd.isVisible()));
+  verifier('micro muet : dit pendant la réunion', await vu(sourd));
+  verifier('bruit réduit à la source', await p.evaluate(() => window.essai.demande.noiseSuppression === true));
+  await p.evaluate(() => (window.essai.gain.gain.value = 0.2));
+  verifier("micro de nouveau entendu : l'alerte part", await sourd.waitFor({ state: 'hidden' }).then(() => true, () => false)); // prettier-ignore
+  await p.getByRole('button', { name: 'Terminer et envoyer' }).click();
+  verifier('micro muet : le son est gardé et traité', await traitee(p, 'Micro muet'));
+
   verifier('aucun enregistrement resté en route', (await locaux(p)) === 0);
   verifier('aucune erreur, aucun refus de la CSP', !p.releve.erreurs.length, p.releve.erreurs.slice(0, 3).join(' ; '));
 } catch (e) {

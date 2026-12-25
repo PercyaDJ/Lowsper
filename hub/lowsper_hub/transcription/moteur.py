@@ -68,6 +68,20 @@ class Whisper:
         ], str(info.language)
 
 
+SOURD = 0.005  # niveau de parole en dessous duquel la détection de parole commence à rater des phrases
+
+
+def remonter(bloc: Any) -> Any:
+    """Remet à niveau un son presque muet. Un son normal n'est pas touché : la mesure n'y montre aucun gain."""
+    trames = bloc[: len(bloc) // 480 * 480].reshape(-1, 480)  # 30 ms
+    if not len(trames):
+        return bloc
+    niveau = float(np.percentile(np.sqrt(np.square(trames).mean(axis=1)), 95))
+    if not 0 < niveau < SOURD:
+        return bloc
+    return np.clip(bloc * min(0.1 / niveau, 100), -1, 1).astype(np.float32)
+
+
 def morceaux(son: Any) -> list[tuple[int, int]]:
     """Coupe dans le passage le plus calme avant cinq minutes. Même son, mêmes coupes : la reprise en dépend."""
     coupes, a, n = [], 0, len(son)
@@ -154,7 +168,7 @@ def transcrire(
     for i, (a, b) in enumerate(decoupe):
         if i < depuis:
             continue
-        bloc = np.asarray(son[a:b], dtype=np.float32) / 32768
+        bloc = remonter(np.asarray(son[a:b], dtype=np.float32) / 32768)
         segments, trouvee = moteur.transcrire(bloc, langue, vocabulaire)
         # Langue reconnue sur le premier morceau qui contient de la parole, puis gardée
         if segments and not langue:
