@@ -92,6 +92,9 @@ révision de Chromium). Avec `CHROMIUM_PATH=/opt/pw-browsers/chromium`, comme le
   `tests/e2e/relecture.mjs`.
 - [x] Liens entre réunions, « Aujourd'hui », préparation. Preuve : `tests/unitaires/test_liens.py`. Justesse sur de
   vraies réunions : *non vérifié*.
+- [x] Mesure en aveugle sur seize réunions suivies : les rappels automatiques ne trouvent presque rien. Ajout de
+  « En a-t-on reparlé ? ». Preuve : [mesures.md](mesures.md#passages-oubliés-et-liens-entre-réunions).
+- [x] Troisième relecture à charge, dix constats corrigés. Preuve : `tests/integration/test_suivi_des_fiches.py`.
 - [x] IA à la demande, mémoire rendue. Preuve : [mesures.md](mesures.md).
 
 ## À décider par le mainteneur

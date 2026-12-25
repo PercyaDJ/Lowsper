@@ -26,15 +26,17 @@ Les détails techniques et les mesures sont dans `decision.md`.
   `scripts/installer-modeles.sh wespeaker` (decision.md §67).
 - **Le compte rendu se relit sur l'écran de fin** : décisions, actions et questions s'affichent avant le
   texte. Un clic retrouve le passage, retire une erreur ou ajoute une phrase manquée ; « Copier le compte
-  rendu » donne un texte prêt à coller dans un e-mail, sans IA (decision.md §69).
+  rendu » donne un texte prêt à coller dans un e-mail, sans IA (decision.md §69). Si la note est dans les
+  Téléchargements, l'écran dit quand elle n'a pas vos dernières retouches et en propose une copie à jour.
 - **Une réunion interrompue se rouvre sur l'écran de fin** (« Relire et enregistrer la note ») ; les passages restés en
   version rapide sont comptés à l'écran et dans la note.
 - Hub : **relecture en une page**, passages peut-être oubliés, texte corrigeable (l'original est gardé),
   fiches modifiables, reportables et retirables, réunion supprimée avec ses fiches (sauf celles retouchées à
   la main), export d'une réunion (texte, notes, texte d'origine) ou d'un espace, import de sous-titres (.vtt, .srt) et de texte, moments marqués pendant
   l'enregistrement (decision.md §68).
-- Hub : **mémoire entre les réunions**, par des règles et sans IA : décision remplacée, promesse tenue, sujet
-  qui revient. « Aujourd'hui » sur l'accueil, et « Préparer la prochaine réunion ».
+- Hub : **« En a-t-on reparlé ? »**, depuis une fiche : les trois passages les plus proches des réunions
+  suivantes. Quand les mots se répètent, le Hub demande aussi de lui-même si une décision est remplacée, une
+  promesse tenue, ou si un sujet revient. Sans IA ; niveau mesuré (decision.md §70). « Aujourd'hui » sur l'accueil, et « Préparer la prochaine réunion ».
 - Hub : **IA à la demande** pour une seule réunion ; la mémoire du modèle est rendue ensuite.
 
 ### Sécurité

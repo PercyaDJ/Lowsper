@@ -3977,3 +3977,38 @@ erreur, le « + » d'une réplique ajoute une phrase, choisie et jamais tapée :
   des textes dans le navigateur. C'est le rôle du Hub.
 
 Le chemin du direct ne change pas : pas de mesure de vitesse. Tests : `npm run test:unit`, `npm run test:home`.
+
+## 70. Mesure en aveugle de la mémoire, et troisième relecture à charge (décembre 2026)
+
+**Contexte.** Les règles du §68 avaient été réglées sur des réunions déjà vues. Un agent qui ne les avait pas
+lues a écrit seize réunions suivies, avec leur réponse attendue. Deux projets servent au réglage, les deux
+autres ne sont jamais lus (`hub/tests/evals/eval_memoire.py`, chiffres dans `docs/hub/mesures.md`).
+
+**Résultat.** Les rappels automatiques trouvent 2 vrais liens sur 47. D'une réunion à l'autre, on change de
+mots. Baisser le seuil a été essayé sur la moitié de réglage : les fausses paires arrivent aussi vite que les
+vraies.
+
+**Choix.** Garder ces questions, rares et peu coûteuses, mais ne plus les présenter comme la mémoire du Hub.
+Ajouter « En a-t-on reparlé ? » : à la demande, les trois passages les plus proches des réunions suivantes.
+Le bon y est 15 fois sur 26 sur la moitié jamais lue. À score égal, la réunion la plus proche passe d'abord.
+Une aide à la recherche a le droit de se tromper, une affirmation non. Écarté de nouveau : les vecteurs de
+sens, pour leur mémoire. La mesure permettra d'en juger si le besoin revient.
+
+**Troisième relecture à charge.** Dix constats reproduits, tous corrigés avec un test
+(`hub/tests/integration/test_suivi_des_fiches.py`), sauf une limite notée plus bas.
+
+- **Une fiche est reconnue à son identifiant, même renommée dans Obsidian.** Il est indexé (migration 0004, pas
+  encore publiée). Une copie de la fiche garde l'élément.
+- **Deux personnes sur la même fiche.** L'écran n'envoie que les champs changés, avec leur valeur lue ; si elle a
+  changé entre-temps, rien n'est écrit et la personne relit.
+- **Retirer une décision rétablit celle qu'elle remplaçait.**
+- **« Vendredi » corrigé en « mardi » change l'échéance**, sauf si une personne l'avait réglée elle-même.
+- **Une fiche de personne ou de projet qui n'a plus aucun élément validé est effacée**, sauf si elle a été
+  retouchée. C'est la seule écriture sans validation : la fiche ne ferait que citer des phrases que la
+  personne vient de retirer. La supprimer avec sa réunion efface aussi ses anciennes versions de la base.
+- **Import** : un texte qui commence par « --- » et un `.srt` mal découpé ne perdent plus de paroles.
+- **Page** : après un téléchargement, une retouche affiche « Retouches pas encore enregistrées », propose une
+  copie à jour, et le navigateur prévient avant de quitter.
+
+**Limite.** Si le titre ou la date d'une réunion change, le lien des fiches vers son compte rendu ne s'ouvre
+plus tant que le nouveau compte rendu n'est pas validé.

@@ -177,7 +177,8 @@ Hub, depuis `hub/` (Python 3.12, [uv](https://docs.astral.sh/uv/), Docker, Node.
 
 Trois jeux sont aveugles : `tools/test/corpus/compte-rendu-aveugle-2.json`,
 `hub/tests/securite/attaques_aveugles.py` et `hub/tests/securite/attaques_aveugles_2.py`. Ne les utilisez jamais pour régler une règle ou une
-consigne, sinon leur mesure ne vaut plus rien.
+consigne, sinon leur mesure ne vaut plus rien. De même, les projets `p3` et `p4` de
+`hub/tests/evals/reunions-suivies.json` ne se lisent pas : `eval_memoire.py --moitie final` n'en donne que les totaux.
 
 Chromium : si Playwright ne trouve pas son navigateur, définissez `CHROMIUM_PATH`. Le test de
 décodage a besoin d'un navigateur qui lit l'AAC et le MP3 (Google Chrome en CI). Les tests e2e

@@ -49,7 +49,8 @@ Tous tournent sans root, avec un système de fichiers en lecture seule, sans auc
 6. **Exécution.** Du code ordinaire écrit la fiche. Une fiche modifiée à la main n'est jamais
    écrasée : la différence devient une nouvelle proposition.
 7. **Dans la durée.** Des règles (`savoir/liens.py`) rapprochent les réunions d'un même projet : décision
-   remplacée, promesse tenue, sujet qui revient. Chaque rapprochement est une question posée à la personne.
+   remplacée, promesse tenue, sujet qui revient. Chaque rapprochement est une question posée à la personne. Ces questions sont rares, parce
+   que l'on redit peu les mêmes mots : « En a-t-on reparlé ? » cherche alors les passages les plus proches.
 
 ## Pourquoi l'IA ne peut pas inventer
 
