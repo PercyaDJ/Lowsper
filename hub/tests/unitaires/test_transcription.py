@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 import numpy as np
 from aides import FaussesVoix
 
@@ -6,6 +8,7 @@ from lowsper_hub.transcription.filtres import est_une_invention, sans_repetition
 from lowsper_hub.transcription.moteur import (
     MORCEAU_S,
     Segment,
+    Whisper,
     completer,
     en_repliques,
     morceaux,
@@ -106,6 +109,24 @@ def test_passage_saute_relu_une_fois_et_remis_a_sa_place():
     # Rien ne manque : rien n'est relu
     complet = [_dit(0, 5)]
     assert completer(complet, [(0, 5)], son, lire) is complet and len(lus) == 1
+
+
+def test_relecture_stricte_et_boucles_ecartees():
+    demandes = []
+
+    class Modele:
+        def transcribe(self, son, **k):
+            demandes.append(k.get("temperature"))
+            dits = [("Une vraie phrase.", 0.9), ("un jeu, un jeu, un jeu", 2.9)]
+            segments = [SimpleNamespace(start=0, end=1, text=x, words=[], compression_ratio=c) for x, c in dits]
+            return segments, SimpleNamespace(language="fr")
+
+    w = Whisper.__new__(Whisper)
+    w._modele = Modele()
+    # Première lecture : Whisper garde ses propres essais, et le Hub ses filtres habituels
+    assert len(w._lire(None, "fr", "")[0]) == 2
+    assert [s.texte for s in w._lire(None, "fr", "", relecture=True)[0]] == ["Une vraie phrase."]
+    assert demandes == [None, 0]
 
 
 def _son(tours):

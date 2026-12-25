@@ -60,10 +60,16 @@ class Whisper:
         segments, trouvee = self._lire(son, langue, vocabulaire)
         if segments:
             paroles = [(p["start"] / FREQUENCE, p["end"] / FREQUENCE) for p in self._detecter(son, self._options)]
-            segments = completer(segments, paroles, son, lambda x: self._lire(x, trouvee, vocabulaire)[0])
+            segments = completer(
+                segments, paroles, son, lambda x: self._lire(x, trouvee, vocabulaire, relecture=True)[0]
+            )
         return segments, trouvee
 
-    def _lire(self, son: Any, langue: str | None, vocabulaire: str) -> tuple[list[Segment], str]:
+    def _lire(
+        self, son: Any, langue: str | None, vocabulaire: str, relecture: bool = False
+    ) -> tuple[list[Segment], str]:
+        # Relecture : une seule tentative, sans hasard. Sur un bruit, Whisper tourne alors en boucle, et cela se voit
+        reglages: dict[str, Any] = {"temperature": 0} if relecture else {}
         segments, info = self._modele.transcribe(
             son,
             language=langue,
@@ -73,13 +79,16 @@ class Whisper:
             condition_on_previous_text=False,
             initial_prompt=vocabulaire or None,
             word_timestamps=True,
+            **reglages,
         )
         return [
             Segment(s.start, s.end, s.text.strip(), tuple((m.start, m.end, m.word) for m in s.words or ()))
             for s in segments
+            if not relecture or s.compression_ratio <= BOUCLE
         ], str(info.language)
 
 
+BOUCLE = 2.4  # compression du texte au-delà de laquelle Whisper lui-même se juge en boucle
 MANQUE_S = 2.0  # parole sans texte à partir de laquelle un passage est relu
 FENETRE_S = 25.0  # Whisper lit trente secondes à la fois : un passage relu tient dans une seule lecture
 
