@@ -343,6 +343,7 @@ def lire_reunion(rid: Id, c: Base, moi: Moi) -> dict[str, Any]:
         "propositions": propositions.lister(c, moi, str(r["espace_id"]), etats, rid, perimees=True),
         "oublies": chaine.oublies(c, moi, rid) if r["etat"] == "prete" else [],
         "lecture_ia": propositions.dernier_appel(c, moi, rid, "extracteur"),
+        "documents_en_cours": taches.documents_en_cours(c, moi, str(r["espace_id"]), rid),
     }
 
 

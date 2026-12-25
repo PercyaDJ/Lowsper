@@ -26,6 +26,9 @@ const TRACES = {
   compte: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
   gauche: 'M15 5l-7 7 7 7',
   droite: 'M9 5l7 7-7 7',
+  plus: 'M12 5v14M5 12h14',
+  crayon: 'M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4',
+  marque: 'M6 3h12v18l-6-4-6 4V3z',
 }; // prettier-ignore
 
 export function icone(nom) {

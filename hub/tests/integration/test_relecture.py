@@ -140,7 +140,9 @@ def test_relecture_tout_ou_rien(b):
     assert {p["etat"] for p in lire(b)["propositions"]} == {"controlee"}
     d[1]["version"] = decision["version"]
     assert b.a("POST", f"/reunions/{b.r}/relecture", 200, json={"decisions": d})["decisions"] == 2
+    assert lire(b)["documents_en_cours"], "le compte rendu affiché contient encore l'élément rejeté"
     b.hub.travailler()
+    assert not lire(b)["documents_en_cours"]
     cr = b.props("compte_rendu")[0]["contenu"]["corps"]
     assert "devis" in cr and "peinture verte" not in cr
     # Une proposition d'une autre réunion n'entre pas dans le lot

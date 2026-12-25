@@ -33,7 +33,7 @@ tests_js() { node tests/unitaires/catalogue.mjs | sed "s/^/RÉSUMÉ /"; }
 tests_py() { # résumé de pytest repris sur la ligne du contrôle
   py pytest -n auto "$@" | tee /dev/stderr | sed -n 's/^=* *\([0-9]* passed.*\) in .*/RÉSUMÉ \1/p'
 }
-e2e() { node tests/e2e/ordinateur.mjs && node tests/e2e/telephone.mjs && node tests/e2e/incidents.mjs; }
+e2e() { node tests/e2e/ordinateur.mjs && node tests/e2e/telephone.mjs && node tests/e2e/incidents.mjs && node tests/e2e/relecture.mjs; }
 docker_present() ( exige docker; docker info >/dev/null 2>&1 || { echo "le démon Docker ne répond pas"; exit 77; } )
 images() { docker_present && docker compose build app facade && docker images --format 'RÉSUMÉ application {{.Size}}' lowsper-hub:local; }
 essai() { docker_present && scripts/essai-conteneurs.sh "$@"; }

@@ -182,6 +182,12 @@ td:first-child { min-width: 110px; }
 .moins { color: var(--alerte); }
 
 /* Réunion, savoir */
+.gestes { display: inline-flex; margin-left: 8px; vertical-align: middle; }
+.gestes .ico { width: 18px; height: 18px; }
+.replique summary, .carte summary { min-height: 44px; padding: 10px 0; color: var(--link); cursor: pointer; }
+.doute { display: flex; gap: 8px; align-items: center; color: var(--warn-ink); font-size: 0.93rem; }
+.doute .ico { width: 18px; height: 18px; }
+.memoire h3 { margin-top: 0; }
 .transcript { max-width: 760px; }
 .replique { display: flex; padding: 6px 8px; border-radius: 10px; scroll-margin: 80px; }
 .replique .temps { flex: 0 0 48px; padding-top: 13px; }
@@ -190,8 +196,9 @@ td:first-child { min-width: 110px; }
 .qui { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; font-weight: 650; }
 button.qui { color: var(--link); cursor: pointer; text-decoration: underline dotted; text-underline-offset: 4px; }
 .replique.visee { background: var(--accent-soft); }
-.puces { padding-left: 0; list-style: none; }
-.puces li { padding: 8px 0; border-top: 1px solid var(--border); }
+.puces { margin: 8px 0; padding-left: 0; list-style: none; }
+.puces li { padding: 8px 0; }
+.puces li + li { border-top: 1px solid var(--border); }
 .texte blockquote { margin: 12px 0; padding-left: 14px; border-left: 4px solid var(--accent); }
 .texte > :first-child { margin-top: 0; }
 .recherche { display: grid; gap: 10px; }

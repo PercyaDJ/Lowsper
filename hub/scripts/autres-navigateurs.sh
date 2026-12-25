@@ -11,7 +11,7 @@ docker image inspect "$IMAGE" >/dev/null 2>&1 || docker pull -q "$IMAGE" >/dev/n
 }
 ECHECS=0
 for navigateur in firefox webkit; do
-  for parcours in ordinateur telephone; do
+  for parcours in ordinateur telephone relecture; do
     D=$(mktemp -d)
     PORT=$((21000 + RANDOM % 8000))
     mkfifo "$D/entree"
@@ -26,5 +26,5 @@ for navigateur in firefox webkit; do
     rm -rf "$D"
   done
 done
-echo "RÉSUMÉ Firefox et WebKit, $((4 - ECHECS)) parcours réussis sur 4"
+echo "RÉSUMÉ Firefox et WebKit, $((6 - ECHECS)) parcours réussis sur 6"
 exit $((ECHECS > 0))

@@ -55,6 +55,8 @@ try {
     await p.getByRole('button', { name: /Démarrer/ }).tap();
     await p.getByRole('heading', { name: 'Enregistrement en cours' }).waitFor();
     await p.waitForTimeout(5600); // un morceau de cinq secondes est écrit
+    await p.getByRole('button', { name: 'Marquer ce moment' }).tap();
+    await p.getByRole('button', { name: 'Marquer ce moment (1 marqué)' }).waitFor();
     await ecran(p, 'enregistrement en cours');
     verifier('le son est rangé pendant la réunion', (await locaux(p)) >= 2);
     await cx.setOffline(true);
@@ -136,11 +138,11 @@ try {
   await ecran(p, 'fiche');
   await aller(p, 'savoir');
   await p.getByRole('searchbox').fill('Quel devis pour le prestataire ?');
-  await p.getByRole('button', { name: 'Poser la question' }).tap();
+  await p.getByRole('button', { name: 'Chercher' }).tap();
   await p.getByText('Noé, tu envoies le devis').first().waitFor();
   verifier('question : réponse avec sa source', await p.locator('a.carte[href*="#/reunion/"]').first().isVisible());
   await p.getByRole('searchbox').fill('Quelle est la recette du gâteau ?');
-  await p.getByRole('button', { name: 'Poser la question' }).tap();
+  await p.getByRole('button', { name: 'Chercher' }).tap();
   await p.getByText('Je ne trouve pas').waitFor();
   verifier('question sans réponse : « je ne trouve pas »', true);
 
@@ -166,6 +168,11 @@ try {
   await aller(p, '');
   await p.getByRole('link', { name: /Point portail/ }).tap();
   await p.getByText('Texte de la réunion').waitFor();
+  if (NAVIGATEUR !== 'webkit')
+    verifier(
+      'moment marqué : retrouvé après transcription',
+      await vu(p.getByRole('button', { name: /^Moment marqué à/ }))
+    );
   await ecran(p, 'réunion');
   await p.getByRole('button', { name: 'Participants' }).first().tap();
   await p.getByRole('dialog').getByRole('textbox').fill('Noé');

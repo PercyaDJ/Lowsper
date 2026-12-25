@@ -25,6 +25,8 @@ const internes = new Set(['note_ecartee', 'phrases']);
 const py = readdirSync(new URL('lowsper_hub/', racine), { recursive: true }).filter((f) => f.endsWith('.py')).map((f) => readFileSync(new URL(`lowsper_hub/${f}`, racine), 'utf8')).join('\n'); // prettier-ignore
 for (const [, code] of py.matchAll(/(?:Invalide|Conflit)\(\s*"(\w+)"/g))
   if (!internes.has(code) && !(`err.${code}` in FR)) defauts.push(`erreur sans texte : ${code}`);
+for (const [, action] of py.matchAll(/noter\([^"]*?"(\w+)"/g))
+  if (action !== 'serveur' && !(`jou.${action}` in FR)) defauts.push(`action du journal sans texte : ${action}`);
 if (defauts.length) {
   console.error(defauts.join('\n'));
   process.exit(1);

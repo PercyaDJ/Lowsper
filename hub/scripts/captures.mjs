@@ -39,7 +39,7 @@ try {
   await photo(bureau, 'a-valider');
   await aller(bureau, 'savoir');
   await bureau.getByRole('searchbox').fill('Combien coûte la garantie par vélo ?');
-  await bureau.getByRole('button', { name: 'Poser la question' }).click();
+  await bureau.getByRole('button', { name: 'Chercher' }).click();
   await bureau.locator('#vue ul.liste a').first().waitFor();
   await photo(bureau, 'question');
   await aller(bureau, 'suivi');

@@ -1,18 +1,26 @@
 // Une réunion : son texte, ce qui en a été tiré et où, les noms des intervenants.
 import { api, get, peut } from '../api.js';
-import { annoncer, champ, dialogue, h, icone } from '../dom.js';
+import { champ, dialogue, h, icone } from '../dom.js';
 import { dateLongue, duree, erreurLisible, minutes, t } from '../i18n.js';
 import { relancer } from './accueil.js';
+import { agir as geste, ELEMENTS } from './fiche.js';
+import { compteRendu, corrigerTexte, lectureIA, oublies, phrases, relecture, retenir, supprimer } from './relecture.js'; // prettier-ignore
 
-const ELEMENTS = ['decision', 'action', 'risque', 'question'];
 // Nom donné par la séparation des voix, tant que personne n'a dit qui parle
 const PROVISOIRE = /^(Intervenant|Speaker) \d+$/;
 const EN_COURS = ['attente', 'transcription', 'analyse'];
+const SUITES_MS = 15000; // après un geste, le compte rendu se refait en quelques secondes
 
 export async function montrer(zone, { suite: [id], params }) {
   let minuteur;
   let fini = false;
   let affiche;
+  let jusqua = 0;
+  const choisis = new Map();
+  const refaire = () => {
+    jusqua = Date.now() + SUITES_MS;
+    return dessiner(false);
+  };
   const suivre = () => {
     if (!fini) minuteur = setTimeout(() => dessiner(false).catch(suivre), 2500);
   };
@@ -20,10 +28,10 @@ export async function montrer(zone, { suite: [id], params }) {
     clearTimeout(minuteur);
     const r = await get(`/reunions/${id}`);
     if (fini) return;
-    if (JSON.stringify(r) !== affiche) zone.replaceChildren(...page(r, () => dessiner(false)));
+    if (JSON.stringify(r) !== affiche) zone.replaceChildren(...page(r, choisis, refaire));
     affiche = JSON.stringify(r);
     if (premier && params.has('r')) requestAnimationFrame(() => viser(params.get('r')));
-    if (EN_COURS.includes(r.etat)) suivre();
+    if (EN_COURS.includes(r.etat) || r.documents_en_cours || Date.now() < jusqua) suivre();
   };
   await dessiner(true);
   return () => {
@@ -41,18 +49,13 @@ function viser(rang) {
   e.classList.add('visee');
 }
 
-function page(r, refaire) {
+function page(r, choisis, refaire) {
   const elements = r.propositions.filter((p) => ELEMENTS.includes(p.type) && p.etat !== 'rejetee' && !p.perimee);
   const parRang = Map.groupBy ? Map.groupBy(elements, (p) => p.rang) : elements.reduce((m, p) => m.set(p.rang, [...(m.get(p.rang) || []), p]), new Map()); // prettier-ignore
-  const agir = (f) => async () => {
-    try {
-      if ((await f()) !== false) await refaire();
-    } catch (e) {
-      annoncer(erreurLisible(e.code));
-    }
-  };
+  const agir = (f) => geste(f, refaire);
   const libre = peut('membre');
-  const attente = r.propositions.filter((p) => p.etat === 'controlee' && !p.perimee);
+  const decides = elements.filter((p) => p.etat !== 'controlee');
+  const gestes = libre && !EN_COURS.includes(r.etat) && { corriger: (x) => agir(() => corrigerTexte(r.id, x)), retenir: (x) => agir(() => retenir(r.id, x.rang, phrases(x.texte))) }; // prettier-ignore
   return [
     h('a', { class: 'retour', href: '#/' }, icone('gauche'), t('nav.accueil')),
     h('h1', {}, r.titre),
@@ -60,18 +63,22 @@ function page(r, refaire) {
     r.erreur && h('div', { class: 'avis', role: 'alert' }, icone('alerte'), h('div', {}, h('p', {}, h('strong', {}, t(r.etat === 'echec' ? 'etat.echec' : 'reunion.incomplete'))), h('p', {}, erreurLisible(r.erreur)), libre && r.etat === 'echec' && h('button', { class: 'btn', type: 'button', onclick: agir(() => relancer(r.id)) }, t('reunion.relancer')))),
     EN_COURS.includes(r.etat) && h('div', { class: 'carte', role: 'status' }, h('p', {}, t(`etat.${r.etat}`)), h('progress', { max: '1', value: r.etat === 'transcription' ? String(r.avancement) : null, 'aria-label': t(`etat.${r.etat}`) })),
     h('div', { class: 'boutons gauche' },
-      attente.length > 0 && h('a', { class: 'btn principal', href: `#/valider/${attente[0].id}` }, t('etat.aValider', { n: attente.length })),
       r.propositions.filter((p) => p.type === 'email' && ['validee', 'modifiee', 'executee'].includes(p.etat)).slice(-1).map((p) => h('a', { class: 'btn', href: `/api/propositions/${p.id}/brouillon.eml`, download: '' }, t('telecharger.email'))),
       libre && h('button', { class: 'btn', type: 'button', onclick: agir(() => editer(r)) }, t('reunion.modifier')),
+      r.repliques.length > 0 && h('a', { class: 'btn', href: `/api/reunions/${r.id}/reunion.md`, download: '' }, t('cr.telecharger')),
       libre && h('button', { class: 'btn', type: 'button', onclick: agir(() => supprimer(r)) }, t('supprimer'))),
-    elements.length > 0 && h('section', { class: 'carte', 'aria-labelledby': 't-elements' }, h('h2', { id: 't-elements' }, t('reunion.elements')),
-      h('ul', { class: 'puces' }, elements.map((p) => h('li', {}, h('span', { class: `genre ${p.type}` }, t(`type.${p.type}`)), ' ', p.contenu.texte, ' ',
+    relecture(r, choisis, viser, refaire),
+    oublies(r, viser, refaire),
+    compteRendu(r, refaire),
+    decides.length > 0 && h('section', { class: 'carte', 'aria-labelledby': 't-elements' }, h('h2', { id: 't-elements' }, t('reunion.elements')),
+      h('ul', { class: 'puces' }, decides.map((p) => h('li', {}, h('span', { class: `genre ${p.type}` }, t(`type.${p.type}`)), ' ', p.contenu.texte, ' ',
         h('button', { class: 'lien', type: 'button', onclick: () => viser(p.rang) }, t('reunion.passage')), ' ',
         h('span', { class: 'fin' }, t(`etatp.${p.etat}`)))))),
     libre && !EN_COURS.includes(r.etat) && quiParle(r, (x) => agir(() => renommer(r, x))),
-    r.notes && h('section', { class: 'carte' }, h('h2', {}, t('reunion.notes')), h('div', { class: 'brut' }, r.notes)),
+    lectureIA(r, refaire),
+    r.notes && h('section', { class: 'carte' }, h('h2', {}, t('reunion.notes')), h('div', { class: 'brut' }, r.notes.split('\n').map((x) => ligneDeNote(x, r.repliques)))),
     h('section', { class: 'transcript', 'aria-labelledby': 't-texte' }, h('h2', { id: 't-texte' }, t('reunion.texte')),
-      r.repliques.length ? r.repliques.map((x) => replique(x, parRang.get(x.rang) || [], libre && agir(() => renommer(r, x)))) : h('p', { class: 'fin' }, t('reunion.sansTexte'))),
+      r.repliques.length ? r.repliques.map((x) => replique(x, parRang.get(x.rang) || [], libre && agir(() => renommer(r, x)), gestes)) : h('p', { class: 'fin' }, t('reunion.sansTexte'))),
   ].filter(Boolean); // prettier-ignore
 }
 
@@ -87,7 +94,15 @@ function quiParle(r, nommer) {
       h('button', { class: 'btn', type: 'button', onclick: nommer(x), 'aria-label': `${t('reunion.nommer')} ${x.nom}` }, t('reunion.nommer')))))); // prettier-ignore
 }
 
-function replique(x, elements, renommer) {
+// Une ligne qui porte une heure (moment marqué, note prise) mène au passage dit à ce moment
+function ligneDeNote(ligne, repliques) {
+  const m = /\b(\d{1,2}):(\d\d):(\d\d)\b/.exec(ligne);
+  const quand = m && Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+  const x = m && repliques.filter((y) => y.debut <= quand).at(-1);
+  return x ? h('div', {}, h('button', { class: 'lien', type: 'button', onclick: () => viser(x.rang) }, ligne)) : `${ligne}\n`; // prettier-ignore
+}
+
+function replique(x, elements, renommer, gestes) {
   // Passages surlignés, dans l'ordre du texte
   const marques = elements.map((p) => [x.texte.indexOf(p.citation), p]).filter(([i]) => i >= 0).sort((a, b) => a[0] - b[0]); // prettier-ignore
   const morceaux = [];
@@ -104,7 +119,11 @@ function replique(x, elements, renommer) {
   morceaux.push(x.texte.slice(fin));
   return h('div', { class: 'replique', id: `r${x.rang}` }, h('span', { class: 'temps' }, minutes(x.debut)), h('div', {},
     renommer ? h('button', { class: 'qui', type: 'button', onclick: renommer, title: t('reunion.renommer') }, x.nom) : h('strong', { class: 'qui' }, x.nom),
-    h('p', {}, morceaux))); // prettier-ignore
+    gestes && h('span', { class: 'gestes' },
+      h('button', { class: 'rond', type: 'button', onclick: gestes.retenir(x), 'aria-label': t('oubli.retenirA', { t: minutes(x.debut) }), title: t('oubli.retenir') }, icone('plus')),
+      h('button', { class: 'rond', type: 'button', onclick: gestes.corriger(x), 'aria-label': t('corriger.a', { t: minutes(x.debut) }), title: t('corriger.titre') }, icone('crayon'))),
+    h('p', {}, morceaux),
+    x.origine && h('details', { class: 'fin' }, h('summary', {}, t('corriger.corrige')), h('p', {}, x.origine)))); // prettier-ignore
 }
 
 async function renommer(r, x) {
@@ -121,12 +140,4 @@ async function editer(r) {
     [[t('annuler'), ''], [t('enregistrer'), 'oui', 'principal']]); // prettier-ignore
   if (!d) return false;
   return api('PATCH', `/reunions/${r.id}`, { titre: d.titre, date: d.date || null, projet: d.projet });
-}
-
-async function supprimer(r) {
-  const d = await dialogue(t('reunion.supprimer'), h('p', {}, t('reunion.supprimerTexte')), [[t('annuler'), ''], [t('supprimer'), 'oui', 'danger']]); // prettier-ignore
-  if (!d) return false;
-  await api('DELETE', `/reunions/${r.id}`);
-  location.hash = '#/';
-  return false;
 }
