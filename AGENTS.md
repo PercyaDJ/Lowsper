@@ -167,7 +167,7 @@ Hub, depuis `hub/` (Python 3.12, [uv](https://docs.astral.sh/uv/), Docker, Node.
 | Tous les contrôles du Hub, une ligne chacun | `scripts/verifier.sh` |
 | Tests Python (unitaires, intégration, sécurité) | `.venv/bin/pytest` |
 | Un seul contrôle, ou plusieurs | `scripts/verifier.sh lint types securite` |
-| Parcours dans le navigateur (Chromium) | `node tests/e2e/ordinateur.mjs`, `node tests/e2e/telephone.mjs`, `node tests/e2e/incidents.mjs`, `node tests/e2e/relecture.mjs` |
+| Parcours dans le navigateur (Chromium) | `node tests/e2e/ordinateur.mjs`, `node tests/e2e/telephone.mjs`, `node tests/e2e/incidents.mjs`, `node tests/e2e/relecture.mjs`, `node tests/e2e/partage.mjs` |
 | Mêmes parcours sous Firefox et WebKit, dans un conteneur | `scripts/autres-navigateurs.sh` |
 | Essai complet sur de vrais conteneurs, dans un projet jetable | `scripts/essai-conteneurs.sh` |
 | Prouver que rien ne sort, sur un Hub démarré | `scripts/non-fuite.sh` |
