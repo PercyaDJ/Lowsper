@@ -80,6 +80,24 @@ Hub (gain automatique, Opus à 48 kbit/s), puis lue par sherpa-onnx, qui n'est p
 6,7 % sur « Entretien, micro », de 19,7 à 18,2 % sur « Réunion courte ». À 35 dB de moins, aucun gain. Du bruit seul,
 remonté de la même façon, n'est jamais pris pour de la parole (neuf essais de deux minutes).
 
+**Passages sautés.** « Entretien, micro » dans une pièce qui résonne (calculée), `turbo`, moteur du Hub, 98 mots. Sur sept
+tirages, trois ont perdu du texte. Chaque passage parlé sans texte est maintenant relu :
+
+| Tirage | Sans relecture | Avec relecture |
+|---|---|---|
+| 7 | 79,8 % | 10,6 % |
+| 11 | 18,3 % | 8,7 % |
+| 12 | 18,3 % | 4,8 % |
+| 8, sans perte | 4,8 % | 4,8 % |
+
+Mêmes sons que plus haut, `turbo` avec relecture : réunion courte 12,9 %, 0,86 s ; noms fournis 8,3 %, 0,95 s ; hebdo
+propre 24,7 %, 1,43 s ; hebdo visio 25,7 %, 1,70 s ; hebdo micro 0,0 %, 0,14 s ; entretien visio 35,6 %, 1,30 s ;
+entretien micro 4,8 %, 0,39 s ; micro avec écho 202,9 %, 1,79 s. Dans ce dernier cas, le texte retrouvé est surtout celui des autres
+personnes, que la vérité de ce son ne compte pas. **Une heure de participants demande donc de 52 à 102 minutes** sur 2 cœurs.
+
+Les passages relus pour rien sont du bruit ou des voix mêlées. Lus à température nulle, dix sur dix y donnent une boucle
+(compression d'au moins 2,9) ou un faux générique déjà filtré ; les passages vraiment parlés restent sous 1,3.
+
 ## Qui parle
 
 `python tests/evals/eval_voix.py MODELES SON VERITE [...]`, avec Whisper small. Le Hub distingue les voix
