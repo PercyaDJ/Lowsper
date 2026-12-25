@@ -14,6 +14,7 @@
 //
 // Usage : node test/home.mjs   (CHROMIUM_PATH si besoin ; aucun modèle requis)
 import { chromium } from 'playwright-core';
+import fs from 'node:fs';
 import { cp, mkdir, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -195,6 +196,14 @@ await test('réunion interrompue : rouverte sur l’écran de fin, compte rendu 
   const note = await page.evaluate(() => window.LowsperApp.finalMarkdown);
   assert.match(note, /### Actions\n\n- \*\*\[00:00:05\] Participants :\*\* « Prévoyez une bâche/);
   assert.doesNotMatch(note, /### Décisions/);
+  // Le fichier téléchargé n'a pas ces retouches : l'écran le dit, puis en propose une copie
+  assert.equal(await page.textContent('#saved-title'), 'Retouches pas encore enregistrées');
+  assert.match(await page.textContent('#export-info'), /ne contient pas vos dernières retouches/);
+  const again = page.waitForEvent('download');
+  await page.click('#export-copy');
+  assert.match(fs.readFileSync(await (await again).path(), 'utf8'), /Prévoyez une bâche/);
+  await page.waitForSelector('#export-copy', { state: 'hidden' });
+  assert.equal(await page.textContent('#saved-title'), 'Note enregistrée');
   // Rechargée depuis l'écran de fin, sans passer par « Nouvelle réunion »
   await load();
   assert.equal(await page.isHidden('#recover'), true, 'déjà enregistrée : plus proposée');

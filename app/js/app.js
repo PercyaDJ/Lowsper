@@ -2107,6 +2107,8 @@
   }
 
   function reset() {
+    // Aucune retouche ne se perd en passant à la réunion suivante
+    if (isStale(app.transcript)) exportNote(app.transcript);
     L.Transcript.clearSaved();
     app.transcript = null;
     resetQuickNote();
@@ -2195,6 +2197,7 @@
           at: Date.now(),
           error: null,
           pending: null,
+          stale: false,
         });
         journal('note', { où: acc.kind === 'lowsper' ? 'lowsper-notes' : 'dossier', profil: profile.format });
         return ex;
@@ -2211,6 +2214,7 @@
       savedAs: n.name,
       at: Date.now(),
       pending: acc.state,
+      stale: false,
     });
     journal('note', { où: 'téléchargements', accès: acc.state });
     return ex;
@@ -2223,6 +2227,11 @@
     if (!t) return;
     app.finalMarkdown = noteOf(t).content;
     if (t === app.transcript && !(o && o.text === false)) renderDoneText();
+    if (t.export && t.export.where === 'telechargements') {
+      // Un fichier téléchargé ne se réécrit pas : l'écran le dit et propose une copie à jour
+      t.export.stale = true;
+      if (t === app.transcript) renderExport(t);
+    }
     if (!t.export || t.export.where !== 'dossier') return;
     clearTimeout(t.export.timer);
     t.export.timer = setTimeout(async () => {
@@ -2265,11 +2274,26 @@
             : tr('export.ask', { profile: profile.name });
       }
     } else box.textContent = '';
+    const stale = ex.where === 'telechargements' && ex.stale;
+    $('export-copy').hidden = !stale;
+    if (stale) box.textContent += tr('export.stale');
     if (ex.error) box.textContent += tr('export.writeError', { error: ex.error });
     box.hidden = !box.textContent;
     $('saved-card').hidden = false;
-    $('saved-card').dataset.state = ex.where ? 'ok' : ex.error ? 'error' : 'busy';
-    $('saved-title').textContent = tr(ex.where ? 'done.saved' : ex.error ? 'done.notSaved' : 'done.saving');
+    $('saved-card').dataset.state = stale ? 'error' : ex.where ? 'ok' : ex.error ? 'error' : 'busy';
+    $('saved-title').textContent = tr(
+      stale ? 'done.stale' : ex.where ? 'done.saved' : ex.error ? 'done.notSaved' : 'done.saving'
+    );
+  }
+
+  /** Retouches faites après le téléchargement, pas encore dans un fichier. */
+  const isStale = (t) => !!(t && t.export && t.export.where === 'telechargements' && t.export.stale);
+
+  async function saveCopy() {
+    const t = app.transcript;
+    if (!t) return;
+    await exportNote(t);
+    renderExport(t);
   }
 
   async function saveToFolder() {
@@ -2585,7 +2609,13 @@
   });
 
   window.addEventListener('beforeunload', (e) => {
-    if (app.state === 'recording' || app.state === 'finishing' || app.state === 'importing' || app.installing) {
+    if (
+      app.state === 'recording' ||
+      app.state === 'finishing' ||
+      app.state === 'importing' ||
+      app.installing ||
+      isStale(app.transcript)
+    ) {
       e.preventDefault();
       e.returnValue = '';
     }
@@ -3577,6 +3607,7 @@
   $('show-before').addEventListener('change', (e) => store.set('lowsper.opt.skipBefore', e.target.checked ? '0' : '1'));
   // Profils de sortie
   $('export-folder').addEventListener('click', saveToFolder);
+  $('export-copy').addEventListener('click', saveCopy);
   // « Enregistrer la note dans » : menu des profils (composant commun, menu.js)
   L.Menu.attach({
     button: $('place-btn'),

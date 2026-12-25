@@ -784,6 +784,7 @@
     'done.saved': 'Note enregistrée',
     'done.saving': 'Enregistrement de la note…',
     'done.notSaved': 'Note non enregistrée',
+    'done.stale': 'Retouches pas encore enregistrées',
     'done.next': 'Et maintenant ?',
     'done.summary': 'Obtenir un résumé',
     'done.summarySub': 'Copie le texte avec une consigne, à coller dans votre assistant IA.',
@@ -844,6 +845,8 @@
     'export.folder':
       'Dans le dossier « {folder} » (emplacement « {profile} ») : {file}. Vos modifications y sont ajoutées (dernière : {at}).',
     'export.downloads': 'Dans vos Téléchargements : {file}.',
+    'export.stale': ' Ce fichier ne contient pas vos dernières retouches.',
+    'export.copy': 'Enregistrer une copie à jour',
     'export.repick': 'Désigner à nouveau le dossier « {folder} » et y enregistrer la note',
     'export.alsoFolder': 'Enregistrer aussi dans le dossier « {folder} »',
     'export.forgotten':
@@ -1698,6 +1701,7 @@
     'done.saved': 'Note saved',
     'done.saving': 'Saving the note…',
     'done.notSaved': 'Note not saved',
+    'done.stale': 'Changes not saved yet',
     'done.next': 'What next?',
     'done.summary': 'Get a summary',
     'done.summarySub': 'Copies the text with instructions, to paste into your AI assistant.',
@@ -1753,6 +1757,8 @@
         : 'Word not found in this transcript. ') + 'Fix kept for the next meetings.',
     'export.folder': 'In the folder “{folder}” (place “{profile}”): {file}. Your changes are added to it (last: {at}).',
     'export.downloads': 'In your Downloads: {file}.',
+    'export.stale': ' This file does not contain your latest changes.',
+    'export.copy': 'Save an up-to-date copy',
     'export.repick': 'Choose the folder “{folder}” again and save the note there',
     'export.alsoFolder': 'Also save in the folder “{folder}”',
     'export.forgotten': ' The browser forgot access to the folder of the place “{profile}” (browsing data erased?).',

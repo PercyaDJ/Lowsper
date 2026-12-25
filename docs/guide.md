@@ -258,7 +258,8 @@ L'écran de fin l'affiche avant le texte, et vous le complétez sur place :
 - le **« + »** à côté d'un nom ajoute une phrase de cette réplique, comme décision, action ou question.
 
 La note est mise à jour avec vos choix si elle est dans un dossier. Si elle est partie dans vos Téléchargements,
-cliquez sur « Enregistrer une copie » pour la version relue.
+ce fichier ne change pas : l'écran affiche « Retouches pas encore enregistrées ». Cliquez alors sur
+« Enregistrer une copie à jour ».
 
 ![Écran de fin sur l'hebdo fictif : le compte rendu à relire, chaque phrase avec sa personne, son heure et « Retirer »](images/compte-rendu.png)
 
