@@ -708,6 +708,27 @@ main:has(> #view-done:not([hidden])) { max-width: 1200px; }
 .done-text .notice { margin: 0; }
 .done-hint { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--accent-soft); font-size: 15px; }
 .done-hint .ico { margin: 0; color: var(--link); }
+.done-cr { padding: 16px 18px; border: 1px solid var(--border); border-radius: 14px; }
+.done-cr h3 { margin: 0 0 4px; font-size: 18px; }
+.done-cr h3:focus { outline: none; }
+.done-cr h4 { margin: 14px 0 2px; font-size: 14px; color: var(--muted); }
+.done-cr p { margin: 0; }
+.done-cr ul { margin: 0; padding: 0; list-style: none; }
+.done-cr li { display: flex; align-items: center; gap: 12px; }
+.done-cr li + li { border-top: 1px solid var(--border); }
+.done-cr li .linkish { flex: none; padding: 8px 0; }
+.cr-see { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border: 0; background: none; color: var(--text); font: inherit; line-height: 1.4; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.cr-see:hover { color: var(--link); }
+.cr-see:focus-visible, .cr-add:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.cr-add { width: 28px; height: 28px; padding: 0; border: 1px solid var(--border); border-radius: 50%; background: none; color: var(--link); font: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
+.cr-form { display: flex; flex-direction: column; gap: 16px; padding: 16px 20px 20px; max-height: 70vh; overflow: auto; }
+.cr-form fieldset { margin: 0; padding: 0; border: 0; }
+.cr-form legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
+.cr-form label { display: block; padding: 7px 0; line-height: 1.4; }
+.cr-kinds { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.done-line.cited p { outline: 2px solid var(--accent); }
+.done-line:focus { outline: none; }
+.next-row:disabled { opacity: .55; cursor: default; }
 .done-lines { display: flex; flex-direction: column; gap: 18px; }
 .done-line { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; line-height: 1.5; }
 /* Répliques en bulles, comme des SMS (decision.md §52) : les autres en gris à gauche, vous (micro)

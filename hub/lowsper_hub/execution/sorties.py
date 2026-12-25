@@ -10,20 +10,30 @@ import io
 import json
 import re
 import sqlite3
+import zipfile
 from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime, timedelta
 from datetime import date as Date
 from email import policy
 from email.message import EmailMessage
-from typing import Any
+from typing import IO, Any
 
 from ..acces import espaces, propositions, reunions, savoir
 from ..acces.contexte import Conflit, Contexte, Invalide
 from ..acces.taches import ajouter as ajouter_tache
 from ..agents.chaine import faits_de, titre_de
-from ..agents.textes import DOSSIERS
+from ..agents.documents import compte_rendu
+from ..agents.textes import DOSSIERS, TEXTES, horodatage
 from ..savoir import faits as fiches_faits
-from ..savoir.fichiers import Coffre, FichierModifie, composer, differences, nom_de_fichier
+from ..savoir.fichiers import (
+    Coffre,
+    FichierModifie,
+    composer,
+    differences,
+    modifie_a_la_main,
+    nom_de_fichier,
+    texte_sur,
+)
 from ..validation.contenus import ELEMENTS
 
 
@@ -77,6 +87,14 @@ def executer(c: sqlite3.Connection, ctx: Contexte, pid: str, coffre: Coffre) -> 
         deja = ancienne.meta.get("sources")
         meta["sources"] = sorted({*meta["sources"], *(map(str, deja) if isinstance(deja, list) else ())})
     _ecrire(c, ctx, eid, coffre, pid, chemin, composer(meta, corps))
+    if p["type"] == "compte_rendu":
+        # Titre ou date corrigés : l'ancien fichier part, sauf si une personne l'a retouché
+        for x in savoir.lister(c, ctx, eid, "compte_rendu"):
+            if x["reunion_id"] == p["reunion_id"] and x["chemin"] != chemin:
+                ancien = coffre.lire_texte(x["chemin"])
+                if ancien is not None and not modifie_a_la_main(ancien):
+                    coffre.effacer(x["chemin"])
+                    savoir.oublier(c, ctx, eid, x["chemin"])
 
 
 def _ecrire(
@@ -124,6 +142,11 @@ def eml(objet: str, corps: str) -> bytes:
     return m.as_bytes()
 
 
+def empreinte_brouillon(k: dict[str, Any]) -> str:
+    """Empreinte du brouillon tel que le Hub l'écrit : un brouillon retouché ne l'a plus."""
+    return hashlib.sha256(eml(k["objet"], k["corps"]).replace(b"\r\n", b"\n")).hexdigest()
+
+
 def _brouillon(coffre: Coffre, dossier: str, k: dict[str, Any], p: dict[str, Any]) -> str:
     contenu = eml(k["objet"], k["corps"]).decode("ascii", "surrogateescape")
     base = nom_de_fichier(f"{p.get('reunion_date') or p['cree_le'][:10]} {k['objet']}")
@@ -137,6 +160,52 @@ def _brouillon(coffre: Coffre, dossier: str, k: dict[str, Any], p: dict[str, Any
             continue
         return chemin
     raise Conflit("trop_de_brouillons")
+
+
+# --- Réunion complète ------------------------------------------------------------------------------
+
+
+def reunion_md(c: sqlite3.Connection, ctx: Contexte, rid: str) -> tuple[str, str]:
+    """Nom de fichier et texte : ce qui est retenu, puis tout ce qui a été dit. Le Hub sait relire ce format.
+
+    Les notes prises et le texte d'avant correction suivent : rien de ce que le Hub sait de la réunion ne manque.
+    """
+    r = reunions.lire(c, ctx, rid)
+    langue, titre = str(espaces.lire(c, ctx, str(r["espace_id"]))["langue"]), titre_de(c, ctx, r)
+    faits = faits_de(c, ctx, rid)
+    decides = propositions.lister(c, ctx, str(r["espace_id"]), ("validee", "modifiee", "executee"), rid)
+    retenus = [faits[p["id"]] for p in decides if p["id"] in faits]
+    corps = compte_rendu(langue, titre, retenus, [])
+    lignes, textes = reunions.repliques(c, ctx, rid), TEXTES[langue]
+    paroles = "\n\n".join(
+        f"**[{horodatage(x['debut'])}] {texte_sur(str(x['nom']))} :** {texte_sur(str(x['texte']))}" for x in lignes
+    )
+    suite = [("notes", [_note(x) for x in str(r["notes"] or "").split("\n") if x.strip()])]
+    suite += [("origines", [f"- {horodatage(x['debut'])} {texte_sur(x['origine'])}" for x in lignes if x["origine"]])]
+    annexes = "".join(f"\n\n## {textes[k]}\n\n" + "\n".join(v) for k, v in suite if v)
+    meta = {"titre": str(r["titre"]), "date": str(r["date"] or ""), "projet": str(r["projet"])}
+    return f"{nom_de_fichier(titre)}.md", composer(meta, f"{corps}\n## {textes['transcription']}\n\n{paroles}{annexes}")
+
+
+def _note(ligne: str) -> str:
+    """Une note qui porte une heure est écrite comme Lowsper l'écrit : elle est relue à l'import."""
+    m = re.search(r"\b\d{1,2}:\d\d:\d\d\b", ligne)
+    return f"- **[{m[0]}]** {texte_sur(ligne)}" if m else f"- {texte_sur(ligne)}"
+
+
+def archive(c: sqlite3.Connection, ctx: Contexte, eid: str, coffre: Coffre, sortie: IO[bytes]) -> None:
+    """Tout l'espace en fichiers lisibles sans le Hub : les fiches telles quelles, et chaque réunion."""
+    dossier = TEXTES[str(espaces.lire(c, ctx, eid)["langue"])]["transcriptions"]
+    with zipfile.ZipFile(sortie, "w", zipfile.ZIP_DEFLATED) as z:
+        for chemin, contenu in coffre.fichiers():
+            z.writestr(chemin, contenu)
+        pris: set[str] = set()
+        for r in reunions.lister(c, ctx, eid):
+            nom, texte = reunion_md(c, ctx, str(r["id"]))
+            if nom.lower() in pris:
+                nom = f"{nom.removesuffix('.md')} {r['id']}.md"
+            pris.add(nom.lower())
+            z.writestr(f"{dossier}/{nom}", texte)
 
 
 # --- Exports ---------------------------------------------------------------------------------------

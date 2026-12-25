@@ -1,19 +1,23 @@
 """Réunions et répliques."""
 
+import difflib
 import hashlib
 import json
 import re
 import sqlite3
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date as Jour
 from pathlib import PurePosixPath
+from typing import Any
 
-from ..extraction.enrichir import nom_provisoire
+from ..extraction.elements import lire_phrase
+from ..extraction.enrichir import echeance_date, nom_provisoire
+from ..extraction.regles import phrases
 from ..journal.chaine import noter
 from . import espaces
 from .base import maintenant, nouvel_id, transaction
-from .contexte import Contexte, Introuvable, Invalide, Role
+from .contexte import Conflit, Contexte, Introuvable, Invalide, Role
 
 
 @dataclass(frozen=True)
@@ -121,10 +125,36 @@ def _ligne(c: sqlite3.Connection, ctx: Contexte, rid: str, role: Role = Role.LEC
 def remplacer_repliques(c: sqlite3.Connection, ctx: Contexte, rid: str, repliques: list[Replique]) -> None:
     _ligne(c, ctx, rid, Role.MEMBRE)
     with transaction(c):
+        # Une note relue garde les corrections faites ici, tant que sa phrase d'origine n'a pas changé
+        anciennes = c.execute("SELECT * FROM repliques WHERE reunion_id=? ORDER BY rang", (rid,)).fetchall()
+        corrigees = _corrigees(anciennes, repliques)
         c.execute("DELETE FROM repliques WHERE reunion_id=?", (rid,))
         _ajouter(c, rid, 0, repliques)
+        for rang, texte in corrigees.items():
+            c.execute("UPDATE repliques SET texte=?, origine=texte WHERE reunion_id=? AND rang=?", (texte, rid, rang))
+        repliques = [replace(x, texte=corrigees.get(i, x.texte)) for i, x in enumerate(repliques)]
         _recaler(c, rid, repliques)
         reindexer(c, ctx, rid)
+
+
+def _corrigees(anciennes: list[sqlite3.Row], nouvelles: list[Replique]) -> dict[int, str]:
+    """Corrections à reprendre, par rang. Une phrase dite plusieurs fois n'est corrigée que là où elle l'était."""
+    avant: dict[tuple[str, str], list[sqlite3.Row]] = {}
+    apres: dict[tuple[str, str], list[int]] = {}
+    for x in anciennes:
+        dit = x["origine"] or x["texte"]
+        for cle in (("", dit), (x["intervenant"], dit)):
+            avant.setdefault(cle, []).append(x)
+    for i, r in enumerate(nouvelles):
+        for cle in (("", r.texte), (r.intervenant, r.texte)):
+            apres.setdefault(cle, []).append(i)
+    sortie: dict[int, str] = {}
+    for cle, lignes in avant.items():
+        rangs = apres.get(cle, [])
+        # Autant de fois avant et après : la même place. Sinon, dans le doute, le texte de la note est gardé
+        if len(rangs) == len(lignes) and (cle[0] or len(rangs) == 1):
+            sortie |= {i: str(x["texte"]) for i, x in zip(rangs, lignes, strict=True) if x["origine"]}
+    return sortie
 
 
 def _recaler(c: sqlite3.Connection, rid: str, repliques: list[Replique]) -> None:
@@ -143,7 +173,7 @@ def _recaler(c: sqlite3.Connection, rid: str, repliques: list[Replique]) -> None
 
 def _ajouter(c: sqlite3.Connection, rid: str, rang: int, repliques: list[Replique]) -> None:
     c.executemany(
-        "INSERT INTO repliques VALUES (?,?,?,?,?,?)",
+        "INSERT INTO repliques (reunion_id, rang, debut, fin, intervenant, texte) VALUES (?,?,?,?,?,?)",
         [(rid, rang + i, r.debut, r.fin, r.intervenant, r.texte) for i, r in enumerate(repliques)],
     )
 
@@ -201,7 +231,8 @@ def repliques(c: sqlite3.Connection, ctx: Contexte, rid: str) -> list[sqlite3.Ro
     """Répliques avec le nom affiché (nom donné à la main, sinon celui de la source)."""
     _ligne(c, ctx, rid)
     return c.execute(
-        "SELECT r.rang, r.debut, r.fin, r.intervenant AS cle, coalesce(i.nom, r.intervenant) AS nom, r.texte"
+        "SELECT r.rang, r.debut, r.fin, r.intervenant AS cle, coalesce(i.nom, r.intervenant) AS nom, r.texte,"
+        " r.origine"
         " FROM repliques r LEFT JOIN intervenants i ON i.reunion_id=r.reunion_id AND i.cle=r.intervenant"
         " WHERE r.reunion_id=? ORDER BY r.rang",
         (rid,),
@@ -241,18 +272,134 @@ def projets(c: sqlite3.Connection, ctx: Contexte, espace_id: str) -> list[str]:
     ]
 
 
-def modifier(c: sqlite3.Connection, ctx: Contexte, rid: str, titre: str, date: str | None, projet: str) -> None:
+_A_ECRIRE = ("controlee", "validee", "modifiee")
+
+
+def _suivre_contenus(c: sqlite3.Connection, rid: str, changer: Callable[[dict[str, Any], sqlite3.Row], None]) -> None:
+    """Change les propositions pas encore écrites : une validation en attente du travailleur suit aussi."""
+    for p in c.execute(
+        "SELECT id, rang, etat, contenu, contenu_final FROM propositions WHERE reunion_id=? AND citation NOT NULL"
+        " AND etat IN (?,?,?)",
+        (rid, *_A_ECRIRE),
+    ).fetchall():
+        contenus = []
+        for brut in (p["contenu"], p["contenu_final"]):
+            k = json.loads(brut) if brut else None
+            if k:
+                changer(k, p)
+            contenus.append(json.dumps(k, ensure_ascii=False) if k else None)
+        c.execute("UPDATE propositions SET contenu=?, contenu_final=? WHERE id=?", (*contenus, p["id"]))
+
+
+def modifier(
+    c: sqlite3.Connection, ctx: Contexte, rid: str, titre: str, date: str | None, projet: str,
+    lu: dict[str, str] | None = None,
+) -> None:  # fmt: skip
+    """lu : ce que la personne avait sous les yeux. Un champ changé entre-temps par une autre doit être relu."""
     r = _ligne(c, ctx, rid, Role.MEMBRE)
     with transaction(c):
+        if any(str(r[k] or "") != v for k, v in (lu or {}).items() if k in ("titre", "date", "projet")):
+            raise Conflit("contenu_change")
         c.execute(
             "UPDATE reunions SET titre=?, date=?, projet=?, maj_le=? WHERE id=?",
-            (_titre(titre), _date(date), " ".join(projet.split())[:80], maintenant(), rid),
+            (_titre(titre), _date(date), propre := " ".join(projet.split())[:80], maintenant(), rid),
         )
+
+        def changer(k: dict[str, Any], _: sqlite3.Row) -> None:
+            if k.get("projet") == r["projet"]:
+                k["projet"] = propre
+            if k.get("echeance_dite") and k["echeance"] == echeance_date(k["echeance_dite"], r["date"]):
+                # « vendredi » dépend du jour de la réunion
+                k["echeance"] = echeance_date(k["echeance_dite"], _date(date))
+
+        _suivre_contenus(c, rid, changer)
         reindexer(c, ctx, rid)
         noter(c, ctx.acteur, "reunion_modifiee", r["espace_id"], rid)
 
 
-def renommer(c: sqlite3.Connection, ctx: Contexte, rid: str, cle: str, nom: str) -> None:
+def _suivre(citation: str, avant: str, apres: str) -> str | None:
+    """La même phrase dans le texte corrigé : même place, sinon la plus ressemblante. Jamais une autre phrase."""
+    if citation in apres:
+        return citation
+    anciennes, nouvelles = phrases(avant), phrases(apres)
+    notes = [difflib.SequenceMatcher(None, citation.lower(), p.lower()).ratio() for p in nouvelles]
+    if citation in anciennes and len(anciennes) == len(nouvelles) and notes[i := anciennes.index(citation)] >= 0.6:
+        return nouvelles[i]
+    note, phrase = max(zip(notes, nouvelles, strict=True), default=(0.0, ""))
+    return phrase if note >= 0.6 else None
+
+
+def corriger(
+    c: sqlite3.Connection, ctx: Contexte, rid: str, rang: int, texte: str, lu: str, cle_de: Callable[[str, str], str]
+) -> list[tuple[str, str, str, dict[str, tuple[str, str]]]]:
+    """Une personne corrige ce que la machine a mal entendu. Le texte d'origine est gardé à côté.
+
+    lu : texte affiché à cette personne. Retourne les citations qui ont suivi : (proposition, avant, après, ce qui en
+    était lu). « vendredi » corrigé en « mardi » change l'échéance, sauf si une personne l'a réglée elle-même.
+    """
+    r = _ligne(c, ctx, rid, Role.MEMBRE)
+    ctx.exiger_humain()
+    propre = " ".join(texte.split())
+    if not propre:
+        raise Invalide("texte_vide")
+    suivies = []
+    with transaction(c):
+        if r["etat"] in ("attente", "transcription"):
+            raise Conflit("reunion_en_cours")
+        x = c.execute(
+            "SELECT r.texte, r.origine, coalesce(i.nom, r.intervenant) AS qui FROM repliques r"
+            " LEFT JOIN intervenants i ON i.reunion_id=r.reunion_id AND i.cle=r.intervenant"
+            " WHERE r.reunion_id=? AND r.rang=?",
+            (rid, rang),
+        ).fetchone()
+        if not x:
+            raise Introuvable
+        if x["texte"] != lu:
+            raise Conflit("contenu_change")
+        origine = x["origine"] or x["texte"]
+        c.execute(
+            "UPDATE repliques SET texte=?, origine=? WHERE reunion_id=? AND rang=?",
+            (propre, None if propre == origine else origine, rid, rang),
+        )
+        for p in c.execute(
+            "SELECT id, type, citation, contenu, contenu_final FROM propositions"
+            " WHERE reunion_id=? AND rang=? AND citation NOT NULL",
+            (rid, rang),
+        ).fetchall():
+            nouvelle = _suivre(p["citation"], x["texte"], propre)
+            if nouvelle == p["citation"]:
+                continue
+            cle = cle_de(rid, nouvelle or "")
+            if (
+                nouvelle is None
+                or c.execute(
+                    "SELECT 1 FROM propositions WHERE espace_id=? AND cle=? AND id<>?", (r["espace_id"], cle, p["id"])
+                ).fetchone()
+            ):
+                c.execute("UPDATE propositions SET perimee=1 WHERE id=?", (p["id"],))
+                continue
+            contenus = []
+            ancien, neuf = (lire_phrase(p["type"], y, x["qui"], r["date"]) for y in (p["citation"], nouvelle))
+            lus = {k: (ancien[k], neuf[k]) for k in ("echeance", "responsable") if ancien[k] != neuf[k]}
+            for brut in (p["contenu"], p["contenu_final"]):
+                k = json.loads(brut) if brut else None
+                if k and k.get("texte") == p["citation"]:
+                    k["texte"] = nouvelle
+                    # Chaque champ encore tel que le Hub l'avait lu ; ce qu'une personne a réglé reste
+                    k |= {n: v for n, v in neuf.items() if n in k and k[n] == ancien[n]}
+                contenus.append(json.dumps(k, ensure_ascii=False) if k else None)
+            c.execute(
+                "UPDATE propositions SET citation=?, cle=?, contenu=?, contenu_final=? WHERE id=?",
+                (nouvelle, cle, *contenus, p["id"]),
+            )
+            suivies.append((str(p["id"]), str(p["citation"]), nouvelle, lus))
+        reindexer(c, ctx, rid)
+        noter(c, ctx.acteur, "replique_corrigee", r["espace_id"], rid, rang=rang)
+    return suivies
+
+
+def renommer(c: sqlite3.Connection, ctx: Contexte, rid: str, cle: str, nom: str) -> tuple[str, str, set[int], bool]:
+    """Retourne l'ancien nom, le nouveau, les rangs que cette voix a dits, et si une autre porte l'ancien nom."""
     r = _ligne(c, ctx, rid, Role.MEMBRE)
     nom = re.sub(r"[\[\]|#*_`<>]", "", " ".join(nom.split()))[:60].strip()
     with transaction(c):
@@ -271,16 +418,10 @@ def renommer(c: sqlite3.Connection, ctx: Contexte, rid: str, cle: str, nom: str)
             (rid, cle, avant),
         ).fetchone()
         siens = {x[0] for x in c.execute("SELECT rang FROM repliques WHERE reunion_id=? AND intervenant=?", (rid, cle))}
-        for p in c.execute(
-            "SELECT id, rang, contenu FROM propositions WHERE reunion_id=? AND etat='controlee'", (rid,)
-        ).fetchall():
-            contenu = json.loads(p["contenu"])
-            if contenu.get("responsable") == avant and (not partage or p["rang"] in siens):
-                contenu["responsable"] = apres
-                c.execute(
-                    "UPDATE propositions SET contenu=? WHERE id=?",
-                    (json.dumps(contenu, ensure_ascii=False), p["id"]),
-                )
+
+        def changer(k: dict[str, Any], p: sqlite3.Row) -> None:
+            if k.get("responsable") == avant and (not partage or p["rang"] in siens):
+                k["responsable"] = apres
                 if nom_provisoire(apres):
                     c.execute(
                         "INSERT INTO objections VALUES (?,'responsable_a_nommer',2,'regles',NULL)"
@@ -291,7 +432,10 @@ def renommer(c: sqlite3.Connection, ctx: Contexte, rid: str, cle: str, nom: str)
                     c.execute(
                         "DELETE FROM objections WHERE proposition_id=? AND code='responsable_a_nommer'", (p["id"],)
                     )
+
+        _suivre_contenus(c, rid, changer)
         noter(c, ctx.acteur, "intervenant_renomme", r["espace_id"], rid)
+    return avant, apres, siens, bool(partage)
 
 
 def avancer(

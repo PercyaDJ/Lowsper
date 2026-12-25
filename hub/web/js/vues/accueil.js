@@ -4,7 +4,9 @@ import { annoncer, champ, choix, dialogue, h, icone } from '../dom.js';
 import * as micro from '../enregistreur.js';
 import * as envois from '../envois.js';
 import { dateLongue, duree, erreurLisible, minutes, t } from '../i18n.js';
+import { dessiner as dessinerJour } from './aujourdhui.js';
 
+const NOTES = ['md', 'txt', 'vtt', 'srt'];
 const EN_COURS = ['attente', 'transcription', 'analyse'];
 const jourLocal = () => {
   const d = new Date();
@@ -16,9 +18,10 @@ export async function montrer(zone, { route }) {
   if (route === 'enregistrer') return enregistrer(zone);
   const attente = h('section', { 'aria-live': 'polite' });
   const liste = h('section', { 'aria-labelledby': 't-reunions' });
+  const jour = h('section', { 'aria-labelledby': 't-jour' });
   zone.append(h('h1', {}, t('accueil.titre')));
   if (peut('membre')) zone.append(actions());
-  zone.append(attente, liste);
+  zone.append(attente, jour, liste);
 
   let minuteur;
   const file = async () => attente.replaceChildren(...(await fileLocale()));
@@ -44,6 +47,7 @@ export async function montrer(zone, { route }) {
   await file().catch(() => {});
   try {
     await lire();
+    await dessinerJour(jour);
   } catch (e) {
     // Sans réseau, enregistrer reste possible : seule la liste manque
     if (e.code !== 'hors_ligne') throw e;
@@ -61,7 +65,7 @@ function actions() {
   const { extensions } = etat.session.limites;
   const fichier = h('input', {
     type: 'file', hidden: true, id: 'fichier', multiple: true,
-    accept: [...extensions, 'md', 'sqlite'].map((x) => `.${x}`).join(',') + ',audio/*',
+    accept: [...extensions, ...NOTES, 'sqlite'].map((x) => `.${x}`).join(',') + ',audio/*',
     onchange: async (e) => {
       for (const f of e.target.files) await deposer(f);
       e.target.value = '';
@@ -89,7 +93,7 @@ function actions() {
 
 async function deposer(f) {
   const ext = f.name.split('.').pop().toLowerCase();
-  const genre = ext === 'md' ? 'note' : ['sqlite', 'db', 'sqlite3'].includes(ext) ? 'meetily' : 'audio';
+  const genre = NOTES.includes(ext) ? 'note' : ['sqlite', 'db', 'sqlite3'].includes(ext) ? 'meetily' : 'audio';
   const { extensions, audio_mo: mo } = etat.session.limites;
   if (genre === 'audio' && !extensions.includes(ext)) return annoncer(erreurLisible('format_non_pris_en_charge'));
   if (genre === 'audio' && f.size > mo * 1024 * 1024) return annoncer(erreurLisible('fichier_trop_grand'));
@@ -251,6 +255,10 @@ function pendant() {
       h('meter', { id: 'niveau', min: '0', max: '1', 'aria-label': t('micro.niveau') }),
       (erreur || coupe) && h('p', { class: 'erreur', role: 'alert' }, erreur ? erreurLisible(erreur) : t('micro.coupe')),
       h('p', { class: 'fin' }, t('micro.gardez')),
+      h('button', { class: 'btn large', type: 'button', disabled: pause || !!coupe, onclick: (e) => {
+        e.currentTarget.lastChild.textContent = t('micro.marques', { n: micro.marquer() });
+        annoncer(t('micro.marque', { t: minutes(micro.ecoule()) }));
+      } }, icone('marque'), h('span', {}, t('micro.marquer'))),
       h('div', { class: 'boutons' },
         h('button', { class: 'btn', type: 'button', onclick: micro.basculerPause, disabled: !!coupe }, t(pause ? 'micro.reprendre' : 'micro.pause')),
         h('button', { class: 'btn principal', type: 'button', onclick: () => finir(true) }, t('micro.terminer'))),

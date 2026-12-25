@@ -64,6 +64,12 @@ def test_aucune_route_ne_livre_rien(deux):
         "question": {"question": f"Où en est {SECRET} ?"},
         "statut": {"chemin": chemin_fiche, "statut": "faite"},
         "reporting": {"projet": SECRET},
+        "relecture": {"decisions": [{"id": ids["pid"], "decision": "valider", "version": "x"}]},
+        "elements": {"rang": 0, "texte": "Je m'en occupe vendredi.", "type": "action"},
+        "repliques/{rang}": {"texte": "autre", "lu": "x"},
+        "/fiche": {"chemin": chemin_fiche, "titre": "autre"},
+        "remplacer": {"ancienne": chemin_fiche, "nouvelle": None},
+        "ecarter": {"cle": "0" * 32},
     }
     moi = alice("GET", "/session", 200)["id"]
     essayees = 0
@@ -76,7 +82,7 @@ def test_aucune_route_ne_livre_rien(deux):
             ref = lambda x, vrai=vrai: x if vrai else secrets.token_hex(8)  # noqa: E731
             chemin = r.path.format(
                 eid=ref(eb), rid=ref(ids["rid"]), pid=ref(ids["pid"]), envoi=ref(envoi), jid=ref(jeton),
-                uid=moi, position=0,
+                uid=moi, position=0, rang=0,
             )  # fmt: skip
             cle = next((k for k in sorted(corps, key=len, reverse=True) if r.path.endswith(k)), None)
             for m in r.methods - {"HEAD"}:
@@ -150,6 +156,13 @@ def test_lecteur_ne_modifie_rien(deux):
         ("DELETE", f"/reunions/{ids['rid']}", None),
         ("POST", f"/espaces/{eb}/reporting", {"projet": SECRET}),
         ("POST", f"/espaces/{eb}/statut", {"chemin": "Actions/x.md", "statut": "faite"}),
+        ("POST", f"/reunions/{ids['rid']}/elements", {"rang": 0, "texte": "x", "type": "action"}),
+        ("POST", f"/reunions/{ids['rid']}/ia", None),
+        ("PUT", f"/reunions/{ids['rid']}/repliques/0", {"texte": "x", "lu": "x"}),
+        ("PATCH", f"/espaces/{eb}/fiche", {"chemin": "Actions/x.md", "titre": "x"}),
+        ("DELETE", f"/espaces/{eb}/fiche?chemin=x", None),
+        ("POST", f"/espaces/{eb}/memoire/ecarter", {"cle": "0" * 32}),
+        ("POST", f"/espaces/{eb}/memoire/remplacer", {"ancienne": "a", "nouvelle": None}),
         ("PUT", f"/espaces/{eb}/reglages", {"vocabulaire": "x", "dossier_notes": ""}),
         ("POST", "/espaces", {"nom": "x"}),
         ("POST", "/utilisateurs", {"identifiant": "xx", "nom": "x"}),
@@ -166,6 +179,10 @@ def test_jeton_limite_a_un_espace_et_sans_decision(deux):
     assert h.get(f"/api/espaces/{ea}/reunions").status_code == 404
     pid = objets(hub)["pid"]
     assert h.post(f"/api/propositions/{pid}/decision", json={"decision": "valider"}).status_code == 403
+    rid = objets(hub)["rid"]
+    d = {"decisions": [{"id": pid, "decision": "valider", "version": "x"}]}
+    assert h.post(f"/api/reunions/{rid}/relecture", json=d).status_code == 403
+    assert h.post(f"/api/reunions/{rid}/elements", json={"rang": 0, "texte": "x", "type": "action"}).status_code == 403
     assert h.post("/api/jetons", json={"espace_id": eb, "nom": "y"}).status_code == 403
     assert h.get("/api/journal").status_code == 403
     bruno("DELETE", f"/jetons/{j['id']}", 204)

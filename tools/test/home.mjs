@@ -9,10 +9,12 @@
 //    « Ne plus afficher » ; Entrée dans le nom suit le même chemin.
 // 4. « Nombre de personnes » dans les paramètres : gardé, vide par défaut (automatique).
 // 5. Navigateur sans accès au dossier Lowsper : « Choisir le dossier Lowsper » proposé (§52).
+// 6. Réunion interrompue rouverte sur l'écran de fin ; compte rendu relu sur place et copié (§69).
 // Aucune erreur de page, aucune requête réseau.
 //
 // Usage : node test/home.mjs   (CHROMIUM_PATH si besoin ; aucun modèle requis)
 import { chromium } from 'playwright-core';
+import fs from 'node:fs';
 import { cp, mkdir, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -122,6 +124,89 @@ await test('menu « Enregistrer la note dans » : coche, dossier, clavier, choix
   // Gardé après rechargement
   await load();
   assert.equal(await page.textContent('#place-current'), 'Travail');
+});
+
+await test('réunion interrompue : rouverte sur l’écran de fin, compte rendu relu puis copié', async () => {
+  await page.evaluate(() => {
+    const L = window.Lowsper;
+    const t = new L.Transcript({
+      title: 'Point fictif',
+      sources: ['me', 'others'],
+      startedAt: Date.UTC(2026, 9, 5, 9),
+    });
+    t.addSegment(
+      'others',
+      { start: 5, end: 12, speech: 7 },
+      {
+        chunks: [{ from: 0, to: 7, text: 'Bon, on garde le tarif actuel. Prévoyez une bâche pour samedi.' }],
+      }
+    );
+    t.addSegment(
+      'me',
+      { start: 20, end: 24, speech: 4 },
+      {
+        chunks: [{ from: 0, to: 4, text: 'Je relance le sponsor par écrit cette semaine.' }],
+      }
+    );
+    // Parole simultanée au premier passage, restée en version rapide
+    t.addSegment(
+      'me',
+      { start: 4, end: 13, speech: 9 },
+      { chunks: [{ from: 0, to: 9, text: 'Oui, tout à fait.' }] },
+      null,
+      { draft: true }
+    );
+    t.save();
+  });
+  await load();
+  const file = page.waitForEvent('download');
+  await page.click('#recover-open');
+  await page.waitForSelector('#view-done:not([hidden])');
+  await file;
+  const items = () => page.$$eval('#done-cr-list .cr-see', (b) => b.map((x) => x.firstChild.textContent));
+  assert.deepEqual(await items(), ['Bon, on garde le tarif actuel.', 'Je relance le sponsor par écrit cette semaine.']);
+  // Voir le passage, retirer, ajouter une phrase que les règles ont manquée
+  await page.click('#done-cr-list li .cr-see');
+  assert.match(await page.textContent('.done-line.cited'), /tarif actuel/);
+  await page.click('#done-cr-list li:first-child .linkish');
+  assert.deepEqual(await items(), ['Je relance le sponsor par écrit cette semaine.']);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'done-cr-title');
+  // Un retrait par erreur se défait d'un clic
+  await page.click('#cr-undo');
+  assert.equal((await items()).length, 2);
+  assert.equal(await page.isVisible('#cr-undo'), false);
+  await page.click('#done-cr-list li:first-child .linkish');
+  // Passage resté en version rapide : dit à l'écran et dans la note
+  assert.match(await page.textContent('#drafts'), /1 passage est resté en version rapide/);
+  assert.match(await page.evaluate(() => window.LowsperApp.finalMarkdown), /\*\*Version rapide\*\* : 1 passage/);
+  await page.click('.done-line:has-text("tarif") .cr-add');
+  await page.check('#cr-sentences label:nth-child(2) input');
+  await page.click('#cr-form button[type="submit"]');
+  assert.deepEqual(await items(), [
+    'Prévoyez une bâche pour samedi.',
+    'Je relance le sponsor par écrit cette semaine.',
+  ]);
+  // Copié sans Markdown ; la note porte la même relecture
+  await page.evaluate(() => (navigator.clipboard.writeText = async (x) => void (window.__copied = x)));
+  await page.click('#copy-cr');
+  assert.equal(
+    await page.evaluate(() => window.__copied),
+    'Compte rendu : Point fictif, 5 octobre 2026\n\nActions\n- Participants : « Prévoyez une bâche pour samedi. »\n- Vous : « Je relance le sponsor par écrit cette semaine. »\n'
+  );
+  const note = await page.evaluate(() => window.LowsperApp.finalMarkdown);
+  assert.match(note, /### Actions\n\n- \*\*\[00:00:05\] Participants :\*\* « Prévoyez une bâche/);
+  assert.doesNotMatch(note, /### Décisions/);
+  // Le fichier téléchargé n'a pas ces retouches : l'écran le dit, puis en propose une copie
+  assert.equal(await page.textContent('#saved-title'), 'Retouches pas encore enregistrées');
+  assert.match(await page.textContent('#export-info'), /ne contient pas vos dernières retouches/);
+  const again = page.waitForEvent('download');
+  await page.click('#export-copy');
+  assert.match(fs.readFileSync(await (await again).path(), 'utf8'), /Prévoyez une bâche/);
+  await page.waitForSelector('#export-copy', { state: 'hidden' });
+  assert.equal(await page.textContent('#saved-title'), 'Note enregistrée');
+  // Rechargée depuis l'écran de fin, sans passer par « Nouvelle réunion »
+  await load();
+  assert.equal(await page.isHidden('#recover'), true, 'déjà enregistrée : plus proposée');
 });
 
 await test('« Nouvel emplacement… » : un nouvel emplacement, sa page ouverte dans les paramètres', async () => {

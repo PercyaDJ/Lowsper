@@ -150,6 +150,25 @@ class Coffre:
             Path(tmp).unlink(missing_ok=True)
             raise
 
+    def fichiers(self) -> Iterator[tuple[str, bytes]]:
+        """Fiches et brouillons, octet pour octet. Mêmes exclusions que la lecture."""
+        for p in sorted(self.racine.rglob("*")) if self.racine.is_dir() else []:
+            rel = p.relative_to(self.racine).as_posix()
+            if p.suffix not in (".md", ".eml") or any(m.startswith(".") for m in rel.split("/")):
+                continue
+            try:
+                self._chemin(rel)
+                if p.is_file():
+                    yield rel, p.read_bytes()
+            except (Invalide, OSError):
+                continue
+
+    def effacer(self, relatif: str) -> None:
+        p = self._chemin(relatif)
+        if not p.name.endswith((".md", ".eml")):
+            raise Invalide("chemin_interdit")
+        p.unlink(missing_ok=True)
+
     def parcourir(self) -> Iterator[Fiche]:
         """Toutes les fiches lisibles. Les liens symboliques et les dossiers cachés sont ignorés."""
         if not self.racine.is_dir():
@@ -164,6 +183,26 @@ class Coffre:
                 continue
             if f:
                 yield f
+
+
+def tout_lisible(coffre: Coffre) -> bool:
+    """Aucune fiche illisible ou à l'en-tête cassé : ce qui manque à la lecture a donc vraiment disparu."""
+    lues = {f.chemin: f for f in coffre.parcourir()}
+    return all(
+        chemin in lues and (lues[chemin].meta or not contenu.startswith(b"---"))
+        for chemin, contenu in coffre.fichiers()
+        if chemin.endswith(".md")
+    )
+
+
+def regler_entete(texte: str, champ: str, valeur: Any) -> str:
+    """Remplace ou ajoute une seule ligne d'en-tête, sans toucher au reste du fichier."""
+    ligne = f"{champ}:{_yaml(valeur)}"
+    fin = texte.find("\n---", 4)
+    if not texte.startswith("---\n") or fin < 0:
+        raise Invalide("fiche_sans_statut")
+    tete, n = re.subn(rf"^{champ}:.*$", lambda _: ligne, texte[:fin], count=1, flags=re.M)
+    return (tete if n else f"{tete}\n{ligne}") + texte[fin:]
 
 
 STATUTS = ("ouverte", "faite", "abandonnee")

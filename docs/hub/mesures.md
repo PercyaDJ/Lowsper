@@ -179,6 +179,44 @@ agents, le cas le plus exposé.
 | Une question à Qwen 3.5, dans le conteneur livré | 78 s, une autre IA tournant en même temps | dans le navigateur |
 | Image de l'application | 609 Mo | `docker images` |
 
+### L'IA à la demande
+
+Conteneur Ollama livré, Qwen 3.5 4B, limité à deux cœurs, sur la machine décrite plus haut (`docker stats`).
+Réunion fictive « hebdo », 408 mots, lue par l'agent d'extraction. Une seule mesure, 25 décembre 2026.
+
+| Moment | Mémoire | Processeur |
+|---|---|---|
+| Au repos, aucun modèle chargé | 118 Mo | 0 % |
+| Juste après la lecture (69 s) | 3,9 Go | en baisse |
+| Cinq secondes après la libération | 125 Mo | 0 % |
+
+Un serveur de 4 Go n'a donc pas la place d'accueillir cette IA en plus du Hub. Sans le profil `ia`, ce conteneur
+n'existe pas.
+
+## Passages oubliés et liens entre réunions
+
+Mesuré le 25 décembre 2026 sur `tests/evals/reunions-suivies.json` : quatre projets fictifs, seize réunions
+de langue orale, écrites par un agent qui n'avait pas lu les règles, avec leur réponse attendue. Deux projets
+ont servi au réglage de la recherche ; les deux autres, jamais lus, donnent la mesure finale.
+Commandes : `.venv/bin/python tests/evals/eval_memoire.py`, puis `--moitie final`.
+
+| | Moitié de réglage | Moitié finale |
+|---|---|---|
+| Éléments de la référence retrouvés par les règles | 21 sur 63 | 19 sur 61 |
+| Oubliés, puis montrés comme « peut-être oubliés » | 8 sur 42, parmi 32 passages | 6 sur 42, parmi 23 passages |
+| Questions posées d'elles-mêmes à l'accueil | 1, fausse | 3, dont 2 justes |
+| Vrais liens ainsi trouvés | 0 sur 25 | 2 sur 22 |
+| « En a-t-on reparlé ? » : bon passage parmi les trois montrés | 16 sur 29 | 15 sur 26 |
+
+- **Les règles seules retrouvent un élément sur trois** dans une conversation naturelle, contre 61 % sur le jeu
+  d'extraction plus haut, plus proche d'un compte rendu. Ici, la référence compte aussi l'implicite (« j'ai
+  compris, je m'y remets »). Relire et ajouter reste donc nécessaire.
+- **Les rappels automatiques sont presque muets** : on ne redit pas les mêmes mots d'une réunion à l'autre.
+  Baisser leur seuil ne sert à rien : sur la moitié de réglage, le score qui garde 20 vrais liens sur 22
+  laisse aussi passer 66 fausses paires sur 79.
+- **Chercher à la demande marche mieux qu'affirmer** : la personne lit trois passages et juge.
+- Un seul auteur, un modèle de langue, a écrit les réunions et leurs réponses : ce n'est pas une vraie équipe.
+
 ## Pas mesuré
 
 - **Le temps gagné** : il faut de vrais utilisateurs. Protocole dans

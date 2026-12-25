@@ -70,6 +70,7 @@ class OptionsReunion(_Corps):
     heure: Annotated[str, StringConstraints(pattern=r"^\d\d:\d\d$")] | None = None
     projet: Ligne = ""
     langue: Literal["", "fr", "en"] = ""
+    marques: Annotated[list[Annotated[int, Field(ge=0, le=100_000)]], Field(max_length=200)] = []
 
 
 class NouvelEnvoi(_Corps):
@@ -87,6 +88,7 @@ class ReunionModifiee(_Corps):
     titre: Ligne
     date: Ligne | None
     projet: Ligne = ""
+    lu: dict[Ligne, Ligne] = {}
 
 
 class Intervenant(_Corps):
@@ -100,6 +102,51 @@ class Decision(_Corps):
     motif: Ligne | None = None
     commentaire: Annotated[str, StringConstraints(max_length=500)] = ""
     version: Ligne | None = None  # celle de la proposition affichée ; exigée, sauf pour rouvrir
+
+
+class Tri(_Corps):
+    id: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{16}$")]
+    decision: Literal["valider", "rejeter"]
+    motif: Ligne | None = None
+    version: Ligne
+
+
+class Relecture(_Corps):
+    decisions: Annotated[list[Tri], Field(min_length=1, max_length=500)]
+
+
+class Phrase(_Corps):
+    rang: Annotated[int, Field(ge=0, le=1_000_000)]
+    texte: Annotated[str, StringConstraints(min_length=1, max_length=4000)]
+    type: Literal["decision", "action", "risque", "question"]
+
+
+class Correction(_Corps):
+    texte: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100_000)]
+    lu: Annotated[str, StringConstraints(max_length=100_000)]  # texte affiché avant la correction
+
+
+Chemin = Annotated[str, StringConstraints(min_length=1, max_length=400)]
+
+
+class FicheCorrigee(_Corps):
+    chemin: Chemin
+    titre: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)] | None = None
+    responsable: Ligne | None = None
+    echeance: Annotated[str, StringConstraints(pattern=r"^(\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01]))?$")] | None = (
+        None
+    )
+    projet: Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)] | None = None
+    lu: dict[Ligne, Annotated[str, StringConstraints(max_length=300)]] = {}
+
+
+class Remplacement(_Corps):
+    ancienne: Chemin
+    nouvelle: Chemin | None
+
+
+class Ecart(_Corps):
+    cle: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{32}$")]
 
 
 class Question(_Corps):

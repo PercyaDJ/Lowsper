@@ -74,14 +74,14 @@ def proposer(
         texte = json.dumps(propre, ensure_ascii=False)
         if versions:
             toutes = c.execute(
-                "SELECT cle, etat, contenu, contenu_final FROM propositions"
+                "SELECT cle, etat, contenu, contenu_final, perimee FROM propositions"
                 " WHERE espace_id=? AND (cle=? OR cle GLOB ?) ORDER BY rowid",
                 (espace_id, cle, f"{cle}:*"),
             ).fetchall()
             if toutes and toutes[-1]["etat"] == "controlee":
                 cle = toutes[-1]["cle"]
             elif toutes:
-                if texte in (toutes[-1]["contenu"], toutes[-1]["contenu_final"]):
+                if not toutes[-1]["perimee"] and texte in (toutes[-1]["contenu"], toutes[-1]["contenu_final"]):
                     return None
                 cle = f"{cle}:{len(toutes) + 1}"
         ancien = c.execute(
@@ -95,6 +95,10 @@ def proposer(
         )
         if ancien:
             c.execute("UPDATE propositions SET perimee=0 WHERE id=?", (ancien["id"],))
+            if ancien["etat"] == "controlee" and ancien["origine"] == "personne" and origine != "personne":
+                # Choisi par une personne : une nouvelle analyse ne change ni sa catégorie, ni ses mots
+                c.execute("UPDATE propositions SET rang=? WHERE id=?", (rang, ancien["id"]))
+                return str(ancien["id"])
             if ancien["etat"] != "controlee":
                 if rang is not None:
                     c.execute("UPDATE propositions SET rang=? WHERE id=?", (rang, ancien["id"]))
@@ -153,7 +157,8 @@ def perimer_absentes(
             ).fetchall():
                 if p["cle"] in cles:
                     continue
-                protegee = p["etat"] != "controlee" or (garder_ia and p["origine"] == "ia")
+                protegee = p["etat"] != "controlee" or p["origine"] == "personne"
+                protegee = protegee or (garder_ia and p["origine"] == "ia")
                 if not protegee or not any(p["citation"] in x for x in textes):
                     c.execute("UPDATE propositions SET perimee=1 WHERE id=?", (p["id"],))
 
@@ -304,6 +309,108 @@ def decider(
             # Le compte rendu et l'e-mail suivent les décisions prises sur les éléments
             ajouter_tache(c, "documents", p["espace_id"], p["reunion_id"])
     return vers
+
+
+def decider_ensemble(c: sqlite3.Connection, ctx: Contexte, rid: str, decisions: list[dict[str, Any]]) -> int:
+    """Relecture d'une réunion en une fois : tout est décidé, ou rien si une seule proposition a changé."""
+    ctx.exiger_humain()
+    with transaction(c):
+        for d in decisions:
+            if _ligne(c, ctx, d["id"], Role.MEMBRE)["reunion_id"] != rid:
+                raise Introuvable
+            decider(c, ctx, d["id"], d["decision"], motif=d["motif"], lue=d["version"])
+    return len(decisions)
+
+
+def retirer(c: sqlite3.Connection, ctx: Contexte, espace_id: str, chemin: str, pid: str, rid: str) -> None:
+    """La fiche a été effacée à la demande d'une personne : l'élément sort aussi du compte rendu.
+
+    pid : lu dans la fiche, qui a pu changer de nom depuis. Vide si le fichier n'est plus là : son chemin et sa
+    réunion, rid, suffisent alors. Une copie de la fiche, gardée ailleurs, garde l'élément.
+    """
+    ctx.exiger(espace_id, Role.MEMBRE)
+    with transaction(c):
+        for p in c.execute(
+            "SELECT p.id, p.reunion_id, p.type FROM propositions p WHERE p.espace_id=? AND p.etat='executee'"
+            " AND CASE WHEN ?<>'' THEN p.id=? ELSE p.reunion_id=? AND EXISTS (SELECT 1 FROM executions x"
+            " WHERE x.proposition_id=p.id AND x.chemin=? AND x.sortie='fiche') END"
+            " AND NOT EXISTS (SELECT 1 FROM fiches f WHERE f.espace_id=p.espace_id AND f.ident=p.id)",
+            (espace_id, pid, pid, rid, chemin),
+        ).fetchall():
+            if p["type"] in ELEMENTS:
+                c.execute("UPDATE propositions SET etat='rejetee', motif='retiree' WHERE id=?", (p["id"],))
+                noter(c, ctx.acteur, "proposition_retiree", espace_id, p["id"])
+                ajouter_tache(c, "documents", espace_id, p["reunion_id"])
+
+
+def par_cle(c: sqlite3.Connection, ctx: Contexte, espace_id: str, cle: str) -> dict[str, Any] | None:
+    ctx.exiger(espace_id)
+    p = c.execute("SELECT * FROM propositions WHERE espace_id=? AND cle=?", (espace_id, cle)).fetchone()
+    return _vue(c, p) if p else None
+
+
+def fichiers_de(c: sqlite3.Connection, ctx: Contexte, rid: str) -> list[tuple[str, str]]:
+    """Fichiers écrits à partir d'une réunion : (proposition, chemin d'aujourd'hui).
+
+    Une fiche renommée est reconnue par son identifiant. Un chemin repris par une autre réunion est à elle.
+    """
+    eid = reunions.lire(c, ctx, rid)["espace_id"]
+    return [
+        (x[0], x[1])
+        for x in c.execute(
+            "SELECT p.id, x.chemin AS ou FROM executions x JOIN propositions p ON p.id=x.proposition_id"
+            " LEFT JOIN fiches f ON f.espace_id=p.espace_id AND f.chemin=x.chemin"
+            " WHERE p.reunion_id=? AND (x.sortie='brouillon' OR x.sortie='fiche' AND f.reunion_id IN ('', ?))"
+            " UNION SELECT p.id, f.chemin FROM propositions p JOIN fiches f ON f.espace_id=p.espace_id AND f.ident=p.id"
+            " WHERE p.reunion_id=?"
+            # Fiche de personne, de projet ou reporting tirés de cette seule réunion
+            " UNION SELECT p.id, f.chemin FROM propositions p JOIN fiches f ON f.espace_id=p.espace_id AND f.ident=p.id"
+            " WHERE p.espace_id=? AND p.reunion_id IS NULL AND json_array_length(p.contenu, '$.sources')>0"
+            " AND NOT EXISTS (SELECT 1 FROM json_each(p.contenu, '$.sources') s"
+            " WHERE json_extract(s.value, '$.reunion_id')<>?) ORDER BY ou",
+            (rid, rid, rid, eid, rid),
+        )
+    ]
+
+
+def oublier_versions(c: sqlite3.Connection, ctx: Contexte, rid: str) -> None:
+    """Fiches de personne, de projet et reportings : les versions en base qui citent la réunion partent."""
+    eid = reunions.lire(c, ctx, rid)["espace_id"]
+    ctx.exiger(str(eid), Role.ADMINISTRATEUR)
+    c.execute(
+        "DELETE FROM propositions WHERE espace_id=? AND reunion_id IS NULL AND EXISTS (SELECT 1 FROM"
+        " json_each(contenu, '$.sources') s WHERE json_extract(s.value, '$.reunion_id')=?)",
+        (eid, rid),
+    )
+
+
+def perimer_versions(c: sqlite3.Connection, ctx: Contexte, espace_id: str, cle: str) -> None:
+    """Le fichier de ce document n'existe plus : le même contenu pourra être proposé de nouveau."""
+    ctx.exiger(espace_id, Role.MEMBRE)
+    c.execute(
+        "UPDATE propositions SET perimee=1 WHERE espace_id=? AND (cle=? OR cle GLOB ?)", (espace_id, cle, f"{cle}:*")
+    )
+
+
+def perimer_orphelines(c: sqlite3.Connection, ctx: Contexte, espace_id: str, genre: str, cles: set[str]) -> None:
+    """Fiches de personne ou de projet proposées pour un nom qui n'a plus rien."""
+    ctx.exiger(espace_id, Role.MEMBRE)
+    for p in c.execute(
+        "SELECT id, cle FROM propositions WHERE espace_id=? AND type='fiche' AND etat='controlee' AND perimee=0"
+        " AND json_extract(contenu, '$.genre')=?",
+        (espace_id, genre),
+    ).fetchall():
+        if p["cle"].split(":")[0] not in cles:
+            c.execute("UPDATE propositions SET perimee=1 WHERE id=?", (p["id"],))
+
+
+def dernier_appel(c: sqlite3.Connection, ctx: Contexte, rid: str, agent: str) -> dict[str, Any] | None:
+    """Dernière lecture d'une réunion par l'IA : quand, et avec quel résultat."""
+    reunions.lire(c, ctx, rid)
+    a = c.execute(
+        "SELECT quand, resultat FROM appels_ia WHERE reunion_id=? AND agent=? ORDER BY id DESC LIMIT 1", (rid, agent)
+    ).fetchone()
+    return dict(a) if a else None
 
 
 def execution_echouee(c: sqlite3.Connection, ctx: Contexte, pid: str, code: str) -> None:

@@ -134,13 +134,16 @@ try {
     .getByRole('link', { name: /à valider/ })
     .first()
     .click();
-  await p.getByText('Ce qui a été dit').waitFor();
+  await p.getByText('Ce qui a été dit', { exact: true }).waitFor();
   // Une proposition qui arrive entre deux lectures : la page ne reste pas vide
   await aller(p, '');
   let vides = 1;
   await cx.route('**/propositions', (r) => (vides-- > 0 ? r.fulfill({ json: [] }) : r.continue()));
   await aller(p, 'valider').catch(() => {});
-  verifier('proposition arrivée entre deux lectures : affichée', await vu(p.getByText('Ce qui a été dit')));
+  verifier(
+    'proposition arrivée entre deux lectures : affichée',
+    await vu(p.getByText('Ce qui a été dit', { exact: true }))
+  );
   await cx.unroute('**/propositions');
   const avant = await p.locator('.compteur').innerText();
   await p.getByRole('button', { name: 'Modifier' }).click();

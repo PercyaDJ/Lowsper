@@ -35,11 +35,17 @@ try {
   await bureau.reload();
   await aller(bureau, '');
   await photo(bureau, 'accueil');
+  await bureau.getByRole('link', { name: /Comité mensuel/ }).click();
+  await bureau.getByRole('region', { name: 'Peut-être oublié' }).waitFor();
+  await photo(bureau, 'relecture');
+  await aller(bureau, 'preparer');
+  await bureau.getByRole('heading', { name: /Promis, en retard/ }).waitFor();
+  await photo(bureau, 'preparer');
   await aller(bureau, 'valider');
   await photo(bureau, 'a-valider');
   await aller(bureau, 'savoir');
   await bureau.getByRole('searchbox').fill('Combien coûte la garantie par vélo ?');
-  await bureau.getByRole('button', { name: 'Poser la question' }).click();
+  await bureau.getByRole('button', { name: 'Chercher' }).click();
   await bureau.locator('#vue ul.liste a').first().waitFor();
   await photo(bureau, 'question');
   await aller(bureau, 'suivi');

@@ -26,6 +26,9 @@ const TRACES = {
   compte: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
   gauche: 'M15 5l-7 7 7 7',
   droite: 'M9 5l7 7-7 7',
+  plus: 'M12 5v14M5 12h14',
+  crayon: 'M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4',
+  marque: 'M6 3h12v18l-6-4-6 4V3z',
 }; // prettier-ignore
 
 export function icone(nom) {
@@ -51,6 +54,24 @@ export function annoncer(texte, action) {
     action && h('button', { class: 'lien', type: 'button', onclick: () => { fermer(); action[1](); } }, action[0])); // prettier-ignore
   document.body.append(bulle);
   minuteur = setTimeout(fermer, action ? 9000 : 5000);
+}
+
+/** Redessine une zone sans perdre la place de qui navigue au clavier : même bouton, sinon titre de sa partie. */
+export function remplacer(zone, ...enfants) {
+  const a = document.activeElement;
+  const dedans = a !== zone && zone.contains(a);
+  const cle = (x) => [x.closest('[id]')?.id, x.getAttribute('aria-label') || x.textContent].join('|');
+  const voulue = dedans && cle(a); // lue avant : une fois détaché, l'élément n'a plus de parents
+  const pareils = () => [...zone.querySelectorAll(a.tagName)].filter((x) => cle(x) === voulue);
+  const rang = dedans && pareils().indexOf(a);
+  const partie = dedans && a.closest('section')?.getAttribute('aria-labelledby');
+  zone.replaceChildren(...enfants);
+  if (!dedans) return;
+  const memes = pareils().filter((x) => !x.disabled);
+  const cible = memes[Math.min(rang, memes.length - 1)] || document.getElementById(partie) || zone.querySelector('h1, h2'); // prettier-ignore
+  if (!cible) return;
+  if (/^H\d$/.test(cible.tagName)) cible.tabIndex = -1;
+  cible.focus({ preventScroll: true });
 }
 
 /** Boîte de dialogue native : focus piégé, Échap, retour au bouton d'origine. Rend la valeur du formulaire ou null. */

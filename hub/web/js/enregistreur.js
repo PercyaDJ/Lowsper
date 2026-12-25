@@ -88,6 +88,13 @@ function mesurer() {
   lire();
 }
 
+/** Moment à retrouver : gardé avec l'enregistrement, écrit au morceau suivant. Rend le nombre de moments. */
+export function marquer() {
+  const { options } = courant.entree;
+  options.marques = [...(options.marques || []), Math.floor(ecoule())].slice(-200);
+  return options.marques.length;
+}
+
 export const ecoule = () => (courant.cumul + (courant.pause ? 0 : Date.now() - courant.debut)) / 1000;
 
 export function basculerPause() {

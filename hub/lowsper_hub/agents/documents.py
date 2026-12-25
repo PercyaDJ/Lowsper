@@ -199,6 +199,8 @@ def _puce(f: Fait, langue: str) -> str:
     suite = ""
     if f.genre == "action":
         suite = f" ({_qui(f, t)}, {f.echeance or t['non_precise']})"
+    elif f.statut == "remplacee":
+        suite = f" ({t['remplacee']})"
     return f"- {texte_sur(f.texte)}{suite} {lien(f.reunion)}"
 
 

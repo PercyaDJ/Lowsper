@@ -7,12 +7,13 @@ import { erreurLisible, langueActuelle, langueInitiale, reglerLangue, t } from '
 import * as accueil from './vues/accueil.js';
 import * as admin from './vues/admin.js';
 import * as connexion from './vues/connexion.js';
+import * as preparer from './vues/preparer.js';
 import * as reunion from './vues/reunion.js';
 import * as savoir from './vues/savoir.js';
 import * as suivi from './vues/suivi.js';
 import * as valider from './vues/valider.js';
 
-const VUES = { '': accueil, enregistrer: accueil, valider, reunion, savoir, suivi, admin };
+const VUES = { '': accueil, enregistrer: accueil, valider, reunion, savoir, suivi, preparer, admin };
 const ONGLETS = [['', 'accueil'], ['valider', 'valider'], ['savoir', 'savoir'], ['suivi', 'suivi'], ['admin', 'admin']]; // prettier-ignore
 const racine = document.getElementById('racine');
 let vue; // élément où la page s'affiche
@@ -207,7 +208,10 @@ export async function afficher() {
   const [route, ...suite] = chemin.split('/').map(decodeURIComponent);
   const page = VUES[route] || accueil;
   for (const a of document.querySelectorAll('.onglets a')) {
-    const actif = a.dataset.route === route || (page === accueil && a.dataset.route === '');
+    const actif =
+      a.dataset.route === route ||
+      (page === accueil && a.dataset.route === '') ||
+      (page === preparer && a.dataset.route === 'suivi');
     if (actif) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }

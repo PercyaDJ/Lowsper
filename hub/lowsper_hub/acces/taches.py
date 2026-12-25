@@ -81,3 +81,15 @@ def en_attente(c: sqlite3.Connection, ctx: Contexte, espace_id: str) -> int:
             "SELECT count(*) FROM taches WHERE espace_id=? AND etat IN ('attente','en_cours')", (espace_id,)
         ).fetchone()[0]
     )
+
+
+def documents_en_cours(c: sqlite3.Connection, ctx: Contexte, espace_id: str, rid: str) -> bool:
+    """Le compte rendu de cette réunion va être refait : ce que l'on en lit maintenant est dépassé."""
+    ctx.exiger(espace_id)
+    return bool(
+        c.execute(
+            "SELECT 1 FROM taches WHERE espace_id=? AND objet=? AND genre='documents'"
+            " AND etat IN ('attente','en_cours')",
+            (espace_id, rid),
+        ).fetchone()
+    )

@@ -39,6 +39,12 @@ def completer(genre: str, rang: int, citation: str, intervenant: str, date: str 
     return e
 
 
+def lire_phrase(genre: str, citation: str, intervenant: str, date: str | None) -> dict[str, str]:
+    """Ce que le Hub lit dans une phrase : à qui, pour quand."""
+    e = completer(genre, 0, citation, intervenant, date, "")
+    return {k: getattr(e, k) or "" for k in ("responsable", "echeance_dite", "echeance")}
+
+
 def par_regles(
     repliques: Sequence[tuple[float, str, str]], date: str | None, langues: Sequence[str] = ()
 ) -> list[Element]:

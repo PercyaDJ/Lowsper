@@ -214,6 +214,5 @@ def test_arrets_repetes_abandonnes_proprement(espace, tmp_path):
             break
         c.execute("UPDATE taches SET bail=0")
     assert t is not None and t.genre == "abandon"
-    hub.travailleur._echec(c, Contexte.systeme("t", eid),
-                           "transcrire", t.objet, "arrets_repetes")  # fmt: skip
+    hub.travailleur._echec(c, Contexte.systeme("t", eid), t, "arrets_repetes")
     assert a("GET", f"/reunions/{r['reunion_id']}", 200)["erreur"] == "arrets_repetes"

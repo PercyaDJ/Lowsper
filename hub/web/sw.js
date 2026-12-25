@@ -1,10 +1,10 @@
 // Garde l'application (jamais une donnée de réunion) pour qu'elle s'ouvre sans réseau.
 // Réseau d'abord : une mise à jour du Hub est visible tout de suite, le cache ne sert qu'en cas de panne.
-const CACHE = 'hub-app-1';
+const CACHE = 'hub-app-2';
 const COQUILLE = [
   '/', '/css/hub.css', '/manifest.webmanifest', '/icones/hub.svg', '/icones/hub-192.png',
   ...['theme', 'app', 'dom', 'i18n', 'textes', 'api', 'markdown', 'envois', 'enregistreur'].map((f) => `/js/${f}.js`),
-  ...['connexion', 'accueil', 'valider', 'reunion', 'savoir', 'suivi', 'admin'].map((f) => `/js/vues/${f}.js`),
+  ...['connexion', 'accueil', 'valider', 'reunion', 'savoir', 'suivi', 'admin', 'fiche', 'relecture', 'aujourdhui', 'preparer'].map((f) => `/js/vues/${f}.js`),
 ]; // prettier-ignore
 
 self.addEventListener('install', (e) => {

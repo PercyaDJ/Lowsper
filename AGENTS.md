@@ -145,7 +145,7 @@ Depuis `tools/`, Node.js 20 ou plus.
 | Sonde de l'IA intégrée, page en `file://`, fausse IA (20 s, Chromium) | `npm run test:localai` |
 | Interface en français et en anglais : catalogue, page, bascule (5 s, Chromium) | `npm run test:i18n` |
 | Écran de bienvenue : matériel simulé, recommandation, installation simulée (10 s, Chromium) | `npm run test:welcome` |
-| Accueil : menu, fenêtre « Avant de commencer », nombre de personnes (10 s, Chromium) | `npm run test:home` |
+| Accueil : menu, fenêtre « Avant de commencer », nombre de personnes, réunion interrompue et compte rendu relu (10 s, Chromium) | `npm run test:home` |
 | Paramètres en onglets : clavier, sous-écrans, listes dessinées, export et import, explication avant le choix du dossier (15 s, Chromium) | `npm run test:settings` |
 | Vitesse des modèles selon le nombre de moteurs (après `--embed whisper-small whisper-base`) | `npm run bench -- --cores` |
 | Essai à la main de la fenêtre de choix de dossier (`startIn`) dans Chrome et Edge | ouvrir `tools/test/startin.html` |
@@ -167,7 +167,7 @@ Hub, depuis `hub/` (Python 3.12, [uv](https://docs.astral.sh/uv/), Docker, Node.
 | Tous les contrôles du Hub, une ligne chacun | `scripts/verifier.sh` |
 | Tests Python (unitaires, intégration, sécurité) | `.venv/bin/pytest` |
 | Un seul contrôle, ou plusieurs | `scripts/verifier.sh lint types securite` |
-| Parcours dans le navigateur (Chromium) | `node tests/e2e/ordinateur.mjs`, `node tests/e2e/telephone.mjs`, `node tests/e2e/incidents.mjs` |
+| Parcours dans le navigateur (Chromium) | `node tests/e2e/ordinateur.mjs`, `node tests/e2e/telephone.mjs`, `node tests/e2e/incidents.mjs`, `node tests/e2e/relecture.mjs` |
 | Mêmes parcours sous Firefox et WebKit, dans un conteneur | `scripts/autres-navigateurs.sh` |
 | Essai complet sur de vrais conteneurs, dans un projet jetable | `scripts/essai-conteneurs.sh` |
 | Prouver que rien ne sort, sur un Hub démarré | `scripts/non-fuite.sh` |
@@ -177,7 +177,8 @@ Hub, depuis `hub/` (Python 3.12, [uv](https://docs.astral.sh/uv/), Docker, Node.
 
 Trois jeux sont aveugles : `tools/test/corpus/compte-rendu-aveugle-2.json`,
 `hub/tests/securite/attaques_aveugles.py` et `hub/tests/securite/attaques_aveugles_2.py`. Ne les utilisez jamais pour régler une règle ou une
-consigne, sinon leur mesure ne vaut plus rien.
+consigne, sinon leur mesure ne vaut plus rien. De même, les projets `p3` et `p4` de
+`hub/tests/evals/reunions-suivies.json` ne se lisent pas : `eval_memoire.py --moitie final` n'en donne que les totaux.
 
 Chromium : si Playwright ne trouve pas son navigateur, définissez `CHROMIUM_PATH`. Le test de
 décodage a besoin d'un navigateur qui lit l'AAC et le MP3 (Google Chrome en CI). Les tests e2e
@@ -215,7 +216,7 @@ Changer de révision d'un modèle : `node fetch-model.mjs <id> --update`, puis r
 | `app/js/vocabulary.js` | Vocabulaires métier : corrections connues, glossaire complet, termes alternés pour le contexte donné à Whisper (`decision.md` §35) |
 | `app/js/installer.js` | Téléchargement vérifié du modèle : seul code réseau de l'application ; recherche et vérification du dossier Lowsper, même choisi depuis un dossier parent (`decision.md` §38) |
 | `app/js/settings.js` | Copie des réglages dans `app/reglages.txt` ; export et import d'un fichier de réglages (sans empreintes vocales) ; accès au dossier Lowsper, oublié s'il vient d'une autre copie (`decision.md` §38) |
-| `app/js/app.js` | Contrôleur de l'interface, file de transcription, cycle de la réunion, écran de fin (texte lisible, renommage des voix sur les répliques) |
+| `app/js/app.js` | Contrôleur de l'interface, file de transcription, cycle de la réunion, écran de fin (compte rendu relu sur place, `decision.md` §69, texte lisible, renommage des voix sur les répliques) |
 | `app/css/` | Styles (thèmes clair et sombre) |
 | `app/engine/`, `app/manifest.js` | Générés par `tools/build.mjs` : ne pas modifier à la main |
 | `app/models/` | Modèles installés chez l'utilisateur (non versionnés) |

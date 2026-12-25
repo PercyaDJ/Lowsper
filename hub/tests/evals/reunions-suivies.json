@@ -1,0 +1,3401 @@
+{
+ "reunions": [
+  {
+   "id": "p1r1",
+   "projet": "Fête de quartier du Lavoir Commun",
+   "date": "2026-03-03",
+   "titre": "Lancement de la fête",
+   "repliques": [
+    [
+     "Maëlle",
+     "Bon, on est cinq, je crois que Sabrina arrive, ah non elle est là, bon bah parfait. Alors ce soir c'est vraiment la première fois qu'on se pose pour la fête, donc on ne va pas tout régler."
+    ],
+    [
+     "Honoré",
+     "L'an dernier on s'y était pris en mai, donc déjà on a deux mois d'avance, faut le souligner."
+    ],
+    [
+     "Thibault",
+     "Et l'an dernier on avait mangé des merguez crues, aussi."
+    ],
+    [
+     "Maëlle",
+     "Oui, merci Thibault. Donc la date, moi j'ai regardé avec le calendrier du collège, les brevets, tout ça, et euh, le 6 juin il y a le vide-grenier de la rue Haute."
+    ],
+    [
+     "Inès",
+     "Le 13 alors ? Parce que le 20 moi j'ai un mariage, enfin je peux toujours arriver le soir mais bon."
+    ],
+    [
+     "Sabrina",
+     "Le 13 ça me va, et pour les bénévoles c'est plutôt mieux, les gens ne sont pas encore partis."
+    ],
+    [
+     "Maëlle",
+     "Tout le monde a l'air d'accord. Bon bah c'est le samedi 13 juin, on n'y revient plus."
+    ],
+    [
+     "Honoré",
+     "Tu dis ça tous les ans."
+    ],
+    [
+     "Thibault",
+     "Pour la place du Lavoir il faut l'autorisation d'occupation, et la mairie veut le dossier trois mois avant normalement. Je m'occupe du dossier de la mairie, j'ai gardé celui de l'année dernière, c'est l'affaire d'une soirée."
+    ],
+    [
+     "Maëlle",
+     "Super. Et mets bien la rue du Puits dedans, l'autre fois on l'avait oubliée et le monsieur du garage était furieux."
+    ],
+    [
+     "Thibault",
+     "Il est toujours furieux, lui."
+    ],
+    [
+     "Honoré",
+     "Sur les sous, il nous reste mille huit cent quarante euros à peu près, une fois payée la facture d'électricité. La subvention du département, on n'a pas de nouvelles. Il faut que je les rappelle, la dame m'avait dit de revenir vers elle en mars."
+    ],
+    [
+     "Inès",
+     "C'était combien déjà, la subvention ?"
+    ],
+    [
+     "Honoré",
+     "On a demandé neuf cents. Si elle ne tombe pas, on ne peut pas se payer le groupe de musique, c'est aussi simple que ça."
+    ],
+    [
+     "Sabrina",
+     "Moi je voulais parler du château gonflable, parce que les enfants l'avaient adoré, sauf que la petite de Mirabelle s'était fait mal au poignet. Est-ce que notre assurance couvre ce genre de truc, au fait ?"
+    ],
+    [
+     "Honoré",
+     "Alors là, aucune idée. C'est le même contrat depuis dix ans, je ne sais même plus qui l'a signé."
+    ],
+    [
+     "Maëlle",
+     "On le note et on verra. Le repas, on fait comment ?"
+    ],
+    [
+     "Thibault",
+     "Moi je suis chaud pour refaire la plancha, avec des vraies merguez cuites cette fois, j'ai un cousin qui me prête la grande."
+    ],
+    [
+     "Sabrina",
+     "Ça demande quand même six personnes derrière les plaques pendant trois heures."
+    ],
+    [
+     "Honoré",
+     "Oui mais c'est ça qui rapporte, faut être honnête, la nourriture c'est la moitié des recettes."
+    ],
+    [
+     "Maëlle",
+     "Je suis assez d'accord avec Honoré. Allez, on cuisine nous-mêmes, plancha et salades, comme d'habitude."
+    ],
+    [
+     "Sabrina",
+     "Bon, vous viendrez pas pleurer. Du coup il me faut du monde."
+    ],
+    [
+     "Inès",
+     "Tant que j'y pense, je suis passée au local chercher les guirlandes, c'est une catastrophe, ça sent le champignon. Il y a de l'eau qui remonte par le mur du fond et les nappes sont fichues."
+    ],
+    [
+     "Thibault",
+     "Ah ouais, encore. Déjà à l'automne c'était limite."
+    ],
+    [
+     "Maëlle",
+     "C'est le propriétaire qui doit faire quelque chose, normalement, mais il ne répond pas au téléphone. Bon, on ne va pas régler ça ce soir."
+    ],
+    [
+     "Inès",
+     "Et l'affiche, vous voulez que ce soit moi ou la nièce d'Honoré ?"
+    ],
+    [
+     "Honoré",
+     "Ma nièce s'est mise à la poterie."
+    ],
+    [
+     "Inès",
+     "OK, donc c'est moi. Je vous montre une ou deux pistes la prochaine fois, un truc avec du linge qui sèche, je vois bien."
+    ],
+    [
+     "Maëlle",
+     "Parfait. On se revoit dans quinze jours, même endroit, et quelqu'un apporte autre chose que des chips."
+    ]
+   ],
+   "elements": [
+    {
+     "type": "decision",
+     "replique": 6,
+     "phrase": "Bon bah c'est le samedi 13 juin, on n'y revient plus."
+    },
+    {
+     "type": "action",
+     "replique": 8,
+     "phrase": "Je m'occupe du dossier de la mairie, j'ai gardé celui de l'année dernière, c'est l'affaire d'une soirée."
+    },
+    {
+     "type": "action",
+     "replique": 11,
+     "phrase": "Il faut que je les rappelle, la dame m'avait dit de revenir vers elle en mars."
+    },
+    {
+     "type": "risque",
+     "replique": 13,
+     "phrase": "Si elle ne tombe pas, on ne peut pas se payer le groupe de musique, c'est aussi simple que ça."
+    },
+    {
+     "type": "question",
+     "replique": 14,
+     "phrase": "Est-ce que notre assurance couvre ce genre de truc, au fait ?"
+    },
+    {
+     "type": "decision",
+     "replique": 20,
+     "phrase": "Allez, on cuisine nous-mêmes, plancha et salades, comme d'habitude."
+    },
+    {
+     "type": "risque",
+     "replique": 22,
+     "phrase": "Il y a de l'eau qui remonte par le mur du fond et les nappes sont fichues."
+    },
+    {
+     "type": "action",
+     "replique": 27,
+     "phrase": "Je vous montre une ou deux pistes la prochaine fois, un truc avec du linge qui sèche, je vois bien."
+    }
+   ]
+  },
+  {
+   "id": "p1r2",
+   "projet": "Fête de quartier du Lavoir Commun",
+   "date": "2026-03-17",
+   "titre": "Buvette, bénévoles et affiche",
+   "repliques": [
+    [
+     "Maëlle",
+     "Alors, Honoré a du retard, il cherche une place, on commence. Qui a apporté du cake ?"
+    ],
+    [
+     "Sabrina",
+     "C'est moi, il est au citron, il est un peu sec."
+    ],
+    [
+     "Thibault",
+     "Bon, côté mairie, le formulaire est parti jeudi avec le plan et la rue du Puits dedans, j'ai même un accusé de réception."
+    ],
+    [
+     "Maëlle",
+     "Formidable. Ils répondent en combien de temps ?"
+    ],
+    [
+     "Thibault",
+     "La dame du guichet m'a dit un mois, un mois et demi, ça dépend des élus."
+    ],
+    [
+     "Inès",
+     "Je peux montrer mes affiches ? Alors attendez, je retourne l'ordinateur, voilà. Donc il y a celle avec la corde à linge, et l'autre, c'est plus la bassine avec les bulles."
+    ],
+    [
+     "Sabrina",
+     "Oh la corde à linge, elle est trop belle."
+    ],
+    [
+     "Thibault",
+     "La bassine on dirait une publicité pour de la lessive, non ?"
+    ],
+    [
+     "Maëlle",
+     "Je vote corde à linge aussi. Donc on part sur la corde à linge, et le fond on le garde jaune."
+    ],
+    [
+     "Inès",
+     "Ça marche, je suis contente, c'était ma préférée. Pour la mettre chez l'imprimeur il me faudrait les horaires définitifs, mais on a le temps."
+    ],
+    [
+     "Honoré",
+     "Excusez-moi, c'est l'enfer pour se garer. Vous en êtes où ?"
+    ],
+    [
+     "Maëlle",
+     "À la buvette, justement, on y arrive. L'an dernier on a eu des remarques des parents."
+    ],
+    [
+     "Sabrina",
+     "Il y avait des gamins de quatorze ans à côté des gens qui buvaient depuis midi, c'était pas terrible."
+    ],
+    [
+     "Honoré",
+     "La bière c'est quand même ce qui marche le mieux, hein."
+    ],
+    [
+     "Sabrina",
+     "Je ne dis pas zéro alcool, je dis pas pendant les jeux des petits. L'après-midi à la buvette on ne sert que du sans alcool, sirops, jus, café."
+    ],
+    [
+     "Honoré",
+     "Et le soir ?"
+    ],
+    [
+     "Maëlle",
+     "Le soir c'est autre chose, on a le concert, les gens ont envie d'une bière. À partir de dix-neuf heures on ouvre les fûts, avec quelqu'un de chez nous qui vérifie l'âge."
+    ],
+    [
+     "Honoré",
+     "Là je vous suis. Par contre, la caisse, l'année dernière il manquait trente-deux euros, et personne n'a su me dire pourquoi. Moi je veux deux personnes à la caisse, tout le temps, sinon je ne la tiens pas."
+    ],
+    [
+     "Maëlle",
+     "C'est entendu, deux personnes."
+    ],
+    [
+     "Thibault",
+     "En parlant de caisses, j'ai récupéré douze caisses en plastique au marché, pour la vaisselle, elles sont dans mon garage. Je ne les ai pas mises au local vu l'état."
+    ],
+    [
+     "Inès",
+     "Ah oui, tu as bien fait. J'y suis retournée samedi, ça continue de suinter derrière les étagères, et la prise à côté me fait un peu peur."
+    ],
+    [
+     "Maëlle",
+     "J'ai laissé deux messages au propriétaire, rien. On est toujours au même point."
+    ],
+    [
+     "Sabrina",
+     "Alors les bénévoles. J'en ai onze à peu près sûrs. Il m'en faudrait vingt-cinq, et si on fait la cuisine en plus, honnêtement je ne vois pas comment on tient."
+    ],
+    [
+     "Honoré",
+     "Tu as demandé au club de marche ?"
+    ],
+    [
+     "Sabrina",
+     "Pas encore. Je vais passer les voir dimanche au départ de leur balade, ils sont plutôt sympas."
+    ],
+    [
+     "Inès",
+     "Et les lycéens, il y en a qui cherchent des heures d'engagement pour leur dossier, je sais plus comment ça s'appelle."
+    ],
+    [
+     "Sabrina",
+     "Oui, pourquoi pas, mais il faut quelqu'un pour les encadrer, et ce quelqu'un ce sera encore moi."
+    ],
+    [
+     "Maëlle",
+     "Bon. Honoré, le département ?"
+    ],
+    [
+     "Honoré",
+     "Oui, oui, je sais, j'ai eu la petite à garder toute la semaine. J'ai le numéro dans ma poche, c'est vous dire."
+    ],
+    [
+     "Maëlle",
+     "D'accord. Dernier point, le groupe, les Chaussettes Orphelines, ils veulent savoir s'ils jouent sur la scène ou par terre. On a une scène ou pas, finalement ?"
+    ],
+    [
+     "Thibault",
+     "Ça dépend si la commune nous la prête, elle est peut-être déjà réservée."
+    ],
+    [
+     "Maëlle",
+     "Bon, alors on laisse en suspens. Finissez le cake, je ne veux pas le ramener."
+    ]
+   ],
+   "elements": [
+    {
+     "type": "decision",
+     "replique": 8,
+     "phrase": "Donc on part sur la corde à linge, et le fond on le garde jaune."
+    },
+    {
+     "type": "decision",
+     "replique": 14,
+     "phrase": "L'après-midi à la buvette on ne sert que du sans alcool, sirops, jus, café."
+    },
+    {
+     "type": "decision",
+     "replique": 16,
+     "phrase": "À partir de dix-neuf heures on ouvre les fûts, avec quelqu'un de chez nous qui vérifie l'âge."
+    },
+    {
+     "type": "decision",
+     "replique": 17,
+     "phrase": "Moi je veux deux personnes à la caisse, tout le temps, sinon je ne la tiens pas."
+    },
+    {
+     "type": "risque",
+     "replique": 20,
+     "phrase": "J'y suis retournée samedi, ça continue de suinter derrière les étagères, et la prise à côté me fait un peu peur."
+    },
+    {
+     "type": "risque",
+     "replique": 22,
+     "phrase": "Il m'en faudrait vingt-cinq, et si on fait la cuisine en plus, honnêtement je ne vois pas comment on tient."
+    },
+    {
+     "type": "action",
+     "replique": 24,
+     "phrase": "Je vais passer les voir dimanche au départ de leur balade, ils sont plutôt sympas."
+    },
+    {
+     "type": "question",
+     "replique": 29,
+     "phrase": "On a une scène ou pas, finalement ?"
+    }
+   ]
+  },
+  {
+   "id": "p1r3",
+   "projet": "Fête de quartier du Lavoir Commun",
+   "date": "2026-04-07",
+   "titre": "Changement de date et assurance",
+   "repliques": [
+    [
+     "Maëlle",
+     "Bonsoir. On a une petite tuile, enfin une petite, j'ai croisé la directrice de l'école hier devant la boulangerie."
+    ],
+    [
+     "Inès",
+     "Aïe."
+    ],
+    [
+     "Maëlle",
+     "Leur kermesse est tombée le même jour que nous, ils ont décalé à cause de la cantine en travaux, et bien sûr personne ne nous a prévenus."
+    ],
+    [
+     "Sabrina",
+     "Mais c'est les mêmes familles, c'est les mêmes bénévoles, même, la moitié de ma liste est chez les parents d'élèves !"
+    ],
+    [
+     "Thibault",
+     "Ils ne peuvent pas bouger, eux ?"
+    ],
+    [
+     "Maëlle",
+     "Non, ils ont déjà payé les structures. Donc soit on fait le 20, soit on fait fin juin et là les gens sont en vacances."
+    ],
+    [
+     "Inès",
+     "Le 20 j'ai mon mariage, mais bon, c'est à trente kilomètres, je viendrai pour le concert, en talons."
+    ],
+    [
+     "Honoré",
+     "Le groupe est libre le 20 ?"
+    ],
+    [
+     "Maëlle",
+     "Je leur ai écrit ce matin, ils sont libres. Donc voilà, on décale d'une semaine, la fête se fera le 20."
+    ],
+    [
+     "Thibault",
+     "Et mon dossier à la mairie, il est pour le 13, moi."
+    ],
+    [
+     "Maëlle",
+     "Ah oui, zut. Tu peux leur faire un courrier pour rectifier, avant qu'ils passent ça en commission ?"
+    ],
+    [
+     "Thibault",
+     "Ouais, je fais ça demain à la première heure, ça ne devrait pas poser de souci."
+    ],
+    [
+     "Inès",
+     "Heureusement que je n'ai pas lancé l'impression, je vous jure. Vous imaginez, quatre cents affiches."
+    ],
+    [
+     "Honoré",
+     "Bon, moi j'ai une bonne nouvelle, pour une fois. J'ai retrouvé le contrat d'assurance, il était dans la boîte des décorations de Noël, ne me demandez pas. J'ai eu le monsieur au téléphone et les structures gonflables sont prises en charge, à condition qu'un adulte surveille en permanence."
+    ],
+    [
+     "Sabrina",
+     "Ah, super, ça me soulage. Donc on peut reprendre le même loueur."
+    ],
+    [
+     "Honoré",
+     "Oui, il faut juste qu'on ait sa facture, au nom de l'association."
+    ],
+    [
+     "Maëlle",
+     "Un adulte en permanence, ça fait encore deux ou trois personnes sur le planning, Sabrina."
+    ],
+    [
+     "Sabrina",
+     "Oui bah justement. J'ai vu les marcheurs au départ de leur randonnée, ils sont neuf à vouloir donner un coup de main. Neuf d'un coup, j'en revenais pas."
+    ],
+    [
+     "Thibault",
+     "Ils ont quel âge en moyenne ?"
+    ],
+    [
+     "Sabrina",
+     "L'âge de se lever tôt, donc ils font le montage. Les marcheurs prennent toute l'installation du matin, de sept heures à onze heures."
+    ],
+    [
+     "Maëlle",
+     "Très bien. Honoré, je suis obligée de te poser la question."
+    ],
+    [
+     "Honoré",
+     "Le département, non, je ne les ai toujours pas appelés, voilà, c'est dit. J'avais commencé à faire le numéro et on a sonné à la porte."
+    ],
+    [
+     "Inès",
+     "Tu veux que quelqu'un d'autre le fasse ?"
+    ],
+    [
+     "Honoré",
+     "Non non, c'est moi qui connais le dossier, c'est juste que voilà."
+    ],
+    [
+     "Maëlle",
+     "Bon. Je rappelle qu'après le 30 avril leur enveloppe est fermée, et là c'est neuf cents euros qui s'envolent."
+    ],
+    [
+     "Honoré",
+     "Message reçu."
+    ],
+    [
+     "Thibault",
+     "Pour la scène, petite précision, j'ai demandé au service technique, le gars est en congé, il revient lundi. Donc je ne sais rien de plus."
+    ],
+    [
+     "Inès",
+     "Et si jamais il pleut, on se replie où, on y a réfléchi à ça ?"
+    ],
+    [
+     "Maëlle",
+     "Euh, non. Le préau de l'école peut-être, mais vu qu'on ne leur a pas encore pardonné."
+    ],
+    [
+     "Sabrina",
+     "Ha ha. Non mais il faudrait vraiment une réponse, parce que l'an dernier on a eu l'orage à dix-huit heures."
+    ],
+    [
+     "Maëlle",
+     "Je suis d'accord, mais ce soir je n'ai pas la réponse. On s'arrête là, il est vingt-deux heures passées."
+    ]
+   ],
+   "elements": [
+    {
+     "type": "decision",
+     "replique": 8,
+     "phrase": "Donc voilà, on décale d'une semaine, la fête se fera le 20."
+    },
+    {
+     "type": "action",
+     "replique": 10,
+     "phrase": "Tu peux leur faire un courrier pour rectifier, avant qu'ils passent ça en commission ?"
+    },
+    {
+     "type": "action",
+     "replique": 11,
+     "phrase": "Ouais, je fais ça demain à la première heure, ça ne devrait pas poser de souci."
+    },
+    {
+     "type": "decision",
+     "replique": 19,
+     "phrase": "Les marcheurs prennent toute l'installation du matin, de sept heures à onze heures."
+    },
+    {
+     "type": "risque",
+     "replique": 24,
+     "phrase": "Je rappelle qu'après le 30 avril leur enveloppe est fermée, et là c'est neuf cents euros qui s'envolent."
+    },
+    {
+     "type": "question",
+     "replique": 27,
+     "phrase": "Et si jamais il pleut, on se replie où, on y a réfléchi à ça ?"
+    }
+   ]
+  },
+  {
+   "id": "p1r4",
+   "projet": "Fête de quartier du Lavoir Commun",
+   "date": "2026-04-21",
+   "titre": "Repas, scène et budget",
+   "repliques": [
+    [
+     "Maëlle",
+     "Allez on y va, Inès est en visio, tu nous entends, Inès ?"
+    ],
+    [
+     "Inès",
+     "Oui, ça coupe un peu, mais je vous entends, je vois surtout le plafond."
+    ],
+    [
+     "Thibault",
+     "Attends, je te cale contre la bouteille. Voilà."
+    ],
+    [
+     "Maëlle",
+     "Alors, Thibault, commence, la mairie."
+    ],
+    [
+     "Thibault",
+     "Alors, la rectification est passée, ils ont changé la date sur l'arrêté et on l'a signé, tamponné, tout. Je l'ai scanné, il est dans le dossier partagé."
+    ],
+    [
+     "Honoré",
+     "Bravo, ça c'est fait."
+    ],
+    [
+     "Thibault",
+     "Et le monsieur du service technique est rentré de congé, bronzé comme pas possible. La grande scène est prise par un autre village, mais il nous garde le petit podium de vingt mètres carrés."
+    ],
+    [
+     "Maëlle",
+     "Vingt mètres carrés pour cinq musiciens, ils vont se tenir chaud. Mais c'est mieux que par terre."
+    ],
+    [
+     "Inès",
+     "Moi je trouve ça très bien, on mettra la corde à linge derrière, comme sur l'affiche."
+    ],
+    [
+     "Sabrina",
+     "Bon, je peux parler du repas ? Parce que là, j'ai refait mon tableau quatre fois. Même avec les marcheurs, entre le gonflable, la buvette et la caisse à deux, je n'ai plus personne pour les plaques."
+    ],
+    [
+     "Honoré",
+     "Mais on avait dit qu'on cuisinait."
+    ],
+    [
+     "Sabrina",
+     "On l'avait dit, oui, et moi j'avais dit que vous viendriez pas pleurer. J'ai discuté avec un monsieur qui a un camion de galettes, et une dame qui fait du libanais, ils prennent leur place, ils nous reversent quinze pour cent."
+    ],
+    [
+     "Thibault",
+     "Et ma plancha ?"
+    ],
+    [
+     "Sabrina",
+     "Ta plancha elle est adorable, mais elle ne tourne pas toute seule."
+    ],
+    [
+     "Honoré",
+     "Quinze pour cent, ça fait combien ? Parce que l'an dernier on avait fait six cent dix de bénéfice sur la nourriture."
+    ],
+    [
+     "Sabrina",
+     "Sur leurs chiffres habituels, on serait autour de quatre cents, sans rien avancer."
+    ],
+    [
+     "Honoré",
+     "Hum, on perd un peu mais on ne prend pas de risque sur les stocks, bon, ça se défend."
+    ],
+    [
+     "Maëlle",
+     "Moi ça me va, et ça nous fait dormir la nuit d'avant. Tant pis pour les merguez, ce sont les deux camions qui feront à manger."
+    ],
+    [
+     "Thibault",
+     "Je suis en deuil, mais je comprends."
+    ],
+    [
+     "Sabrina",
+     "Je leur envoie la convention cette semaine, avec l'histoire des quinze pour cent écrite noir sur blanc."
+    ],
+    [
+     "Maëlle",
+     "Merci Sabrina. Les desserts, par contre, on garde la table de gâteaux des habitants, c'est sympa et ça ne demande rien."
+    ],
+    [
+     "Inès",
+     "Oui, et sur l'affiche il faut que je mette les horaires. On dit quatorze heures ou quinze heures pour le début ?"
+    ],
+    [
+     "Maëlle",
+     "Je préfère qu'on voie ça avec le loueur du château, il a une livraison ailleurs le matin. On te dira."
+    ],
+    [
+     "Inès",
+     "OK mais pas dans un mois, hein. L'imprimeur prend dix jours."
+    ],
+    [
+     "Honoré",
+     "Je voulais aussi revenir sur le local. On a perdu deux rallonges et la moitié des guirlandes, tout est moisi, et on paie quand même quatre-vingts euros par mois."
+    ],
+    [
+     "Maëlle",
+     "Je sais, c'est la troisième fois qu'on en cause et rien ne bouge. Le propriétaire m'a raccroché au nez, enfin, ça a coupé."
+    ],
+    [
+     "Thibault",
+     "On pourrait arrêter de payer."
+    ],
+    [
+     "Honoré",
+     "On pourrait surtout se faire mettre dehors. Non, il faudrait un courrier recommandé, un vrai."
+    ],
+    [
+     "Maëlle",
+     "Oui, il faudrait. Et la subvention, puisque tu as la parole ?"
+    ],
+    [
+     "Honoré",
+     "Alors, je me suis fait un pense-bête sur le frigo. Ça reste à faire. Il me reste neuf jours, je suis large."
+    ],
+    [
+     "Sabrina",
+     "Honoré."
+    ],
+    [
+     "Honoré",
+     "Demain matin, neuf heures, devant témoin, j'appelle la dame du département."
+    ],
+    [
+     "Maëlle",
+     "Je serai le témoin. Bon, on lève la séance, et Inès on te raccroche, bon courage avec le plafond."
+    ]
+   ],
+   "elements": [
+    {
+     "type": "decision",
+     "replique": 17,
+     "phrase": "Tant pis pour les merguez, ce sont les deux camions qui feront à manger."
+    },
+    {
+     "type": "action",
+     "replique": 19,
+     "phrase": "Je leur envoie la convention cette semaine, avec l'histoire des quinze pour cent écrite noir sur blanc."
+    },
+    {
+     "type": "decision",
+     "replique": 20,
+     "phrase": "Les desserts, par contre, on garde la table de gâteaux des habitants, c'est sympa et ça ne demande rien."
+    },
+    {
+     "type": "question",
+     "replique": 21,
+     "phrase": "On dit quatorze heures ou quinze heures pour le début ?"
+    },
+    {
+     "type": "risque",
+     "replique": 24,
+     "phrase": "On a perdu deux rallonges et la moitié des guirlandes, tout est moisi, et on paie quand même quatre-vingts euros par mois."
+    },
+    {
+     "type": "action",
+     "replique": 31,
+     "phrase": "Demain matin, neuf heures, devant témoin, j'appelle la dame du département."
+    }
+   ]
+  },
+  {
+   "id": "p2r1",
+   "projet": "Rénovation de l'école de la Croix-Morin",
+   "date": "2026-05-06",
+   "titre": "Réunion de chantier numéro 1",
+   "repliques": [
+    [
+     "Gaëtan",
+     "Bonjour à tous, on fait ça debout dans le hall parce que la salle est pleine de cartons, désolé. Donc, première réunion de chantier, tout le monde a signé la feuille ?"
+    ],
+    [
+     "Lucile",
+     "Il manque Béatrice, elle est encore au téléphone dehors."
+    ],
+    [
+     "Gaëtan",
+     "Elle va arriver. Donc on a démoli les cloisons du rez-de-chaussée, ça s'est bien passé, un peu de poussière."
+    ],
+    [
+     "Dominique",
+     "Un peu, la directrice m'a appelé trois fois, quand même."
+    ],
+    [
+     "Gaëtan",
+     "Oui, bon. Le sol des classes maintenant, parce que ça a six semaines de délai et il faut que je lance."
+    ],
+    [
+     "Lucile",
+     "Donc nous on avait proposé deux choses, le linoléum et le carrelage grand format, et franchement avec des petits, le carrelage, c'est froid, ça glisse."
+    ],
+    [
+     "Dominique",
+     "Et niveau prix le lino est en dessous, non ?"
+    ],
+    [
+     "Lucile",
+     "Largement, oui."
+    ],
+    [
+     "Dominique",
+     "Alors va pour le lino, le gris clair, celui de l'échantillon du haut."
+    ],
+    [
+     "Gaëtan",
+     "Parfait, ça c'est clair. Rachid, l'électricité ?"
+    ],
+    [
+     "Rachid",
+     "Alors moi, le tableau existant, il est mort, faut le changer entièrement, il y a encore des fusibles en porcelaine. Je vous fais passer le schéma du nouveau tableau d'ici la fin de semaine, comme ça Lucile valide l'emplacement."
+    ],
+    [
+     "Lucile",
+     "Oui parce qu'il ne faudrait pas qu'il tombe derrière une porte."
+    ],
+    [
+     "Rachid",
+     "C'est ça, l'ennui."
+    ],
+    [
+     "Béatrice",
+     "Pardon, bonjour, un client. J'ai raté quoi ?"
+    ],
+    [
+     "Gaëtan",
+     "Le sol en lino gris. Pour toi, c'est les portes, il te faut les cotes."
+    ],
+    [
+     "Béatrice",
+     "Oui, sans les réservations je ne peux rien lancer en atelier, moi, je l'ai déjà dit à Lucile."
+    ],
+    [
+     "Lucile",
+     "C'est vrai. Le plan des réservations, il est à moitié fait, je le termine et je te le transmets."
+    ],
+    [
+     "Gaëtan",
+     "Sur les plinthes, quand on a déposé la cloison du fond, on a trouvé une colle noire, bizarre. Il y a de l'amiante là-dedans ou pas, est-ce que quelqu'un a un diagnostic qui en parle ?"
+    ],
+    [
+     "Dominique",
+     "Il y a eu un diagnostic en 2009, mais de mémoire il ne concernait que la toiture."
+    ],
+    [
+     "Gaëtan",
+     "Bon, alors en attendant on ne touche plus à cette zone. Je fais baliser le couloir du fond et personne n'y met les pieds tant qu'on ne sait pas."
+    ],
+    [
+     "Lucile",
+     "Il faut un prélèvement, un labo, ça prend une semaine, dix jours."
+    ],
+    [
+     "Dominique",
+     "Je vois avec les services pour qu'un labo passe faire un prélèvement."
+    ],
+    [
+     "Gaëtan",
+     "Merci. Il y a aussi la toiture. Au-dessus de la salle des maîtres ça goutte dès qu'il pleut, j'ai mis une bassine, mais ça ne va pas suffire longtemps."
+    ],
+    [
+     "Dominique",
+     "C'est pas dans le marché, la toiture."
+    ],
+    [
+     "Gaëtan",
+     "Non, c'est pas dans le marché, c'est bien pour ça que j'en parle."
+    ],
+    [
+     "Dominique",
+     "Il faudra trouver une ligne quelque part, je ne vous promets rien."
+    ],
+    [
+     "Rachid",
+     "Moi, si ça goutte sur mes chemins de câbles, je vous préviens."
+    ],
+    [
+     "Gaëtan",
+     "Pour les livraisons, les gros camions, les blocs sanitaires notamment. On les fait entrer par la cour, le portail fait trois mètres cinquante, ça passe."
+    ],
+    [
+     "Dominique",
+     "Hors récréation, hein."
+    ],
+    [
+     "Gaëtan",
+     "Évidemment hors récréation. Bon, et les gouttières de la façade nord, elles sont percées, tu voulais un prix, Dominique."
+    ],
+    [
+     "Dominique",
+     "Oui, juste pour savoir."
+    ],
+    [
+     "Gaëtan",
+     "Je demande un devis à mon zingueur, il me doit un service."
+    ],
+    [
+     "Béatrice",
+     "Il doit un service à tout le monde, ton zingueur."
+    ],
+    [
+     "Gaëtan",
+     "Allez, on fait le tour des étages, et on met les casques, s'il vous plaît, Dominique aussi."
+    ]
+   ],
+   "elements": [
+    {
+     "type": "decision",
+     "replique": 8,
+     "phrase": "Alors va pour le lino, le gris clair, celui de l'échantillon du haut."
+    },
+    {
+     "type": "action",
+     "replique": 10,
+     "phrase": "Je vous fais passer le schéma du nouveau tableau d'ici la fin de semaine, comme ça Lucile valide l'emplacement."
+    },
+    {
+     "type": "action",
+     "replique": 16,
+     "phrase": "Le plan des réservations, il est à moitié fait, je le termine et je te le transmets."
+    },
+    {
+     "type": "question",
+     "replique": 17,
+     "phrase": "Il y a de l'amiante là-dedans ou pas, est-ce que quelqu'un a un diagnostic qui en parle ?"
+    },
+    {
+     "type": "decision",
+     "replique": 19,
+     "phrase": "Je fais baliser le couloir du fond et personne n'y met les pieds tant qu'on ne sait pas."
+    },
+    {
+     "type": "action",
+     "replique": 21,
+     "phrase": "Je vois avec les services pour qu'un labo passe faire un prélèvement."
+    },
+    {
+     "type": "risque",
+     "replique": 22,
+     "phrase": "Au-dessus de la salle des maîtres ça goutte dès qu'il pleut, j'ai mis une bassine, mais ça ne va pas suffire longtemps."
+    },
+    {
+     "type": "decision",
+     "replique": 27,
+     "phrase": "On les fait entrer par la cour, le portail fait trois mètres cinquante, ça passe."
+    },
+    {
+     "type": "action",
+     "replique": 31,
+     "phrase": "Je demande un devis à mon zingueur, il me doit un service."
+    }
+   ]
+  },
+  {
+   "id": "p2r2",
+   "projet": "Rénovation de l'école de la Croix-Morin",
+   "date": "2026-05-20",
+   "titre": "Réunion de chantier numéro 2",
+   "repliques": [
+    [
+     "Gaëtan",
+     "On y va, il fait un froid de canard, on va faire vite. Alors, on a perdu trois jours sur les cloisons, le plaquiste avait un gars malade."
+    ],
+    [
+     "Dominique",
+     "Trois jours, on les rattrape où ?"
+    ],
+    [
+     "Gaëtan",
+     "Sur la peinture, normalement. Je ne m'inquiète pas encore."
+    ],
+    [
+     "Rachid",
+     "Moi j'ai fait mon boulot, Lucile a mon schéma du tableau depuis le vendredi, elle me l'a rendu avec deux remarques."
+    ],
+    [
+     "Lucile",
+     "Oui, c'est bon pour moi, on le met dans le placard de l'entrée, à gauche."
+    ],
+    [
+     "Gaëtan",
+     "Très bien. Dominique, le labo ?"
+    ],
+    [
+     "Dominique",
+     "Ils sont passés le 11, ils ont gratté à trois endroits, et j'ai reçu le rapport hier soir. Alors attendez, je l'ouvre, c'est un fichier énorme. Voilà, page neuf, aucune fibre d'amiante détectée sur les trois échantillons."
+    ],
+    [
+     "Gaëtan",
+     "Ouf. Ah, ça, ça me fait ma journée."
+    ],
+    [
+     "Lucile",
+     "Et tu gardes le rapport dans le dossier de l'ouvrage, on nous le demandera."
+    ],
+    [
+     "Dominique",
+     "Oui, oui."
+    ],
+    [
+     "Gaëtan",
+     "Donc on rouvre le couloir du fond dès cet après-midi, je préviens les gars."
+    ],
+    [
+     "Béatrice",
+     "Et moi, mes réservations ?"
+    ],
+    [
+     "Lucile",
+     "Alors, Béatrice, je sais. J'ai eu le concours de la médiathèque, je suis sous l'eau, il me manque l'étage. Ce n'est pas prêt."
+    ],
+    [
+     "Béatrice",
+     "Non mais moi je veux bien, mais mon atelier est réservé pour début juin. Si je n'ai pas les cotes d'ici là, je perds mon créneau et vos portes elles arrivent en septembre."
+    ],
+    [
+     "Lucile",
+     "J'ai compris, je m'y remets."
+    ],
+    [
+     "Dominique",
+     "En septembre il y a les enfants dedans, je le rappelle à tout hasard."
+    ],
+    [
+     "Gaëtan",
+     "On ne va pas en arriver là. Bon, les sanitaires. La livraison test de lundi, le camion a défoncé un bout du bac à sable, et la directrice, elle n'était pas contente du tout."
+    ],
+    [
+     "Dominique",
+     "Elle m'a envoyé des photos. Le bac à sable, c'était un don des parents."
+    ],
+    [
+     "Gaëtan",
+     "On le réparera, le bac, je mets quelqu'un dessus vendredi. Mais pour la suite, j'ai regardé avec le livreur, et rue des Forges, si on neutralise quatre places de parking, il se met devant."
+    ],
+    [
+     "Dominique",
+     "Pour les places je peux faire un arrêté, c'est deux jours."
+    ],
+    [
+     "Gaëtan",
+     "Alors plus aucun camion dans la cour, tout se décharge côté rue des Forges."
+    ],
+    [
+     "Rachid",
+     "Ça me va mieux aussi, mon matériel est de ce côté."
+    ],
+    [
+     "Dominique",
+     "Autre demande de la directrice, la sieste des petits. Le perforateur à treize heures trente, elle en a fait un drame, et je la comprends."
+    ],
+    [
+     "Gaëtan",
+     "Bon, de treize heures à quinze heures, on ne perce pas, on ne ponce pas, on fait les choses calmes."
+    ],
+    [
+     "Rachid",
+     "Je tirerai mes câbles à ce moment-là."
+    ],
+    [
+     "Dominique",
+     "Et tant qu'on y est, les livraisons. Le mercredi matin vous n'en prévoyez pas, il y a le marché juste devant et c'est ingérable."
+    ],
+    [
+     "Gaëtan",
+     "Noté, pas le mercredi matin. Et la salle des maîtres, alors ?"
+    ],
+    [
+     "Dominique",
+     "Quoi, la salle des maîtres ?"
+    ],
+    [
+     "Gaëtan",
+     "La bassine a débordé pendant le week-end, il y a une auréole au plafond grande comme une table, et ça gagne."
+    ],
+    [
+     "Dominique",
+     "J'en ai parlé à l'adjoint, il m'a dit qu'on verrait au prochain budget."
+    ],
+    [
+     "Lucile",
+     "Le prochain budget c'est en décembre."
+    ],
+    [
+     "Dominique",
+     "Je sais bien, Lucile."
+    ],
+    [
+     "Gaëtan",
+     "Le devis des gouttières, au passage, je ne l'ai pas, le zingueur est sur un clocher, il ne redescend pas."
+    ],
+    [
+     "Béatrice",
+     "Littéralement."
+    ],
+    [
+     "Gaëtan",
+     "Littéralement. On visite l'étage ? Attention à la marche, elle bouge."
+    ]
+   ],
+   "elements": [
+    {
+     "type": "decision",
+     "replique": 4,
+     "phrase": "Oui, c'est bon pour moi, on le met dans le placard de l'entrée, à gauche."
+    },
+    {
+     "type": "decision",
+     "replique": 10,
+     "phrase": "Donc on rouvre le couloir du fond dès cet après-midi, je préviens les gars."
+    },
+    {
+     "type": "risque",
+     "replique": 13,
+     "phrase": "Si je n'ai pas les cotes d'ici là, je perds mon créneau et vos portes elles arrivent en septembre."
+    },
+    {
+     "type": "action",
+     "replique": 14,
+     "phrase": "J'ai compris, je m'y remets."
+    },
+    {
+     "type": "action",
+     "replique": 18,
+     "phrase": "On le réparera, le bac, je mets quelqu'un dessus vendredi."
+    },
+    {
+     "type": "action",
+     "replique": 19,
+     "phrase": "Pour les places je peux faire un arrêté, c'est deux jours."
+    },
+    {
+     "type": "decision",
+     "replique": 20,
+     "phrase": "Alors plus aucun camion dans la cour, tout se décharge côté rue des Forges."
+    },
+    {
+     "type": "decision",
+     "replique": 23,
+     "phrase": "Bon, de treize heures à quinze heures, on ne perce pas, on ne ponce pas, on fait les choses calmes."
+    },
+    {
+     "type": "decision",
+     "replique": 25,
+     "phrase": "Le mercredi matin vous n'en prévoyez pas, il y a le marché juste devant et c'est ingérable."
+    },
+    {
+     "type": "risque",
+     "replique": 28,
+     "phrase": "La bassine a débordé pendant le week-end, il y a une auréole au plafond grande comme une table, et ça gagne."
+    }
+   ]
+  },
+  {
+   "id": "p2r3",
+   "projet": "Rénovation de l'école de la Croix-Morin",
+   "date": "2026-06-10",
+   "titre": "Réunion de chantier numéro 3",
+   "repliques": [
+    [
+     "Gaëtan",
+     "Bon, bonjour, on a un sujet un peu pénible, donc je préfère commencer par ça. C'est le sol."
+    ],
+    [
+     "Dominique",
+     "Qu'est-ce qu'il a, le sol ?"
+    ],
+    [
+     "Gaëtan",
+     "Le fournisseur a arrêté la référence, il me propose autre chose, mais livré fin août."
+    ],
+    [
+     "Dominique",
+     "Fin août ! Mais la rentrée c'est le 1er septembre !"
+    ],
+    [
+     "Gaëtan",
+     "Je sais. C'est pour ça que Lucile a cherché de son côté."
+    ],
+    [
+     "Lucile",
+     "Alors oui, j'ai trouvé des dalles en caoutchouc, c'est ce qu'on met dans les crèches, c'est disponible tout de suite, en vert sauge ou en ocre. Ça amortit mieux, et c'est plus silencieux."
+    ],
+    [
+     "Dominique",
+     "Et c'est plus cher, je suppose."
+    ],
+    [
+     "Lucile",
+     "Quatre euros du mètre en plus, donc à peu près mille sept cents sur l'ensemble."
+    ],
+    [
+     "Dominique",
+     "Hum. Mille sept cents, contre une école sans sol, le calcul est vite fait."
+    ],
+    [
+     "Gaëtan",
+     "Il me faut une réponse aujourd'hui, le stock n'attend pas."
+    ],
+    [
+     "Dominique",
+     "Bon, prenez le caoutchouc, en vert sauge, et je me débrouille avec les finances."
+    ],
+    [
+     "Gaëtan",
+     "Merci. Je passe la commande en sortant d'ici."
+    ],
+    [
+     "Béatrice",
+     "Une bonne nouvelle, sinon, j'ai eu les réservations lundi dernier, complètes, avec l'étage."
+    ],
+    [
+     "Lucile",
+     "À vingt-trois heures quarante, je tiens à le dire."
+    ],
+    [
+     "Béatrice",
+     "Et j'ai pu garder mon créneau, à deux jours près. Les portes du rez-de-chaussée, je les pose la semaine du 22."
+    ],
+    [
+     "Gaëtan",
+     "Impeccable. Rachid ?"
+    ],
+    [
+     "Rachid",
+     "Le tableau est en place, on a basculé hier, tout marche, sauf la sonnerie de l'école qui sonne à toute heure, mais ça c'est l'horloge."
+    ],
+    [
+     "Dominique",
+     "Ah c'est pour ça ! La directrice croyait que c'était une blague des élèves."
+    ],
+    [
+     "Rachid",
+     "Par contre, question. Les tableaux numériques dans les classes, ils sont fournis par qui, vous ou nous ? Parce que moi je n'ai que l'alimentation dans mon lot."
+    ],
+    [
+     "Dominique",
+     "Ah. Alors ça, je croyais que c'était dans le marché."
+    ],
+    [
+     "Lucile",
+     "Non, je confirme, le marché s'arrête à la prise."
+    ],
+    [
+     "Dominique",
+     "Il faut que je me renseigne au service scolaire, je n'ai pas la réponse, là, maintenant."
+    ],
+    [
+     "Gaëtan",
+     "Ça a une incidence sur la hauteur des prises, donc ne traînez pas. Ensuite, le bac à sable, pour les parents."
+    ],
+    [
+     "Dominique",
+     "Oui, j'ai vu, il est refait, avec des planches neuves, la directrice a même mis un mot sur la porte."
+    ],
+    [
+     "Gaëtan",
+     "On est des artistes. Bon, moins drôle, la fuite."
+    ],
+    [
+     "Rachid",
+     "J'allais en parler. L'eau descend maintenant le long de ma gaine au-dessus de la salle des maîtres, et là on parle de courant, plus de peinture."
+    ],
+    [
+     "Dominique",
+     "J'ai relancé, je n'ai rien."
+    ],
+    [
+     "Gaëtan",
+     "Ça fait trois réunions, Dominique. Et moi je ne peux pas peindre un plafond mouillé."
+    ],
+    [
+     "Dominique",
+     "Je sais, je sais, mais je n'ai pas de baguette magique, c'est quinze mille euros de couverture."
+    ],
+    [
+     "Lucile",
+     "On peut au moins mettre une bâche ?"
+    ],
+    [
+     "Gaëtan",
+     "Une bâche oui, j'en fais poser une demain avant l'orage. Mais ce n'est pas une solution, on est d'accord."
+    ],
+    [
+     "Dominique",
+     "On est d'accord. Et mon devis de gouttières ?"
+    ],
+    [
+     "Gaëtan",
+     "Mon zingueur m'a dit oui, oui, je t'envoie ça, et puis rien. Je n'ai pas de papier à te montrer."
+    ],
+    [
+     "Dominique",
+     "Bon, tant pis, ce sera pour la prochaine fois."
+    ],
+    [
+     "Gaëtan",
+     "Dernière chose, on est à neuf jours de retard maintenant, et la peinture ne suffira plus à les absorber."
+    ],
+    [
+     "Lucile",
+     "On regarde ça ensemble cet après-midi, si tu veux."
+    ],
+    [
+     "Gaëtan",
+     "Je veux bien. Allez, casques."
+    ]
+   ],
+   "elements": [
+    {
+     "type": "decision",
+     "replique": 10,
+     "phrase": "Bon, prenez le caoutchouc, en vert sauge, et je me débrouille avec les finances."
+    },
+    {
+     "type": "action",
+     "replique": 11,
+     "phrase": "Je passe la commande en sortant d'ici."
+    },
+    {
+     "type": "action",
+     "replique": 14,
+     "phrase": "Les portes du rez-de-chaussée, je les pose la semaine du 22."
+    },
+    {
+     "type": "question",
+     "replique": 18,
+     "phrase": "Les tableaux numériques dans les classes, ils sont fournis par qui, vous ou nous ?"
+    },
+    {
+     "type": "action",
+     "replique": 21,
+     "phrase": "Il faut que je me renseigne au service scolaire, je n'ai pas la réponse, là, maintenant."
+    },
+    {
+     "type": "risque",
+     "replique": 25,
+     "phrase": "L'eau descend maintenant le long de ma gaine au-dessus de la salle des maîtres, et là on parle de courant, plus de peinture."
+    },
+    {
+     "type": "action",
+     "replique": 30,
+     "phrase": "Une bâche oui, j'en fais poser une demain avant l'orage."
+    },
+    {
+     "type": "risque",
+     "replique": 34,
+     "phrase": "Dernière chose, on est à neuf jours de retard maintenant, et la peinture ne suffira plus à les absorber."
+    }
+   ]
+  },
+  {
+   "id": "p2r4",
+   "projet": "Rénovation de l'école de la Croix-Morin",
+   "date": "2026-07-01",
+   "titre": "Réunion de chantier numéro 4",
+   "repliques": [
+    [
+     "Gaëtan",
+     "Alors, bonjour, l'école est vide, on respire, on va pouvoir faire du bruit à l'heure de la sieste."
+    ],
+    [
+     "Dominique",
+     "Profitez-en, oui. La directrice part samedi, elle vous embrasse, enfin presque."
+    ],
+    [
+     "Gaëtan",
+     "On fait le point. Les portes du bas sont toutes posées, Béatrice a fini jeudi, c'est du beau travail."
+    ],
+    [
+     "Béatrice",
+     "Merci. Il me reste une poignée à changer, elle est montée à l'envers, je ne dirai pas par qui."
+    ],
+    [
+     "Gaëtan",
+     "Le sol souple arrive demain matin."
+    ],
+    [
+     "Lucile",
+     "Demain c'est jeudi, oui, c'est bon."
+    ],
+    [
+     "Gaëtan",
+     "Sur le retard, on s'est vus avec Lucile. Soit on met une deuxième équipe de peintres, soit on finit l'étage après la rentrée."
+    ],
+    [
+     "Dominique",
+     "Après la rentrée, non."
+    ],
+    [
+     "Lucile",
+     "Une deuxième équipe, ça coûte, mais les pénalités aussi."
+    ],
+    [
+     "Gaëtan",
+     "Je prends la deuxième équipe à ma charge, à partir du 6, et on n'en parle plus."
+    ],
+    [
+     "Dominique",
+     "C'est très correct de votre part, merci, je le dirai."
+    ],
+    [
+     "Gaëtan",
+     "Dites-le surtout à ma patronne. Rachid, à toi."
+    ],
+    [
+     "Rachid",
+     "Moi j'attends toujours de savoir pour les écrans des classes, enfin les tableaux, là, les numériques."
+    ],
+    [
+     "Dominique",
+     "Oui, pardon, j'ai la réponse. C'est le service scolaire qui les achète, sept en tout, ils les installent la dernière semaine d'août. Et ils veulent les prises à un mètre quatre-vingts."
+    ],
+    [
+     "Rachid",
+     "Un mètre quatre-vingts, OK, ça me va, il faut juste que je redescende deux boîtiers. Je reprends les deux boîtiers de l'étage avant que les peintres arrivent."
+    ],
+    [
+     "Gaëtan",
+     "Avant le 6, donc."
+    ],
+    [
+     "Rachid",
+     "Avant le 6, oui chef."
+    ],
+    [
+     "Gaëtan",
+     "La couleur du préau, Lucile, tu avais une idée."
+    ],
+    [
+     "Lucile",
+     "Alors oui, je voulais un bleu assez soutenu, mais avec le vert des dalles qu'on voit par les portes vitrées, ça jure. Donc je pars plutôt sur un blanc cassé avec les poteaux en bleu."
+    ],
+    [
+     "Dominique",
+     "Les poteaux bleus, les enfants vont aimer. D'accord pour le blanc cassé et les poteaux bleus."
+    ],
+    [
+     "Béatrice",
+     "Et l'escalier, la marche qui bouge, c'est qui ? Parce que j'ai failli me tuer deux fois."
+    ],
+    [
+     "Gaëtan",
+     "C'est personne, justement. Bon, je la fais sceller lundi, et d'ici là je mets un ruban."
+    ],
+    [
+     "Dominique",
+     "Merci, parce que la commission passe bientôt. D'ailleurs, est-ce qu'on a une date pour la commission de sécurité ?"
+    ],
+    [
+     "Gaëtan",
+     "Je pensais que c'était toi qui la demandais."
+    ],
+    [
+     "Dominique",
+     "Moi je pensais que c'était l'architecte."
+    ],
+    [
+     "Lucile",
+     "Ah non, c'est l'exploitant, donc la mairie. Il faut compter un mois d'instruction en plein été."
+    ],
+    [
+     "Dominique",
+     "Ah, d'accord. Donc si je m'y prends mal, on a une école terminée et pas le droit d'ouvrir."
+    ],
+    [
+     "Lucile",
+     "C'est exactement ça."
+    ],
+    [
+     "Dominique",
+     "Je dépose la demande dès cet après-midi, alors."
+    ],
+    [
+     "Gaëtan",
+     "Et sinon, je suis désolé d'insister. La bâche au-dessus de la salle des maîtres s'est envolée dimanche, et le plafond est retombé par morceaux."
+    ],
+    [
+     "Dominique",
+     "Il n'y avait personne ?"
+    ],
+    [
+     "Gaëtan",
+     "Personne, une chance. Mais on en est au même stade qu'en mai, il n'y a ni budget ni couvreur."
+    ],
+    [
+     "Dominique",
+     "Oui. Je n'ai pas mieux à vous dire aujourd'hui, malheureusement."
+    ],
+    [
+     "Béatrice",
+     "Et le zingueur, il est redescendu de son clocher ?"
+    ],
+    [
+     "Gaëtan",
+     "Il est descendu, il est parti en vacances. Non, je n'ai rien pour les gouttières, je sais, ça devient gênant."
+    ],
+    [
+     "Dominique",
+     "On s'y habitue. On monte voir les peintures ?"
+    ]
+   ],
+   "elements": [
+    {
+     "type": "decision",
+     "replique": 9,
+     "phrase": "Je prends la deuxième équipe à ma charge, à partir du 6, et on n'en parle plus."
+    },
+    {
+     "type": "action",
+     "replique": 14,
+     "phrase": "Je reprends les deux boîtiers de l'étage avant que les peintres arrivent."
+    },
+    {
+     "type": "decision",
+     "replique": 19,
+     "phrase": "D'accord pour le blanc cassé et les poteaux bleus."
+    },
+    {
+     "type": "action",
+     "replique": 21,
+     "phrase": "Bon, je la fais sceller lundi, et d'ici là je mets un ruban."
+    },
+    {
+     "type": "question",
+     "replique": 22,
+     "phrase": "D'ailleurs, est-ce qu'on a une date pour la commission de sécurité ?"
+    },
+    {
+     "type": "risque",
+     "replique": 26,
+     "phrase": "Donc si je m'y prends mal, on a une école terminée et pas le droit d'ouvrir."
+    },
+    {
+     "type": "action",
+     "replique": 28,
+     "phrase": "Je dépose la demande dès cet après-midi, alors."
+    },
+    {
+     "type": "risque",
+     "replique": 29,
+     "phrase": "La bâche au-dessus de la salle des maîtres s'est envolée dimanche, et le plafond est retombé par morceaux."
+    }
+   ]
+  },
+  {
+   "id": "p3r1",
+   "projet": "Tournelle, application pour cabinets infirmiers",
+   "date": "2026-09-02",
+   "titre": "Point produit de rentrée",
+   "repliques": [
+    [
+     "Nadège",
+     "Salut tout le monde, vous m'entendez ? Yvan, tu es en muet, je vois ta bouche bouger."
+    ],
+    [
+     "Yvan",
+     "Voilà, pardon, c'est le casque. Je disais que j'ai récupéré tous mes accès, sauf la recette."
+    ],
+    [
+     "Nadège",
+     "OK. Alors l'idée c'est de sortir la version 3, celle avec le planning partagé, et il faut qu'on s'accroche à une date parce que les cabinets nous attendent."
+    ],
+    [
+     "Samir",
+     "Moi côté mobile je suis à peu près au bout, il me reste la signature du patient et les cas tordus."
+    ],
+    [
+     "Perrine",
+     "Les cas tordus c'est quatre-vingts pour cent de mes tickets, hein, juste pour dire."
+    ],
+    [
+     "Nadège",
+     "Ha ha, oui. J'ai promis début octobre à deux cabinets. Le lundi 12, ça vous paraît tenable ?"
+    ],
+    [
+     "Yvan",
+     "Ça passe, si personne ne me rajoute de trucs au milieu."
+    ],
+    [
+     "Samir",
+     "Pour moi c'est jouable."
+    ],
+    [
+     "Nadège",
+     "Alors on se cale sur le 12 octobre pour la mise en production, je l'annonce aux deux cabinets pilotes."
+    ],
+    [
+     "Clothilde",
+     "On a le temps de refaire l'accueil, du coup ?"
+    ],
+    [
+     "Nadège",
+     "Non, on ne touche pas à l'accueil, s'il te plaît, pas maintenant."
+    ],
+    [
+     "Yvan",
+     "Le gros morceau pour moi c'est les anciennes données, les fiches patients sont dans l'ancien format, avec les soins collés dans un seul champ texte, c'est l'horreur. Je vais écrire un script de reprise et je le fais tourner à blanc sur une copie anonymisée."
+    ],
+    [
+     "Nadège",
+     "D'accord. Tu nous diras combien de fiches passent à la trappe."
+    ],
+    [
+     "Yvan",
+     "J'espère zéro, mais bon, on verra."
+    ],
+    [
+     "Samir",
+     "Moi j'avais un truc sur la synchronisation, comment on fait quand l'infirmière est en zone blanche, dans une ferme, par exemple. Là, le téléphone essaie, il échoue, il réessaie."
+    ],
+    [
+     "Yvan",
+     "Le plus simple, c'est de le faire tourner en tâche de fond, et tant pis si ça rate une fois."
+    ],
+    [
+     "Samir",
+     "Toutes les combien ?"
+    ],
+    [
+     "Yvan",
+     "Cinq minutes, c'est ce que font les autres."
+    ],
+    [
+     "Nadège",
+     "OK pour une synchro automatique toutes les cinq minutes, sans que l'utilisatrice ait à y penser."
+    ],
+    [
+     "Perrine",
+     "Tant qu'on y est, moi j'ai encore eu trois appels hier. Le planning met huit, dix secondes à s'ouvrir quand le cabinet a plus de cent patients, et les gens croient que ça a planté."
+    ],
+    [
+     "Yvan",
+     "Oui, c'est la requête, elle ramène tout l'historique. C'est pas compliqué mais c'est pas petit non plus."
+    ],
+    [
+     "Nadège",
+     "On le garde en tête. Clothilde, les tablettes, il y a des cabinets qui veulent afficher ça au mur."
+    ],
+    [
+     "Clothilde",
+     "Oui, j'ai commencé à y réfléchir. Je vous prépare les maquettes pour tablette, je pense que dans dix jours vous les avez."
+    ],
+    [
+     "Samir",
+     "Dernier point pour moi, les vieux téléphones. On continue à supporter Android 9 ou on coupe ? Parce que ça me coûte un jour par semaine, cette histoire."
+    ],
+    [
+     "Perrine",
+     "Je ne sais pas combien de clientes ont encore ça, il faut que je sorte les chiffres. Je te fais une extraction des versions utilisées, ça me prend une heure."
+    ],
+    [
+     "Nadège",
+     "Très bien, on décidera avec les chiffres. Rien d'autre ? Bon, je vous laisse, j'ai le comptable."
+    ]
+   ],
+   "elements": [
+    {
+     "type": "decision",
+     "replique": 8,
+     "phrase": "Alors on se cale sur le 12 octobre pour la mise en production, je l'annonce aux deux cabinets pilotes."
+    },
+    {
+     "type": "decision",
+     "replique": 10,
+     "phrase": "Non, on ne touche pas à l'accueil, s'il te plaît, pas maintenant."
+    },
+    {
+     "type": "action",
+     "replique": 11,
+     "phrase": "Je vais écrire un script de reprise et je le fais tourner à blanc sur une copie anonymisée."
+    },
+    {
+     "type": "decision",
+     "replique": 18,
+     "phrase": "OK pour une synchro automatique toutes les cinq minutes, sans que l'utilisatrice ait à y penser."
+    },
+    {
+     "type": "risque",
+     "replique": 19,
+     "phrase": "Le planning met huit, dix secondes à s'ouvrir quand le cabinet a plus de cent patients, et les gens croient que ça a planté."
+    },
+    {
+     "type": "action",
+     "replique": 22,
+     "phrase": "Je vous prépare les maquettes pour tablette, je pense que dans dix jours vous les avez."
+    },
+    {
+     "type": "question",
+     "replique": 23,
+     "phrase": "On continue à supporter Android 9 ou on coupe ?"
+    },
+    {
+     "type": "action",
+     "replique": 24,
+     "phrase": "Je te fais une extraction des versions utilisées, ça me prend une heure."
+    }
+   ]
+  },
+  {
+   "id": "p3r2",
+   "projet": "Tournelle, application pour cabinets infirmiers",
+   "date": "2026-09-16",
+   "titre": "Avancement de la version 3",
+   "repliques": [
+    [
+     "Nadège",
+     "Bonjour bonjour. On est au complet, sauf Clothilde qui arrive avec cinq minutes de retard, son chat est chez le vétérinaire."
+    ],
+    [
+     "Perrine",
+     "Oh, le pauvre."
+    ],
+    [
+     "Nadège",
+     "Yvan, tu commences ? Le script."
+    ],
+    [
+     "Yvan",
+     "Alors, la reprise a tourné trois fois sur la copie, onze mille fiches, et il y en a quarante-deux qui coincent. Et sur les quarante-deux, c'est toujours pareil, c'est des dates de naissance en 1900."
+    ],
+    [
+     "Nadège",
+     "C'est très bien, ça, quarante-deux."
+    ],
+    [
+     "Yvan",
+     "Oui, je suis assez fier. Mais les quarante-deux, qui les corrige, nous ou les cabinets ?"
+    ],
+    [
+     "Perrine",
+     "Ah, bah on n'a pas le droit de toucher aux dossiers des patients, normalement, si ?"
+    ],
+    [
+     "Nadège",
+     "Je ne sais pas, il faut que je demande à notre juriste. Je l'appelle demain et je vous redis."
+    ],
+    [
+     "Perrine",
+     "Et moi j'ai mes chiffres. Donc sur neuf cent douze téléphones actifs, il y en a sept sous Android 9. Sept."
+    ],
+    [
+     "Samir",
+     "Sept ! Un jour par semaine pour sept téléphones !"
+    ],
+    [
+     "Nadège",
+     "Bon, ça a le mérite d'être clair. On arrête le support d'Android 9 avec la version 3, et Perrine appelle les sept personnes une par une."
+    ],
+    [
+     "Perrine",
+     "Ça marche, je les connais presque toutes, en plus. Il y en a une, c'est la tante de mon voisin."
+    ],
+    [
+     "Samir",
+     "Merci, vraiment, merci."
+    ],
+    [
+     "Nadège",
+     "Ensuite, les rappels aux patients. On avait la demande du cabinet de Fresnoy, ils veulent prévenir la veille par SMS."
+    ],
+    [
+     "Yvan",
+     "Techniquement c'est fait, c'est juste un bouton à activer. C'est quatre centimes le message, par contre."
+    ],
+    [
+     "Perrine",
+     "Attention, il y a des patients qui n'en veulent pas du tout, ils ont porté plainte chez un concurrent."
+    ],
+    [
+     "Nadège",
+     "Donc les SMS partent uniquement chez les patients qui ont dit oui, par écrit, dans leur fiche."
+    ],
+    [
+     "Samir",
+     "Et les notifications de l'application, pour les infirmières ? Il y en a une qui m'a écrit qu'elle avait été réveillée à trois heures du matin."
+    ],
+    [
+     "Nadège",
+     "Ah non, ça c'est pas possible. On coupe toutes les notifications entre vingt et une heures et six heures."
+    ],
+    [
+     "Samir",
+     "Même les urgences ?"
+    ],
+    [
+     "Nadège",
+     "Les urgences elles téléphonent, elles ne passent pas par nous."
+    ],
+    [
+     "Clothilde",
+     "Je suis là, pardon. Il va bien, il avait mangé un élastique."
+    ],
+    [
+     "Nadège",
+     "Ouf. On parlait notifications. Tes tablettes, ça donne quoi ?"
+    ],
+    [
+     "Clothilde",
+     "J'ai commencé, j'ai fait des croquis, mais là je n'ai rien de montrable, avec la semaine que j'ai eue."
+    ],
+    [
+     "Nadège",
+     "Pas de souci. Samir, la signature ?"
+    ],
+    [
+     "Samir",
+     "Alors ça, sur les petits écrans le patient signe à moitié hors du cadre, et une signature coupée, la caisse la refuse. Je cherche. Je tente en mode paysage et je vous montre ça au prochain point."
+    ],
+    [
+     "Perrine",
+     "Et sinon, le planning, hein, je dis ça, je ne dis rien. J'ai un cabinet à cent quarante patients qui m'a parlé de résilier, à cause du temps d'ouverture."
+    ],
+    [
+     "Yvan",
+     "Je sais, je n'ai pas eu une minute pour m'y mettre, avec la reprise."
+    ],
+    [
+     "Nadège",
+     "Oui, on ne peut pas tout faire. Bon, on se revoit dans deux semaines."
+    ]
+   ],
+   "elements": [
+    {
+     "type": "question",
+     "replique": 5,
+     "phrase": "Mais les quarante-deux, qui les corrige, nous ou les cabinets ?"
+    },
+    {
+     "type": "action",
+     "replique": 7,
+     "phrase": "Je l'appelle demain et je vous redis."
+    },
+    {
+     "type": "decision",
+     "replique": 10,
+     "phrase": "On arrête le support d'Android 9 avec la version 3, et Perrine appelle les sept personnes une par une."
+    },
+    {
+     "type": "decision",
+     "replique": 16,
+     "phrase": "Donc les SMS partent uniquement chez les patients qui ont dit oui, par écrit, dans leur fiche."
+    },
+    {
+     "type": "decision",
+     "replique": 18,
+     "phrase": "On coupe toutes les notifications entre vingt et une heures et six heures."
+    },
+    {
+     "type": "risque",
+     "replique": 25,
+     "phrase": "Alors ça, sur les petits écrans le patient signe à moitié hors du cadre, et une signature coupée, la caisse la refuse."
+    },
+    {
+     "type": "action",
+     "replique": 25,
+     "phrase": "Je tente en mode paysage et je vous montre ça au prochain point."
+    },
+    {
+     "type": "risque",
+     "replique": 26,
+     "phrase": "J'ai un cabinet à cent quarante patients qui m'a parlé de résilier, à cause du temps d'ouverture."
+    }
+   ]
+  },
+  {
+   "id": "p3r3",
+   "projet": "Tournelle, application pour cabinets infirmiers",
+   "date": "2026-09-30",
+   "titre": "Synchronisation, date et démonstrations",
+   "repliques": [
+    [
+     "Nadège",
+     "Bon, je vais être franche, j'ai mal dormi. On est à douze jours et il y a encore dix-neuf anomalies ouvertes."
+    ],
+    [
+     "Yvan",
+     "Dont six graves."
+    ],
+    [
+     "Nadège",
+     "Dont six graves, merci Yvan."
+    ],
+    [
+     "Perrine",
+     "Si on sort comme ça, c'est moi qui prends les appels, et je vous préviens, je pars en congé."
+    ],
+    [
+     "Samir",
+     "Honnêtement je préfère qu'on me tape dessus pour un retard que pour une perte de données."
+    ],
+    [
+     "Nadège",
+     "C'est ce que je me dis aussi. J'ai eu les deux pilotes hier au téléphone, ils ne sautent pas de joie, mais ils comprennent. La version 3 sort finalement le 26, ça nous donne deux semaines pour nettoyer."
+    ],
+    [
+     "Yvan",
+     "Merci. Là je respire."
+    ],
+    [
+     "Nadège",
+     "Alors maintenant, Samir, ton histoire de batterie."
+    ],
+    [
+     "Samir",
+     "Oui, donc sur le terrain, les filles du cabinet pilote, à midi elles n'ont plus de batterie. J'ai mesuré, c'est la synchro, elle réveille la radio sans arrêt."
+    ],
+    [
+     "Yvan",
+     "Même en espaçant ?"
+    ],
+    [
+     "Samir",
+     "J'ai essayé quinze minutes, on gagne un peu, mais elles, ce qu'elles me disent, c'est qu'elles préfèrent choisir le moment, genre en remontant dans la voiture."
+    ],
+    [
+     "Perrine",
+     "Ça se tient, elles font toutes ça, elles notent dans la voiture."
+    ],
+    [
+     "Yvan",
+     "Un bouton, alors. Moi ça me simplifie la vie, je supprime la moitié du code."
+    ],
+    [
+     "Nadège",
+     "Bon. On enlève l'envoi en tâche de fond et on met un gros bouton Envoyer, avec le nombre de soins en attente."
+    ],
+    [
+     "Clothilde",
+     "Je le verrais bien en bas à droite, sous le pouce."
+    ],
+    [
+     "Samir",
+     "Oui, sous le pouce, parfait."
+    ],
+    [
+     "Nadège",
+     "Les fiches avec les mauvaises dates, au fait. J'ai eu la juriste, et elle est formelle, nous on ne modifie rien, c'est à chaque cabinet de corriger ses fiches."
+    ],
+    [
+     "Yvan",
+     "Très bien. Je génère un fichier par cabinet avec leurs lignes à eux, et Perrine l'envoie."
+    ],
+    [
+     "Perrine",
+     "Ça me va, si c'est un fichier que les gens peuvent ouvrir."
+    ],
+    [
+     "Yvan",
+     "Promis, pas de format bizarre."
+    ],
+    [
+     "Samir",
+     "Pour la signature, regardez, je partage mon écran, en paysage le cadre prend toute la largeur et plus rien n'est coupé."
+    ],
+    [
+     "Clothilde",
+     "Ah, c'est beaucoup mieux ! Il faudrait juste agrandir le mot Valider."
+    ],
+    [
+     "Nadège",
+     "Top. J'ai aussi la tournée de démonstrations à caler, cinq villes en novembre. Qui peut m'accompagner, parce que toute seule avec le vidéoprojecteur, non merci ?"
+    ],
+    [
+     "Perrine",
+     "Pas moi, j'ai les enfants. Attends, tu parles de quelle tournée, là ? J'ai cru que tu parlais des tournées des infirmières, dans le planning."
+    ],
+    [
+     "Nadège",
+     "Non non, la nôtre, les cinq villes. Il va falloir qu'on trouve un autre mot."
+    ],
+    [
+     "Clothilde",
+     "Moi je peux peut-être, il faut que je voie pour le chat."
+    ],
+    [
+     "Nadège",
+     "Tu me diras. Et tes maquettes de tablette, puisque je te tiens ?"
+    ],
+    [
+     "Clothilde",
+     "Oui, alors, je les ai avancées, ce n'est pas fini, je préfère ne pas montrer un truc bancal. J'ai honte."
+    ],
+    [
+     "Nadège",
+     "N'aie pas honte, mais il y a un cabinet qui m'en reparle toutes les semaines."
+    ],
+    [
+     "Perrine",
+     "Et moi il y en a un qui me reparle du planning toutes les semaines. Hier ils ont chronométré quatorze secondes pour ouvrir la journée, et ils m'ont envoyé la vidéo."
+    ],
+    [
+     "Yvan",
+     "Ça s'aggrave avec l'historique, c'est mécanique. Mais là, avec six bugs graves, je ne peux pas."
+    ],
+    [
+     "Nadège",
+     "Je sais. On finit là-dessus, un peu tristement. Merci à tous."
+    ]
+   ],
+   "elements": [
+    {
+     "type": "decision",
+     "replique": 5,
+     "phrase": "La version 3 sort finalement le 26, ça nous donne deux semaines pour nettoyer."
+    },
+    {
+     "type": "risque",
+     "replique": 8,
+     "phrase": "Oui, donc sur le terrain, les filles du cabinet pilote, à midi elles n'ont plus de batterie."
+    },
+    {
+     "type": "decision",
+     "replique": 13,
+     "phrase": "On enlève l'envoi en tâche de fond et on met un gros bouton Envoyer, avec le nombre de soins en attente."
+    },
+    {
+     "type": "action",
+     "replique": 17,
+     "phrase": "Je génère un fichier par cabinet avec leurs lignes à eux, et Perrine l'envoie."
+    },
+    {
+     "type": "question",
+     "replique": 22,
+     "phrase": "Qui peut m'accompagner, parce que toute seule avec le vidéoprojecteur, non merci ?"
+    },
+    {
+     "type": "risque",
+     "replique": 29,
+     "phrase": "Hier ils ont chronométré quatorze secondes pour ouvrir la journée, et ils m'ont envoyé la vidéo."
+    }
+   ]
+  },
+  {
+   "id": "p3r4",
+   "projet": "Tournelle, application pour cabinets infirmiers",
+   "date": "2026-10-14",
+   "titre": "Préparation de la sortie",
+   "repliques": [
+    [
+     "Nadège",
+     "Alors, dernier point avant le sprint final. Combien d'anomalies ?"
+    ],
+    [
+     "Yvan",
+     "Quatre, et zéro grave. Je le dis une deuxième fois, zéro grave."
+    ],
+    [
+     "Perrine",
+     "Applaudissements."
+    ],
+    [
+     "Nadège",
+     "Bravo. Et les fiches de naissance en 1900 ?"
+    ],
+    [
+     "Yvan",
+     "Les fichiers sont générés, neuf cabinets concernés, et Perrine les a envoyés vendredi."
+    ],
+    [
+     "Perrine",
+     "Oui, et il y en a déjà six qui ont corrigé. Les trois autres, je les relance. Je leur passe un coup de fil lundi si ça n'a pas bougé."
+    ],
+    [
+     "Nadège",
+     "Impeccable. Samir, le bouton Envoyer ?"
+    ],
+    [
+     "Samir",
+     "Il est en test chez Fresnoy depuis lundi, la batterie tient jusqu'au soir. Elles sont ravies. Il y a juste un truc qui me chiffonne, c'est que si elles oublient d'appuyer, les soins restent dans le téléphone et personne ne le sait."
+    ],
+    [
+     "Yvan",
+     "On peut mettre un rappel en fin de journée."
+    ],
+    [
+     "Samir",
+     "Oui, à dix-neuf heures, un petit message. Avant la coupure de vingt et une heures, donc ça passe."
+    ],
+    [
+     "Nadège",
+     "Allez, on ajoute ce rappel de dix-neuf heures, mais rien de plus, on gèle le reste."
+    ],
+    [
+     "Samir",
+     "Je l'ajoute aujourd'hui et je repasse une version à Fresnoy ce soir."
+    ],
+    [
+     "Nadège",
+     "Pour le jour J, il faut quelqu'un sur le pont tôt le matin, les tournées démarrent à six heures."
+    ],
+    [
+     "Yvan",
+     "Je peux faire l'ouverture, je suis réveillé de toute façon, avec la petite. Je serai connecté dès cinq heures et demie le 26, et je surveille les serveurs jusqu'à midi."
+    ],
+    [
+     "Perrine",
+     "Et moi je prends l'après-midi au support."
+    ],
+    [
+     "Nadège",
+     "Merci à vous deux. Et si ça se passe mal, on revient en arrière comment ?"
+    ],
+    [
+     "Yvan",
+     "Alors, c'est la bonne question. L'ancienne base on la garde, mais les soins saisis entre-temps, je ne sais pas encore les remettre dans l'ancien format."
+    ],
+    [
+     "Nadège",
+     "Il faut une réponse avant le 26, quand même."
+    ],
+    [
+     "Yvan",
+     "Oui, oui, je suis d'accord. J'y réfléchis."
+    ],
+    [
+     "Clothilde",
+     "Pour les cinq villes, Nadège, j'ai réglé le problème du chat, il va chez ma mère. Donc je viens avec toi, les cinq dates."
+    ],
+    [
+     "Nadège",
+     "Oh, formidable ! Je réserve les trains pour deux, alors. Je prends les billets ce soir, avant que les prix montent."
+    ],
+    [
+     "Clothilde",
+     "Et avant que tu me le demandes, les tablettes, c'est non, ce n'est toujours pas prêt. Le bouton m'a mangé la semaine."
+    ],
+    [
+     "Nadège",
+     "Je n'allais pas le demander. Enfin si."
+    ],
+    [
+     "Perrine",
+     "Et avant que vous me le demandiez, le planning, c'est oui, c'est toujours aussi lent."
+    ],
+    [
+     "Yvan",
+     "J'ai regardé cinq minutes, il faut revoir la requête et sans doute découper l'historique."
+    ],
+    [
+     "Nadège",
+     "Donc pas avant la sortie."
+    ],
+    [
+     "Yvan",
+     "Ah non, pas avant la sortie."
+    ],
+    [
+     "Perrine",
+     "Alors je le redis pour le compte rendu, on va livrer une version 3 avec un planning qui rame, et le cabinet aux cent quarante patients s'en ira."
+    ],
+    [
+     "Nadège",
+     "C'est noté, Perrine, et tu as raison. Je n'ai pas de solution aujourd'hui."
+    ],
+    [
+     "Samir",
+     "On apporte des croissants le 26 ?"
+    ],
+    [
+     "Nadège",
+     "En visio, ça va être compliqué. Bon courage à tous."
+    ]
+   ],
+   "elements": [
+    {
+     "type": "action",
+     "replique": 5,
+     "phrase": "Je leur passe un coup de fil lundi si ça n'a pas bougé."
+    },
+    {
+     "type": "risque",
+     "replique": 7,
+     "phrase": "Il y a juste un truc qui me chiffonne, c'est que si elles oublient d'appuyer, les soins restent dans le téléphone et personne ne le sait."
+    },
+    {
+     "type": "decision",
+     "replique": 10,
+     "phrase": "Allez, on ajoute ce rappel de dix-neuf heures, mais rien de plus, on gèle le reste."
+    },
+    {
+     "type": "action",
+     "replique": 11,
+     "phrase": "Je l'ajoute aujourd'hui et je repasse une version à Fresnoy ce soir."
+    },
+    {
+     "type": "action",
+     "replique": 13,
+     "phrase": "Je serai connecté dès cinq heures et demie le 26, et je surveille les serveurs jusqu'à midi."
+    },
+    {
+     "type": "action",
+     "replique": 14,
+     "phrase": "Et moi je prends l'après-midi au support."
+    },
+    {
+     "type": "question",
+     "replique": 15,
+     "phrase": "Et si ça se passe mal, on revient en arrière comment ?"
+    },
+    {
+     "type": "action",
+     "replique": 20,
+     "phrase": "Je prends les billets ce soir, avant que les prix montent."
+    },
+    {
+     "type": "risque",
+     "replique": 27,
+     "phrase": "Alors je le redis pour le compte rendu, on va livrer une version 3 avec un planning qui rame, et le cabinet aux cent quarante patients s'en ira."
+    }
+   ]
+  },
+  {
+   "id": "p4r1",
+   "projet": "Ouverture du second restaurant, Le Bigorneau Penché",
+   "date": "2026-01-12",
+   "titre": "Premier tour de table",
+   "repliques": [
+    [
+     "Corentin",
+     "Bon, on est assis sur des pots de peinture, mais c'est officiel, on a les clés. Asseyez-vous, enfin, faites comme vous pouvez."
+    ],
+    [
+     "Agathe",
+     "Ça sent le chien, ici, non ?"
+    ],
+    [
+     "Corentin",
+     "C'était un toiletteur avant. Ça partira."
+    ],
+    [
+     "Fatou",
+     "J'espère, parce que l'odeur de caniche avec les huîtres, bof."
+    ],
+    [
+     "Loïc",
+     "Bon, je me fais l'avocat du diable tout de suite. On a un prêt de cent dix mille, et on commence à rembourser en avril, que ce soit ouvert ou pas."
+    ],
+    [
+     "Corentin",
+     "Oui, Loïc, merci de l'ambiance. Donc il faut ouvrir avant, moi je vise le jeudi 12 mars."
+    ],
+    [
+     "Agathe",
+     "Deux mois, c'est court mais ça va, à condition d'avoir la hotte."
+    ],
+    [
+     "Corentin",
+     "La hotte arrive mi-février. Bon, on retient le 12 mars pour l'ouverture, et on fait une petite soirée la veille pour la famille."
+    ],
+    [
+     "Fatou",
+     "Ma mère vient, je vous préviens, elle va tout renvoyer en cuisine."
+    ],
+    [
+     "Agathe",
+     "La carte, maintenant. J'ai deux idées. Soit on refait une vraie carte, douze plats, comme là-bas. Soit on fait un menu, et puis c'est tout."
+    ],
+    [
+     "Loïc",
+     "Le menu, pour les pertes, c'est le jour et la nuit."
+    ],
+    [
+     "Agathe",
+     "Oui, et j'ai qu'un seul commis, je vous rappelle."
+    ],
+    [
+     "Corentin",
+     "Moi j'aime bien l'idée, les gens s'assoient, on leur apporte à manger. Vendu, un menu unique à vingt-six euros, qui change toutes les semaines."
+    ],
+    [
+     "Fatou",
+     "Et pour ceux qui n'aiment pas le poisson ?"
+    ],
+    [
+     "Corentin",
+     "Ils vont en face. Non, je rigole, on trouvera quelque chose."
+    ],
+    [
+     "Fatou",
+     "Côté salle, il me faut au moins deux personnes, dont une qui sait porter trois assiettes. Je rédige l'annonce ce soir et je la colle un peu partout."
+    ],
+    [
+     "Corentin",
+     "Parfait. Loïc, la licence pour l'alcool ?"
+    ],
+    [
+     "Loïc",
+     "Alors l'ancien propriétaire n'en avait pas, évidemment, pour des caniches. Il faut suivre la formation et déposer la déclaration, je m'en charge."
+    ],
+    [
+     "Corentin",
+     "OK. Et la terrasse, est-ce que quelqu'un sait si on a le droit ? On peut mettre des tables sur le trottoir devant, ou c'est à la copropriété ?"
+    ],
+    [
+     "Loïc",
+     "Il y a une bande qui n'est pas de la même couleur, donc c'est peut-être privé, je n'en sais rien."
+    ],
+    [
+     "Corentin",
+     "Il faudra tirer ça au clair. Bon, le voisin du dessus."
+    ],
+    [
+     "Fatou",
+     "Ah oui, le monsieur en robe de chambre."
+    ],
+    [
+     "Corentin",
+     "Il est descendu ce matin. Il dit que la ventilation du toiletteur l'empêchait déjà de dormir, et qu'il fera appel à un avocat si on fait pire."
+    ],
+    [
+     "Agathe",
+     "La nôtre va faire pire. C'est une hotte de cuisine, pas un sèche-cheveux."
+    ],
+    [
+     "Corentin",
+     "Je sais. On avisera. Il me reste l'enseigne, un copain peintre peut nous la faire à la main."
+    ],
+    [
+     "Agathe",
+     "Avec le bigorneau penché ?"
+    ],
+    [
+     "Corentin",
+     "Avec le bigorneau penché. Je lui commande un croquis, il est pas cher et il est doué quand il est à jeun."
+    ],
+    [
+     "Loïc",
+     "Bon, moi j'ai froid, on peut finir au café ?"
+    ],
+    [
+     "Corentin",
+     "On peut finir au café."
+    ]
+   ],
+   "elements": [
+    {
+     "type": "risque",
+     "replique": 4,
+     "phrase": "On a un prêt de cent dix mille, et on commence à rembourser en avril, que ce soit ouvert ou pas."
+    },
+    {
+     "type": "decision",
+     "replique": 7,
+     "phrase": "Bon, on retient le 12 mars pour l'ouverture, et on fait une petite soirée la veille pour la famille."
+    },
+    {
+     "type": "decision",
+     "replique": 12,
+     "phrase": "Vendu, un menu unique à vingt-six euros, qui change toutes les semaines."
+    },
+    {
+     "type": "action",
+     "replique": 15,
+     "phrase": "Je rédige l'annonce ce soir et je la colle un peu partout."
+    },
+    {
+     "type": "action",
+     "replique": 17,
+     "phrase": "Il faut suivre la formation et déposer la déclaration, je m'en charge."
+    },
+    {
+     "type": "question",
+     "replique": 18,
+     "phrase": "On peut mettre des tables sur le trottoir devant, ou c'est à la copropriété ?"
+    },
+    {
+     "type": "risque",
+     "replique": 22,
+     "phrase": "Il dit que la ventilation du toiletteur l'empêchait déjà de dormir, et qu'il fera appel à un avocat si on fait pire."
+    },
+    {
+     "type": "action",
+     "replique": 26,
+     "phrase": "Je lui commande un croquis, il est pas cher et il est doué quand il est à jeun."
+    }
+   ]
+  },
+  {
+   "id": "p4r2",
+   "projet": "Ouverture du second restaurant, Le Bigorneau Penché",
+   "date": "2026-01-26",
+   "titre": "Recrutement, fournisseurs, voisinage",
+   "repliques": [
+    [
+     "Corentin",
+     "Ça sent déjà moins le chien. Alors, Fatou, je crois que tu as du neuf."
+    ],
+    [
+     "Fatou",
+     "Oui ! L'annonce est en ligne depuis deux semaines, j'ai eu trente et une réponses et j'ai vu huit personnes. Il y en a deux très bien, un garçon qui vient de la montagne et une dame qui a tenu un bar."
+    ],
+    [
+     "Agathe",
+     "Le garçon, il porte trois assiettes ?"
+    ],
+    [
+     "Fatou",
+     "Quatre. J'ai compté."
+    ],
+    [
+     "Corentin",
+     "Tu les prends, alors. On embauche les deux, à trente-cinq heures, avec une période d'essai de deux mois."
+    ],
+    [
+     "Loïc",
+     "Attends, attends, deux temps pleins tout de suite, avant le premier client ?"
+    ],
+    [
+     "Corentin",
+     "À partir du jour où on ouvre, Loïc, pas avant."
+    ],
+    [
+     "Loïc",
+     "Ah, d'accord, là je veux bien."
+    ],
+    [
+     "Agathe",
+     "Le poisson. J'ai passé une matinée au port, je suis rentrée gelée, mais contente. Il y a un petit bateau, la dame s'appelle Solveig, elle fait de la ligne, c'est superbe."
+    ],
+    [
+     "Loïc",
+     "Superbe à combien ?"
+    ],
+    [
+     "Agathe",
+     "Vingt pour cent de plus que le grossiste. Mais on ne jette rien."
+    ],
+    [
+     "Corentin",
+     "Et si elle ne sort pas, s'il y a une tempête ?"
+    ],
+    [
+     "Agathe",
+     "Justement. Donc Solveig pour tout le poisson frais, et le grossiste garde les coquillages, parce qu'elle n'en fait pas."
+    ],
+    [
+     "Corentin",
+     "Ça me va, deux fournisseurs, chacun son truc. Par contre, si le bateau reste à quai trois jours, on n'a rien à mettre dans l'assiette."
+    ],
+    [
+     "Agathe",
+     "Oui, il faudra que je prévoie un plat de secours, je ne sais pas encore quoi."
+    ],
+    [
+     "Corentin",
+     "Le croquis de l'enseigne, tenez, je l'ai dans mon téléphone, il me l'a envoyé hier soir."
+    ],
+    [
+     "Fatou",
+     "Il est vraiment très penché, le bigorneau."
+    ],
+    [
+     "Agathe",
+     "On dirait qu'il a bu. J'adore."
+    ],
+    [
+     "Corentin",
+     "Bon, on le garde comme ça, et on le fait peindre en blanc sur fond bleu nuit."
+    ],
+    [
+     "Loïc",
+     "Combien ?"
+    ],
+    [
+     "Corentin",
+     "Trois cents euros et un dîner."
+    ],
+    [
+     "Loïc",
+     "Ah oui, ça va. Moi, de mon côté, la licence, je me suis inscrit à la formation, mais la prochaine session est complète, donc voilà, ça reste ouvert."
+    ],
+    [
+     "Corentin",
+     "Loïc, sans vin, on ferme au bout d'une semaine."
+    ],
+    [
+     "Loïc",
+     "Je sais, je suis sur liste d'attente, ils me rappellent."
+    ],
+    [
+     "Fatou",
+     "Et le voisin ? Parce que je l'ai croisé, il ne m'a pas rendu mon bonjour."
+    ],
+    [
+     "Corentin",
+     "Il a envoyé une lettre au syndic, pour la gaine de la hotte qui passe sous sa chambre."
+    ],
+    [
+     "Agathe",
+     "On ne peut pas la faire passer ailleurs ?"
+    ],
+    [
+     "Corentin",
+     "Il faudrait percer deux planchers. Je n'ai pas la solution, là. Quelqu'un en a une ?"
+    ],
+    [
+     "Loïc",
+     "Lui offrir à manger."
+    ],
+    [
+     "Corentin",
+     "Très drôle. Et pour les réservations, on prend quoi, un logiciel ou un cahier ?"
+    ],
+    [
+     "Fatou",
+     "Le logiciel de l'autre restaurant est à cent dix euros par mois, c'est du vol, mais le cahier on l'a déjà perdu une fois. Il y en a peut-être un moins cher."
+    ],
+    [
+     "Corentin",
+     "Tu regardes ce qui existe, Fatou, et tu nous dis."
+    ],
+    [
+     "Fatou",
+     "Oui, chef, je regarde."
+    ]
+   ],
+   "elements": [
+    {
+     "type": "decision",
+     "replique": 4,
+     "phrase": "On embauche les deux, à trente-cinq heures, avec une période d'essai de deux mois."
+    },
+    {
+     "type": "decision",
+     "replique": 12,
+     "phrase": "Donc Solveig pour tout le poisson frais, et le grossiste garde les coquillages, parce qu'elle n'en fait pas."
+    },
+    {
+     "type": "risque",
+     "replique": 13,
+     "phrase": "Par contre, si le bateau reste à quai trois jours, on n'a rien à mettre dans l'assiette."
+    },
+    {
+     "type": "action",
+     "replique": 14,
+     "phrase": "Oui, il faudra que je prévoie un plat de secours, je ne sais pas encore quoi."
+    },
+    {
+     "type": "decision",
+     "replique": 18,
+     "phrase": "Bon, on le garde comme ça, et on le fait peindre en blanc sur fond bleu nuit."
+    },
+    {
+     "type": "risque",
+     "replique": 25,
+     "phrase": "Il a envoyé une lettre au syndic, pour la gaine de la hotte qui passe sous sa chambre."
+    },
+    {
+     "type": "question",
+     "replique": 29,
+     "phrase": "Et pour les réservations, on prend quoi, un logiciel ou un cahier ?"
+    },
+    {
+     "type": "action",
+     "replique": 31,
+     "phrase": "Tu regardes ce qui existe, Fatou, et tu nous dis."
+    }
+   ]
+  },
+  {
+   "id": "p4r3",
+   "projet": "Ouverture du second restaurant, Le Bigorneau Penché",
+   "date": "2026-02-16",
+   "titre": "Hotte en retard",
+   "repliques": [
+    [
+     "Agathe",
+     "Il est où Corentin ?"
+    ],
+    [
+     "Corentin",
+     "Je suis là, j'étais au téléphone avec le transporteur, je suis vert."
+    ],
+    [
+     "Fatou",
+     "Oh là, qu'est-ce qui se passe ?"
+    ],
+    [
+     "Corentin",
+     "La hotte est bloquée, elle est arrivée cabossée à l'entrepôt, ils la renvoient à l'usine. Trois semaines."
+    ],
+    [
+     "Agathe",
+     "Trois semaines ! Mais sans hotte je ne peux même pas faire bouillir de l'eau, légalement."
+    ],
+    [
+     "Loïc",
+     "Donc le 12 mars, c'est cuit. Enfin, justement, non, c'est pas cuit."
+    ],
+    [
+     "Corentin",
+     "Bravo. Il faut être raisonnable, on ouvrira le 2 avril, un jeudi aussi, et je préviens tout le monde."
+    ],
+    [
+     "Fatou",
+     "Les deux que j'embauche, ils ont démissionné pour nous, je leur dis quoi ?"
+    ],
+    [
+     "Corentin",
+     "Dis-leur que je les prends quand même au 12 mars, sur l'autre restaurant, ils apprendront la maison."
+    ],
+    [
+     "Loïc",
+     "Et qui paie ?"
+    ],
+    [
+     "Corentin",
+     "Nous, Loïc. Leurs contrats démarrent comme prévu le 12, mais dans la première salle."
+    ],
+    [
+     "Loïc",
+     "Bon. Je le dis calmement, mais avec trois semaines sans recettes, il nous reste quatre mille euros de marge avant le découvert."
+    ],
+    [
+     "Corentin",
+     "J'ai entendu. Autre chose, la terrasse, Loïc, tu avais vu le notaire."
+    ],
+    [
+     "Loïc",
+     "Oui, la bande claire devant la vitrine est à nous, c'est écrit dans l'acte, on y met ce qu'on veut sur un mètre quarante. Au-delà, c'est la ville."
+    ],
+    [
+     "Fatou",
+     "Un mètre quarante, ça fait des tables pour deux, en rang d'oignons."
+    ],
+    [
+     "Agathe",
+     "C'est mignon, les rangs d'oignons."
+    ],
+    [
+     "Fatou",
+     "Bon, et j'ai fait mes devoirs. J'ai comparé quatre outils de réservation, il y en a un à dix-neuf euros, tout bête, qui envoie un message la veille."
+    ],
+    [
+     "Corentin",
+     "Et il marche sur la vieille tablette ?"
+    ],
+    [
+     "Fatou",
+     "Je l'ai essayé dessus, oui."
+    ],
+    [
+     "Corentin",
+     "Alors on prend celui-là, à dix-neuf euros, et le cahier reste au tiroir pour les pannes de courant."
+    ],
+    [
+     "Loïc",
+     "Dix-neuf euros, j'ai envie de t'embrasser, Fatou."
+    ],
+    [
+     "Agathe",
+     "Moi j'ai besoin de faire des essais, pour le menu. La semaine prochaine je cuisine les quatre premières semaines à la suite, chez moi, et vous venez goûter."
+    ],
+    [
+     "Corentin",
+     "Avec plaisir. On amène le vin. Ah bah justement, le vin."
+    ],
+    [
+     "Loïc",
+     "Ne me regardez pas comme ça. La liste d'attente n'a pas bougé, donc je n'ai rien déposé du tout."
+    ],
+    [
+     "Corentin",
+     "Mais il y a d'autres centres, Loïc, il y a d'autres villes !"
+    ],
+    [
+     "Loïc",
+     "Oui, oui. Je cherche ailleurs, même s'il faut dormir à l'hôtel."
+    ],
+    [
+     "Corentin",
+     "Merci. Bon, le monsieur du dessus."
+    ],
+    [
+     "Agathe",
+     "Il a un nom, quand même ?"
+    ],
+    [
+     "Corentin",
+     "Monsieur Vaubrelle. Le syndic nous convoque, et s'ils nous interdisent la gaine, c'est toute la cuisine qui est par terre."
+    ],
+    [
+     "Fatou",
+     "On a une date pour cette convocation ?"
+    ],
+    [
+     "Corentin",
+     "Non, ils m'ont juste dit bientôt. On n'est pas plus avancés que le mois dernier."
+    ],
+    [
+     "Loïc",
+     "La carte des vins, au fait, on en parle quand ?"
+    ],
+    [
+     "Corentin",
+     "Quand tu auras la licence, mon cher."
+    ]
+   ],
+   "elements": [
+    {
+     "type": "decision",
+     "replique": 6,
+     "phrase": "Il faut être raisonnable, on ouvrira le 2 avril, un jeudi aussi, et je préviens tout le monde."
+    },
+    {
+     "type": "decision",
+     "replique": 10,
+     "phrase": "Leurs contrats démarrent comme prévu le 12, mais dans la première salle."
+    },
+    {
+     "type": "risque",
+     "replique": 11,
+     "phrase": "Je le dis calmement, mais avec trois semaines sans recettes, il nous reste quatre mille euros de marge avant le découvert."
+    },
+    {
+     "type": "decision",
+     "replique": 19,
+     "phrase": "Alors on prend celui-là, à dix-neuf euros, et le cahier reste au tiroir pour les pannes de courant."
+    },
+    {
+     "type": "action",
+     "replique": 21,
+     "phrase": "La semaine prochaine je cuisine les quatre premières semaines à la suite, chez moi, et vous venez goûter."
+    },
+    {
+     "type": "action",
+     "replique": 25,
+     "phrase": "Je cherche ailleurs, même s'il faut dormir à l'hôtel."
+    },
+    {
+     "type": "risque",
+     "replique": 28,
+     "phrase": "Le syndic nous convoque, et s'ils nous interdisent la gaine, c'est toute la cuisine qui est par terre."
+    }
+   ]
+  },
+  {
+   "id": "p4r4",
+   "projet": "Ouverture du second restaurant, Le Bigorneau Penché",
+   "date": "2026-03-09",
+   "titre": "Menu, vins et derniers réglages",
+   "repliques": [
+    [
+     "Corentin",
+     "Allez, on se met à la vraie table, elle est arrivée, touchez-moi ce bois."
+    ],
+    [
+     "Fatou",
+     "Elle est belle. Elle est un peu bancale."
+    ],
+    [
+     "Corentin",
+     "Tout est penché, c'est le concept."
+    ],
+    [
+     "Agathe",
+     "Alors, le bilan des dégustations. Vous avez tous mangé chez moi quatre soirs de suite, et je pense que Loïc a pris deux kilos."
+    ],
+    [
+     "Loïc",
+     "Trois."
+    ],
+    [
+     "Agathe",
+     "Bon, ce que j'en retiens, moi, c'est que le même plat pour tout le monde, ça ne marche pas. La sœur de Fatou est allergique, le père de Corentin a laissé la seiche."
+    ],
+    [
+     "Fatou",
+     "Et au téléphone, la première chose que les gens me demandent, c'est s'il y a du choix."
+    ],
+    [
+     "Loïc",
+     "Mais les pertes, on en avait parlé."
+    ],
+    [
+     "Agathe",
+     "J'ai refait les calculs, avec cinq plats qui partagent les mêmes légumes, je jette à peine plus. Trois du bateau, un de la terre, un sans viande ni poisson."
+    ],
+    [
+     "Corentin",
+     "Et mon commis unique ?"
+    ],
+    [
+     "Agathe",
+     "C'est mon commis, et il est d'accord."
+    ],
+    [
+     "Corentin",
+     "Bon, je m'incline, on part sur une petite carte de cinq plats et on oublie la formule à vingt-six euros."
+    ],
+    [
+     "Agathe",
+     "Merci. Et tu verras, ton père finira son assiette."
+    ],
+    [
+     "Loïc",
+     "Et les prix ?"
+    ],
+    [
+     "Agathe",
+     "Je te sors une fiche de coût par plat avant dimanche, et tu fixes les prix avec Corentin."
+    ],
+    [
+     "Loïc",
+     "Entendu. Alors moi aussi j'ai du neuf, vous allez être fiers. J'ai fait la formation à deux cents kilomètres d'ici, et la déclaration est déposée depuis mercredi, tampon à l'appui."
+    ],
+    [
+     "Corentin",
+     "Non ! Loïc !"
+    ],
+    [
+     "Loïc",
+     "J'ai dormi dans un hôtel avec une piscine vide, mais c'est fait."
+    ],
+    [
+     "Fatou",
+     "Donc on peut parler de la carte des vins."
+    ],
+    [
+     "Corentin",
+     "On peut. Je ne veux pas plus de douze bouteilles, que des petits producteurs, et trois au verre."
+    ],
+    [
+     "Fatou",
+     "Ça me va, je connais quelqu'un en Loire. Je lui demande des échantillons cette semaine."
+    ],
+    [
+     "Agathe",
+     "Et pour la carte, enfin la mienne, celle des plats, il faut l'imprimer ou on fait une ardoise ?"
+    ],
+    [
+     "Corentin",
+     "Une ardoise, comme ça tu changes quand tu veux. Et la hotte arrive vendredi, le transporteur m'a envoyé la photo, elle n'a rien."
+    ],
+    [
+     "Agathe",
+     "Je n'y crois que quand je la vois."
+    ],
+    [
+     "Corentin",
+     "Il faut quelqu'un ici vendredi pour la réceptionner, qui est libre le matin ?"
+    ],
+    [
+     "Fatou",
+     "Pas moi, je forme les deux nouveaux, enfin je les forme à partir de jeudi."
+    ],
+    [
+     "Loïc",
+     "Moi j'ai la banque."
+    ],
+    [
+     "Corentin",
+     "Bon, on s'appelle, on trouvera. Et le plat de secours pour les jours de tempête, Agathe ?"
+    ],
+    [
+     "Agathe",
+     "Ah oui. Rien trouvé qui me plaise, j'y pense sous la douche."
+    ],
+    [
+     "Corentin",
+     "Et il nous reste monsieur Vaubrelle."
+    ],
+    [
+     "Fatou",
+     "Je lui ai apporté une part de tarte. Il l'a prise, et il a refermé la porte."
+    ],
+    [
+     "Corentin",
+     "La réunion avec le syndic a encore été repoussée, et on va brancher la hotte sans savoir si on a le droit de la faire tourner."
+    ],
+    [
+     "Loïc",
+     "Ça, si l'assureur l'apprend, je préfère ne pas y penser."
+    ],
+    [
+     "Corentin",
+     "Moi non plus. Bon, qui a faim ?"
+    ]
+   ],
+   "elements": [
+    {
+     "type": "decision",
+     "replique": 11,
+     "phrase": "Bon, je m'incline, on part sur une petite carte de cinq plats et on oublie la formule à vingt-six euros."
+    },
+    {
+     "type": "action",
+     "replique": 14,
+     "phrase": "Je te sors une fiche de coût par plat avant dimanche, et tu fixes les prix avec Corentin."
+    },
+    {
+     "type": "decision",
+     "replique": 19,
+     "phrase": "Je ne veux pas plus de douze bouteilles, que des petits producteurs, et trois au verre."
+    },
+    {
+     "type": "action",
+     "replique": 20,
+     "phrase": "Je lui demande des échantillons cette semaine."
+    },
+    {
+     "type": "decision",
+     "replique": 22,
+     "phrase": "Une ardoise, comme ça tu changes quand tu veux."
+    },
+    {
+     "type": "question",
+     "replique": 24,
+     "phrase": "Il faut quelqu'un ici vendredi pour la réceptionner, qui est libre le matin ?"
+    },
+    {
+     "type": "risque",
+     "replique": 31,
+     "phrase": "La réunion avec le syndic a encore été repoussée, et on va brancher la hotte sans savoir si on a le droit de la faire tourner."
+    }
+   ]
+  }
+ ],
+ "liens": [
+  {
+   "type": "remplace",
+   "ancienne": [
+    "p1r1",
+    "Bon bah c'est le samedi 13 juin, on n'y revient plus."
+   ],
+   "nouvelle": [
+    "p1r3",
+    "Donc voilà, on décale d'une semaine, la fête se fera le 20."
+   ]
+  },
+  {
+   "type": "remplace",
+   "ancienne": [
+    "p1r1",
+    "Allez, on cuisine nous-mêmes, plancha et salades, comme d'habitude."
+   ],
+   "nouvelle": [
+    "p1r4",
+    "Tant pis pour les merguez, ce sont les deux camions qui feront à manger."
+   ]
+  },
+  {
+   "type": "tenue",
+   "action": [
+    "p1r1",
+    "Je m'occupe du dossier de la mairie, j'ai gardé celui de l'année dernière, c'est l'affaire d'une soirée."
+   ],
+   "passage": [
+    "p1r2",
+    "Bon, côté mairie, le formulaire est parti jeudi avec le plan et la rue du Puits dedans, j'ai même un accusé de réception."
+   ]
+  },
+  {
+   "type": "tenue",
+   "action": [
+    "p1r1",
+    "Je vous montre une ou deux pistes la prochaine fois, un truc avec du linge qui sèche, je vois bien."
+   ],
+   "passage": [
+    "p1r2",
+    "Donc il y a celle avec la corde à linge, et l'autre, c'est plus la bassine avec les bulles."
+   ]
+  },
+  {
+   "type": "tenue",
+   "action": [
+    "p1r2",
+    "Je vais passer les voir dimanche au départ de leur balade, ils sont plutôt sympas."
+   ],
+   "passage": [
+    "p1r3",
+    "J'ai vu les marcheurs au départ de leur randonnée, ils sont neuf à vouloir donner un coup de main."
+   ]
+  },
+  {
+   "type": "tenue",
+   "action": [
+    "p1r3",
+    "Tu peux leur faire un courrier pour rectifier, avant qu'ils passent ça en commission ?"
+   ],
+   "passage": [
+    "p1r4",
+    "Alors, la rectification est passée, ils ont changé la date sur l'arrêté et on l'a signé, tamponné, tout."
+   ]
+  },
+  {
+   "type": "tenue",
+   "action": [
+    "p1r3",
+    "Ouais, je fais ça demain à la première heure, ça ne devrait pas poser de souci."
+   ],
+   "passage": [
+    "p1r4",
+    "Alors, la rectification est passée, ils ont changé la date sur l'arrêté et on l'a signé, tamponné, tout."
+   ]
+  },
+  {
+   "type": "repondue",
+   "action": [
+    "p1r1",
+    "Est-ce que notre assurance couvre ce genre de truc, au fait ?"
+   ],
+   "passage": [
+    "p1r3",
+    "J'ai eu le monsieur au téléphone et les structures gonflables sont prises en charge, à condition qu'un adulte surveille en permanence."
+   ]
+  },
+  {
+   "type": "repondue",
+   "action": [
+    "p1r2",
+    "On a une scène ou pas, finalement ?"
+   ],
+   "passage": [
+    "p1r4",
+    "La grande scène est prise par un autre village, mais il nous garde le petit podium de vingt mètres carrés."
+   ]
+  },
+  {
+   "type": "revient",
+   "elements": [
+    [
+     "p1r1",
+     "Il faut que je les rappelle, la dame m'avait dit de revenir vers elle en mars."
+    ],
+    [
+     "p1r3",
+     "Je rappelle qu'après le 30 avril leur enveloppe est fermée, et là c'est neuf cents euros qui s'envolent."
+    ],
+    [
+     "p1r4",
+     "Demain matin, neuf heures, devant témoin, j'appelle la dame du département."
+    ]
+   ]
+  },
+  {
+   "type": "revient",
+   "elements": [
+    [
+     "p1r1",
+     "Il y a de l'eau qui remonte par le mur du fond et les nappes sont fichues."
+    ],
+    [
+     "p1r2",
+     "J'y suis retournée samedi, ça continue de suinter derrière les étagères, et la prise à côté me fait un peu peur."
+    ],
+    [
+     "p1r4",
+     "On a perdu deux rallonges et la moitié des guirlandes, tout est moisi, et on paie quand même quatre-vingts euros par mois."
+    ]
+   ]
+  },
+  {
+   "type": "remplace",
+   "ancienne": [
+    "p2r1",
+    "Je fais baliser le couloir du fond et personne n'y met les pieds tant qu'on ne sait pas."
+   ],
+   "nouvelle": [
+    "p2r2",
+    "Donc on rouvre le couloir du fond dès cet après-midi, je préviens les gars."
+   ]
+  },
+  {
+   "type": "remplace",
+   "ancienne": [
+    "p2r1",
+    "Alors va pour le lino, le gris clair, celui de l'échantillon du haut."
+   ],
+   "nouvelle": [
+    "p2r3",
+    "Bon, prenez le caoutchouc, en vert sauge, et je me débrouille avec les finances."
+   ]
+  },
+  {
+   "type": "remplace",
+   "ancienne": [
+    "p2r1",
+    "On les fait entrer par la cour, le portail fait trois mètres cinquante, ça passe."
+   ],
+   "nouvelle": [
+    "p2r2",
+    "Alors plus aucun camion dans la cour, tout se décharge côté rue des Forges."
+   ]
+  },
+  {
+   "type": "tenue",
+   "action": [
+    "p2r1",
+    "Je vous fais passer le schéma du nouveau tableau d'ici la fin de semaine, comme ça Lucile valide l'emplacement."
+   ],
+   "passage": [
+    "p2r2",
+    "Moi j'ai fait mon boulot, Lucile a mon schéma du tableau depuis le vendredi, elle me l'a rendu avec deux remarques."
+   ]
+  },
+  {
+   "type": "tenue",
+   "action": [
+    "p2r1",
+    "Je vois avec les services pour qu'un labo passe faire un prélèvement."
+   ],
+   "passage": [
+    "p2r2",
+    "Ils sont passés le 11, ils ont gratté à trois endroits, et j'ai reçu le rapport hier soir."
+   ]
+  },
+  {
+   "type": "tenue",
+   "action": [
+    "p2r1",
+    "Le plan des réservations, il est à moitié fait, je le termine et je te le transmets."
+   ],
+   "passage": [
+    "p2r3",
+    "Une bonne nouvelle, sinon, j'ai eu les réservations lundi dernier, complètes, avec l'étage."
+   ]
+  },
+  {
+   "type": "tenue",
+   "action": [
+    "p2r2",
+    "J'ai compris, je m'y remets."
+   ],
+   "passage": [
+    "p2r3",
+    "Une bonne nouvelle, sinon, j'ai eu les réservations lundi dernier, complètes, avec l'étage."
+   ]
+  },
+  {
+   "type": "tenue",
+   "action": [
+    "p2r3",
+    "Je passe la commande en sortant d'ici."
+   ],
+   "passage": [
+    "p2r4",
+    "Le sol souple arrive demain matin."
+   ]
+  },
+  {
+   "type": "tenue",
+   "action": [
+    "p2r3",
+    "Il faut que je me renseigne au service scolaire, je n'ai pas la réponse, là, maintenant."
+   ],
+   "passage": [
+    "p2r4",
+    "C'est le service scolaire qui les achète, sept en tout, ils les installent la dernière semaine d'août."
+   ]
+  },
+  {
+   "type": "tenue",
+   "action": [
+    "p2r2",
+    "On le réparera, le bac, je mets quelqu'un dessus vendredi."
+   ],
+   "passage": [
+    "p2r3",
+    "Oui, j'ai vu, il est refait, avec des planches neuves, la directrice a même mis un mot sur la porte."
+   ]
+  },
+  {
+   "type": "tenue",
+   "action": [
+    "p2r3",
+    "Les portes du rez-de-chaussée, je les pose la semaine du 22."
+   ],
+   "passage": [
+    "p2r4",
+    "Les portes du bas sont toutes posées, Béatrice a fini jeudi, c'est du beau travail."
+   ]
+  },
+  {
+   "type": "repondue",
+   "action": [
+    "p2r1",
+    "Il y a de l'amiante là-dedans ou pas, est-ce que quelqu'un a un diagnostic qui en parle ?"
+   ],
+   "passage": [
+    "p2r2",
+    "Voilà, page neuf, aucune fibre d'amiante détectée sur les trois échantillons."
+   ]
+  },
+  {
+   "type": "repondue",
+   "action": [
+    "p2r3",
+    "Les tableaux numériques dans les classes, ils sont fournis par qui, vous ou nous ?"
+   ],
+   "passage": [
+    "p2r4",
+    "C'est le service scolaire qui les achète, sept en tout, ils les installent la dernière semaine d'août."
+   ]
+  },
+  {
+   "type": "revient",
+   "elements": [
+    [
+     "p2r1",
+     "Au-dessus de la salle des maîtres ça goutte dès qu'il pleut, j'ai mis une bassine, mais ça ne va pas suffire longtemps."
+    ],
+    [
+     "p2r2",
+     "La bassine a débordé pendant le week-end, il y a une auréole au plafond grande comme une table, et ça gagne."
+    ],
+    [
+     "p2r3",
+     "L'eau descend maintenant le long de ma gaine au-dessus de la salle des maîtres, et là on parle de courant, plus de peinture."
+    ],
+    [
+     "p2r4",
+     "La bâche au-dessus de la salle des maîtres s'est envolée dimanche, et le plafond est retombé par morceaux."
+    ]
+   ]
+  },
+  {
+   "type": "remplace",
+   "ancienne": [
+    "p3r1",
+    "Alors on se cale sur le 12 octobre pour la mise en production, je l'annonce aux deux cabinets pilotes."
+   ],
+   "nouvelle": [
+    "p3r3",
+    "La version 3 sort finalement le 26, ça nous donne deux semaines pour nettoyer."
+   ]
+  },
+  {
+   "type": "remplace",
+   "ancienne": [
+    "p3r1",
+    "OK pour une synchro automatique toutes les cinq minutes, sans que l'utilisatrice ait à y penser."
+   ],
+   "nouvelle": [
+    "p3r3",
+    "On enlève l'envoi en tâche de fond et on met un gros bouton Envoyer, avec le nombre de soins en attente."
+   ]
+  },
+  {
+   "type": "tenue",
+   "action": [
+    "p3r1",
+    "Je vais écrire un script de reprise et je le fais tourner à blanc sur une copie anonymisée."
+   ],
+   "passage": [
+    "p3r2",
+    "Alors, la reprise a tourné trois fois sur la copie, onze mille fiches, et il y en a quarante-deux qui coincent."
+   ]
+  },
+  {
+   "type": "tenue",
+   "action": [
+    "p3r1",
+    "Je te fais une extraction des versions utilisées, ça me prend une heure."
+   ],
+   "passage": [
+    "p3r2",
+    "Donc sur neuf cent douze téléphones actifs, il y en a sept sous Android 9."
+   ]
+  },
+  {
+   "type": "tenue",
+   "action": [
+    "p3r2",
+    "Je l'appelle demain et je vous redis."
+   ],
+   "passage": [
+    "p3r3",
+    "J'ai eu la juriste, et elle est formelle, nous on ne modifie rien, c'est à chaque cabinet de corriger ses fiches."
+   ]
+  },
+  {
+   "type": "tenue",
+   "action": [
+    "p3r2",
+    "Je tente en mode paysage et je vous montre ça au prochain point."
+   ],
+   "passage": [
+    "p3r3",
+    "Pour la signature, regardez, je partage mon écran, en paysage le cadre prend toute la largeur et plus rien n'est coupé."
+   ]
+  },
+  {
+   "type": "tenue",
+   "action": [
+    "p3r3",
+    "Je génère un fichier par cabinet avec leurs lignes à eux, et Perrine l'envoie."
+   ],
+   "passage": [
+    "p3r4",
+    "Les fichiers sont générés, neuf cabinets concernés, et Perrine les a envoyés vendredi."
+   ]
+  },
+  {
+   "type": "repondue",
+   "action": [
+    "p3r1",
+    "On continue à supporter Android 9 ou on coupe ?"
+   ],
+   "passage": [
+    "p3r2",
+    "On arrête le support d'Android 9 avec la version 3, et Perrine appelle les sept personnes une par une."
+   ]
+  },
+  {
+   "type": "repondue",
+   "action": [
+    "p3r2",
+    "Mais les quarante-deux, qui les corrige, nous ou les cabinets ?"
+   ],
+   "passage": [
+    "p3r3",
+    "J'ai eu la juriste, et elle est formelle, nous on ne modifie rien, c'est à chaque cabinet de corriger ses fiches."
+   ]
+  },
+  {
+   "type": "repondue",
+   "action": [
+    "p3r3",
+    "Qui peut m'accompagner, parce que toute seule avec le vidéoprojecteur, non merci ?"
+   ],
+   "passage": [
+    "p3r4",
+    "Donc je viens avec toi, les cinq dates."
+   ]
+  },
+  {
+   "type": "revient",
+   "elements": [
+    [
+     "p3r1",
+     "Le planning met huit, dix secondes à s'ouvrir quand le cabinet a plus de cent patients, et les gens croient que ça a planté."
+    ],
+    [
+     "p3r2",
+     "J'ai un cabinet à cent quarante patients qui m'a parlé de résilier, à cause du temps d'ouverture."
+    ],
+    [
+     "p3r3",
+     "Hier ils ont chronométré quatorze secondes pour ouvrir la journée, et ils m'ont envoyé la vidéo."
+    ],
+    [
+     "p3r4",
+     "Alors je le redis pour le compte rendu, on va livrer une version 3 avec un planning qui rame, et le cabinet aux cent quarante patients s'en ira."
+    ]
+   ]
+  },
+  {
+   "type": "remplace",
+   "ancienne": [
+    "p4r1",
+    "Bon, on retient le 12 mars pour l'ouverture, et on fait une petite soirée la veille pour la famille."
+   ],
+   "nouvelle": [
+    "p4r3",
+    "Il faut être raisonnable, on ouvrira le 2 avril, un jeudi aussi, et je préviens tout le monde."
+   ]
+  },
+  {
+   "type": "remplace",
+   "ancienne": [
+    "p4r1",
+    "Vendu, un menu unique à vingt-six euros, qui change toutes les semaines."
+   ],
+   "nouvelle": [
+    "p4r4",
+    "Bon, je m'incline, on part sur une petite carte de cinq plats et on oublie la formule à vingt-six euros."
+   ]
+  },
+  {
+   "type": "tenue",
+   "action": [
+    "p4r1",
+    "Je rédige l'annonce ce soir et je la colle un peu partout."
+   ],
+   "passage": [
+    "p4r2",
+    "L'annonce est en ligne depuis deux semaines, j'ai eu trente et une réponses et j'ai vu huit personnes."
+   ]
+  },
+  {
+   "type": "tenue",
+   "action": [
+    "p4r1",
+    "Je lui commande un croquis, il est pas cher et il est doué quand il est à jeun."
+   ],
+   "passage": [
+    "p4r2",
+    "Le croquis de l'enseigne, tenez, je l'ai dans mon téléphone, il me l'a envoyé hier soir."
+   ]
+  },
+  {
+   "type": "tenue",
+   "action": [
+    "p4r2",
+    "Tu regardes ce qui existe, Fatou, et tu nous dis."
+   ],
+   "passage": [
+    "p4r3",
+    "J'ai comparé quatre outils de réservation, il y en a un à dix-neuf euros, tout bête, qui envoie un message la veille."
+   ]
+  },
+  {
+   "type": "tenue",
+   "action": [
+    "p4r3",
+    "La semaine prochaine je cuisine les quatre premières semaines à la suite, chez moi, et vous venez goûter."
+   ],
+   "passage": [
+    "p4r4",
+    "Vous avez tous mangé chez moi quatre soirs de suite, et je pense que Loïc a pris deux kilos."
+   ]
+  },
+  {
+   "type": "tenue",
+   "action": [
+    "p4r1",
+    "Il faut suivre la formation et déposer la déclaration, je m'en charge."
+   ],
+   "passage": [
+    "p4r4",
+    "J'ai fait la formation à deux cents kilomètres d'ici, et la déclaration est déposée depuis mercredi, tampon à l'appui."
+   ]
+  },
+  {
+   "type": "tenue",
+   "action": [
+    "p4r3",
+    "Je cherche ailleurs, même s'il faut dormir à l'hôtel."
+   ],
+   "passage": [
+    "p4r4",
+    "J'ai fait la formation à deux cents kilomètres d'ici, et la déclaration est déposée depuis mercredi, tampon à l'appui."
+   ]
+  },
+  {
+   "type": "repondue",
+   "action": [
+    "p4r1",
+    "On peut mettre des tables sur le trottoir devant, ou c'est à la copropriété ?"
+   ],
+   "passage": [
+    "p4r3",
+    "Oui, la bande claire devant la vitrine est à nous, c'est écrit dans l'acte, on y met ce qu'on veut sur un mètre quarante."
+   ]
+  },
+  {
+   "type": "repondue",
+   "action": [
+    "p4r2",
+    "Et pour les réservations, on prend quoi, un logiciel ou un cahier ?"
+   ],
+   "passage": [
+    "p4r3",
+    "Alors on prend celui-là, à dix-neuf euros, et le cahier reste au tiroir pour les pannes de courant."
+   ]
+  },
+  {
+   "type": "revient",
+   "elements": [
+    [
+     "p4r1",
+     "Il dit que la ventilation du toiletteur l'empêchait déjà de dormir, et qu'il fera appel à un avocat si on fait pire."
+    ],
+    [
+     "p4r2",
+     "Il a envoyé une lettre au syndic, pour la gaine de la hotte qui passe sous sa chambre."
+    ],
+    [
+     "p4r3",
+     "Le syndic nous convoque, et s'ils nous interdisent la gaine, c'est toute la cuisine qui est par terre."
+    ],
+    [
+     "p4r4",
+     "La réunion avec le syndic a encore été repoussée, et on va brancher la hotte sans savoir si on a le droit de la faire tourner."
+    ]
+   ]
+  }
+ ]
+}

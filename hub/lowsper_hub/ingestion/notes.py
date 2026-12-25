@@ -4,8 +4,10 @@ Une note est une donnée non fiable : rien n'y est exécuté ni interprété, to
 """
 
 import hashlib
+import html
 import re
-from collections.abc import Callable
+import unicodedata
+from collections.abc import Callable, Iterator
 from dataclasses import replace
 from datetime import date as Jour
 from itertools import zip_longest
@@ -20,6 +22,7 @@ from ..extraction.enrichir import langue_de
 TAILLE_MAX = 5_000_000
 LIGNE_MAX = 100_000  # plus d'une heure de parole sans pause
 _LIGNE = re.compile(r"^\*\*\[(\d{1,3}):(\d\d):(\d\d)\] (.{1,200}?) ?:\*\* (.+)$")
+_TEMPS = re.compile(r"^((?:\d{1,3}:)?\d\d:\d\d[.,]\d{3}) --> ((?:\d{1,3}:)?\d\d:\d\d[.,]\d{3})")
 _NOTE = re.compile(r"^- \*\*\[\d{1,3}:\d\d:\d\d\]\*\* (.+)$")
 _MEETILY_TITRE = re.compile(r"^# Transcript of the Meeting: (\S+) - (.*)$")
 # « [02:05] texte », ou l'heure du poste pour les réunions anciennes
@@ -80,10 +83,20 @@ def lire_note(texte: str, nom: str) -> Source:
     """Reconnaît le format et rend la réunion. Lève Invalide si aucune réplique n'est trouvée."""
     if len(texte) > TAILLE_MAX:
         raise Invalide("note_trop_grande")
-    meta, corps = en_tete_yaml(texte.replace("\r\n", "\n"))
+    entier = texte.replace("\r\n", "\n")
+    lowsper = any(_LIGNE.match(x) for x in entier.split("\n"))
+    # Un fichier texte peut commencer par « --- » sans avoir d'en-tête : rien n'en est alors mis de côté
+    meta, corps = (
+        en_tete_yaml(entier) if lowsper or not nom.lower().endswith((".txt", ".vtt", ".srt")) else ({}, entier)
+    )
+    corps = corps if meta else entier
     lecteur: Callable[[dict[str, Any], str, str], Source] = (
         _meetily if _MEETILY_TITRE.match(corps.lstrip().split("\n", 1)[0]) else _lowsper
     )
+    if nom.lower().endswith((".vtt", ".srt")):
+        lecteur = _sous_titres
+    elif nom.lower().endswith(".txt") and not lowsper:
+        lecteur = _texte_simple
     if any(len(x) > LIGNE_MAX for x in corps.split("\n")):
         raise Invalide("note_illisible")
     s = lecteur(meta, corps, nom)
@@ -153,6 +166,103 @@ def _lowsper(meta: dict[str, Any], corps: str, nom: str) -> Source:
         duree=float(duree) * 60 if isinstance(duree, int | float) else None,
         notes="\n".join(notes),
     )
+
+
+def _source(nom: str, repliques: list[Replique]) -> Source:
+    brut = re.sub(r"\.(?:txt|vtt|srt)$", "", nom.rsplit("/", 1)[-1], flags=re.I)
+    m = re.search(r"\d{4}-\d\d-\d\d", brut)
+    titre = re.sub(r"^\d{4}-\d\d-\d\d[ _-]*", "", brut) or brut
+    return Source("note", f"note:{nom}", "", titre, repliques, date=m[0] if m else None)
+
+
+def _ajouter(repliques: list[Replique], debut: float, qui: str, texte: str, fin: float | None = None) -> None:
+    """Deux passages de suite de la même voix n'en font qu'un, sans devenir illisible."""
+    d = repliques[-1] if repliques else None
+    if d and d.intervenant == qui and len(d.texte) < 600:
+        repliques[-1] = replace(d, texte=f"{d.texte} {texte}", fin=fin)
+    else:
+        repliques.append(Replique(debut, qui, texte, fin))
+
+
+def _blocs(corps: str, vtt: bool) -> Iterator[tuple[re.Match[str], str]]:
+    """Chaque ligne d'heures ouvre un sous-titre. Une ligne vide ou absente ne fait perdre aucune parole."""
+    lignes = [x.strip() for x in corps.split("\n")]
+    heures = [(i, m) for i, x in enumerate(lignes) if (m := _TEMPS.match(x))]
+    for (i, m), suivant in zip_longest(heures, heures[1:]):
+        bloc = lignes[i + 1 : suivant[0] if suivant else len(lignes)]
+        # Le numéro ou le nom du sous-titre suivant est sur la ligne juste avant ses heures
+        if suivant and bloc and (bloc[-1].isdigit() or (vtt and len(bloc) > 1 and not bloc[-2])):
+            bloc.pop()
+        if vtt and "" in bloc:
+            bloc = bloc[: bloc.index("")]  # après une ligne vide : une remarque NOTE ou un style, pas une parole
+        yield m, " ".join(x for x in bloc if x)
+
+
+def _sous_titres(meta: dict[str, Any], corps: str, nom: str) -> Source:
+    """Sous-titres WebVTT ou SubRip : le format que rendent la plupart des outils de visioconférence."""
+    repliques: list[Replique] = []
+    for m, texte in _blocs(corps.replace("\ufeff", ""), nom.lower().endswith(".vtt")):
+        debut, fin = _heure(m[1]), _heure(m[2])
+        # Plusieurs voix dans un même bloc : morceaux = [avant, voix 1, texte 1, voix 2, texte 2…]
+        morceaux = re.split(r"<v(?:\.[^ >]{0,80})?[ \t]([^<>]{1,80})>", texte)
+        avant = _sans_balise(morceaux[0])
+        passages = [_qui_dit(avant)] if avant else []
+        passages += [(_sans_balise(v), _sans_balise(x)) for v, x in zip(morceaux[1::2], morceaux[2::2], strict=True)]
+        for qui, dit in passages:
+            if dit:
+                _ajouter(repliques, debut, qui or "Participants", dit, fin)
+    return _source(nom, repliques)
+
+
+def _sans_balise(texte: str) -> str:
+    """Mise en forme et heures <00:00:02.000> retirées, puis &amp; et &#39; relus."""
+    return " ".join(html.unescape(re.sub(r"</?[a-z][^<>]{0,100}>|</?>|<[\d:.]{1,20}>", "", texte, flags=re.I)).split())
+
+
+_HEURE_DE_LIGNE = re.compile(r"^[\[(]?(\d{1,2}(?::\d\d){1,2})(?:[.,]\d{1,3})?[\])]?(?: ?[-–:])?(?: (.*))?$")
+
+
+def _texte_simple(meta: dict[str, Any], corps: str, nom: str) -> Source:
+    """Une réplique par ligne : « 00:12 Nom : ce qui est dit », l'heure et le nom étant facultatifs."""
+    lignes = [" ".join(x.split()) for x in corps.replace("\ufeff", "").split("\n") if x.strip()]
+    heures = [_HEURE_DE_LIGNE.match(x) for x in lignes]
+    # « 14:30, on se retrouve » : une heure isolée fait partie de la phrase
+    datees = len([1 for m in heures if m]) * 2 >= max(len(lignes), 4)
+    repliques: list[Replique] = []
+    debut = 0.0
+    for ligne, m in zip(lignes, heures, strict=True):
+        if datees and m:
+            debut, ligne = _heure(m[1]), m[2] or ""
+        qui, dit = _qui_dit(ligne)
+        if any(x.isalnum() for x in dit):
+            repliques.append(Replique(debut, qui, dit))
+    return _source(nom, repliques)
+
+
+# Titres de rubrique : « Décision : on garde le vert » n'a pas été dit par une personne nommée Décision
+_RUBRIQUES = frozenset(
+    "absents action agenda annexe attendees attention bilan conclusion contexte context date decision example exemple"
+    " important info information lieu next note objectif objet ordre participants point presents probleme problem"
+    " prochaine prochaines ps question rappel remarque reponse answer reminder resultat resume risque risk sujet"
+    " subject summary synthese todo topic warning".split()
+)
+
+
+def _qui_dit(texte: str) -> tuple[str, str]:
+    m = re.match(
+        r"^((?:[A-ZÀ-Ý][\w'’.-]{0,30}|\d{1,2})(?: (?:[A-ZÀ-Ý][\w'’.-]{0,30}|\d{1,2}|de|du)){0,3}) ?: (.+)$", texte
+    )
+    if m:
+        mot = unicodedata.normalize("NFD", m[1].split()[0].lower())
+        mot = "".join(x for x in mot if not unicodedata.combining(x))
+        if mot not in _RUBRIQUES and mot.removesuffix("s") not in _RUBRIQUES:
+            return m[1], m[2].strip()
+    return "Participants", texte
+
+
+def _heure(s: str) -> float:
+    morceaux = [float(x) for x in s.replace(",", ".").split(":")]
+    return sum(x * 60**i for i, x in enumerate(reversed(morceaux)))
 
 
 def _meetily(meta: dict[str, Any], corps: str, nom: str) -> Source:
