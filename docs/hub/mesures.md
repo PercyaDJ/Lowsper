@@ -80,6 +80,10 @@ Hub (gain automatique, Opus à 48 kbit/s), puis lue par sherpa-onnx, qui n'est p
 6,7 % sur « Entretien, micro », de 19,7 à 18,2 % sur « Réunion courte ». À 35 dB de moins, aucun gain. Du bruit seul,
 remonté de la même façon, n'est jamais pris pour de la parole (neuf essais de deux minutes).
 
+**Passages sautés.** « Entretien, micro » dans une pièce qui résonne (calculée), `turbo`, moteur du Hub, quatre
+tirages. Sur trois, 4,8 % de mots faux. Sur le quatrième, `turbo` n'écrit que 23 mots sur 98 : 79,8 % de mots faux. Chaque
+passage parlé sans texte est maintenant relu : 97 mots écrits, 10,6 % de mots faux sur ce tirage.
+
 ## Qui parle
 
 `python tests/evals/eval_voix.py MODELES SON VERITE [...]`, avec Whisper small. Le Hub distingue les voix

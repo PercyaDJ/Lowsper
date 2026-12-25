@@ -4060,3 +4060,18 @@ gêne peu, sauf quand le son est presque muet. Le bruit et la distance, eux, ren
 
 **Limites.** Voix de synthèse et bruits calculés. La réduction du bruit est celle de Chrome sur Linux ; celle d'un
 téléphone Android peut différer : *non vérifié*. Aucun réglage ne remplace un téléphone posé près des personnes.
+
+## 73. Lowsper Hub : aucun passage parlé sans texte (décembre 2026)
+
+**Contexte.** En mesurant `turbo` dans une pièce qui résonne, un tirage sur quatre a perdu les trois quarts du texte, sans
+aucune erreur visible (`docs/hub/mesures.md`). Whisper lit trente secondes à la fois et s'arrête parfois après la première
+phrase. Un texte faux se voit ; un texte absent, non.
+
+**Options.** (a) Revenir à `small` : 12,5 % de mots faux sur ce tirage, mais plus d'erreurs partout ailleurs. (b) Tout lire
+deux fois : deux fois plus long. (c) Comparer le texte à la détection de parole, et ne relire que ce qui manque.
+
+**Choix : (c).** Deux secondes de parole sans aucun mot daté : le passage est relu seul, une fois, par fenêtres de vingt-cinq
+secondes au plus. Un mot daté sur plus d'une seconde et demie ne couvre pas la suite, car c'est ainsi que Whisper date un saut.
+
+**Limites.** Une seule relecture : un passage sauté deux fois reste absent. Une musique prise pour de la parole est relue
+pour rien. Le raté a été vu sur une voix de synthèse ; sa fréquence sur de vraies réunions n'est pas connue.

@@ -42,7 +42,8 @@ Les détails techniques et les mesures sont dans `decision.md`.
   l'application s'ouvre quand même (decision.md §71).
 - Hub : **un texte plus juste depuis un téléphone**. Modèle `turbo` au choix, moins d'erreurs que `small` sur les huit
   sons de mesure mais plus lent (`HUB_MODELE_WHISPER=turbo`) ; bruit réduit dès l'enregistrement ; son presque muet
-  remonté ; alerte pendant la réunion si le micro n'entend presque rien (decision.md §72).
+  remonté ; alerte pendant la réunion si le micro n'entend presque rien (decision.md §72). Un passage parlé que
+  Whisper a sauté est relu (decision.md §73).
 - Hub : **IA à la demande** pour une seule réunion ; la mémoire du modèle est rendue ensuite.
 
 ### Sécurité
