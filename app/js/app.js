@@ -1701,19 +1701,23 @@
     });
     await finalizeMeeting(app.transcript, (text) => ($('finish-text').textContent = text));
     journal('couverture', app.transcript.coverageSummary());
-    app.finalMarkdown = noteOf(app.transcript).content;
+    await showDone(app.transcript);
+  }
+
+  /** Écran de fin d'une réunion terminée, ou retrouvée après une fermeture : la note est enregistrée. */
+  async function showDone(t) {
+    app.finalMarkdown = noteOf(t).content;
     app.doneFailures = [];
-    openDone(app.transcript);
-    renderExport(app.transcript);
+    openDone(t);
+    renderExport(t);
     renderPrompts();
     renderSuspects();
     renderGaps();
     renderFinished();
     setState('done');
     renderDrafts();
-    const ended = app.transcript;
-    await exportNote(ended);
-    if (app.transcript === ended) renderExport(ended);
+    await exportNote(t);
+    if (app.transcript === t) renderExport(t);
   }
 
   // Écran de fin : résumé de la réunion ou du fichier (réécrit si la langue change)
@@ -1791,7 +1795,8 @@
       box.textContent = t.export && t.export.where === 'dossier' ? tr('done.draftsFolder') : tr('done.draftsDownload');
       box.hidden = false;
     } else {
-      box.hidden = true;
+      box.hidden = !t.meta.quick;
+      if (t.meta.quick) box.textContent = tr('done.quick', { n: t.meta.quick });
     }
   }
 
@@ -1884,6 +1889,20 @@
       time.className = 'done-time';
       time.textContent = L.formatTime(para.start);
       head.append(chip, time);
+      p.dataset.source = para.source;
+      p.dataset.start = para.start;
+      p.dataset.end = para.end;
+      if (t.meta.highlights !== false && !para.draft) {
+        const add = document.createElement('button');
+        add.type = 'button';
+        add.className = 'cr-add';
+        add.textContent = '+';
+        const label = tr('cr.addLabel', { name: t.speakerName(para), t: L.formatTime(para.start) });
+        add.setAttribute('aria-label', label);
+        add.title = tr('cr.addTitle');
+        add.addEventListener('click', () => openCrAdd(t, para));
+        head.append(add);
+      }
       const text = document.createElement('p');
       text.textContent = para.text;
       p.append(head, text);
@@ -1891,6 +1910,117 @@
     }
     box.replaceChildren(frag);
     $('done-hint').hidden = !renamable;
+    renderCr();
+  }
+
+  // Écran de fin : le compte rendu de la note, montré avant le texte et relu sur place. Chaque
+  // retrait ou ajout réécrit la note ; sans relecture, la note reste celle des règles seules.
+  function renderCr() {
+    const t = app.transcript;
+    if (!t) return;
+    const shown = t.meta.highlights !== false;
+    $('done-cr').hidden = $('copy-cr').hidden = !shown;
+    if (!shown) return;
+    const box = $('done-cr-list');
+    box.replaceChildren();
+    const found = t.highlights();
+    $('copy-cr').disabled = !found.length;
+    $('done-cr-intro').hidden = !found.length;
+    if (!found.length) {
+      const none = document.createElement('p');
+      none.textContent = tr('cr.none');
+      box.append(none);
+    }
+    for (const kind of L.Extract.KINDS) {
+      const items = found.filter((f) => f.kind === kind);
+      if (!items.length) continue;
+      const title = document.createElement('h4');
+      title.textContent = tr('cr.' + kind);
+      const list = document.createElement('ul');
+      for (const f of items) {
+        const li = document.createElement('li');
+        const see = document.createElement('button');
+        see.type = 'button';
+        see.className = 'cr-see';
+        see.title = tr('cr.see');
+        const who = document.createElement('span');
+        who.className = 'fine';
+        who.textContent = `${f.speaker} · ${L.formatTime(f.start)}`;
+        see.append(f.text, who);
+        see.addEventListener('click', () => showPassage(t, f));
+        const drop = document.createElement('button');
+        drop.type = 'button';
+        drop.className = 'linkish';
+        drop.textContent = tr('cr.remove');
+        drop.setAttribute('aria-label', tr('cr.removeLabel', { text: f.text }));
+        drop.addEventListener('click', () => {
+          app.crUndo = { t, review: t.meta.review };
+          t.dropHighlight(f);
+          refreshNote(t, { text: false });
+          renderCr();
+          $('done-cr-title').focus();
+        });
+        li.append(see, drop);
+        list.append(li);
+      }
+      box.append(title, list);
+    }
+    if (app.crUndo && app.crUndo.t === t) {
+      const undo = document.createElement('button');
+      undo.type = 'button';
+      undo.id = 'cr-undo';
+      undo.className = 'linkish';
+      undo.textContent = tr('cr.undo');
+      undo.addEventListener('click', () => {
+        t.restoreReview(app.crUndo.review);
+        app.crUndo = null;
+        refreshNote(t, { text: false });
+        renderCr();
+        $('done-cr-title').focus();
+      });
+      box.append(undo);
+    }
+  }
+
+  /** Deux personnes parlent parfois à la même heure : le passage est reconnu à son texte, puis à son heure. */
+  function showPassage(t, { start, text }) {
+    const source = t.sentenceKey(start, text).split('|')[0];
+    const rows = [...document.querySelectorAll('#done-lines .done-line')];
+    const near = rows.filter((r) => Number(r.dataset.start) <= start && start <= Number(r.dataset.end));
+    const same = near.filter((r) => r.lastElementChild.textContent.includes(text));
+    const row = same.find((r) => r.dataset.source === source) || same[0] || near[0];
+    if (!row) return;
+    for (const r of rows) r.classList.toggle('cited', r === row);
+    row.tabIndex = -1;
+    row.focus({ preventScroll: true });
+    row.scrollIntoView({ block: 'center' });
+  }
+
+  function openCrAdd(t, para) {
+    const list = t.sentencesOf(para);
+    $('cr-sentences').replaceChildren(
+      ...list.map((s, i) => {
+        const label = document.createElement('label');
+        const radio = document.createElement('input');
+        radio.type = 'radio';
+        radio.name = 'cr-sentence';
+        radio.value = i;
+        radio.checked = i === 0;
+        label.append(radio, ' ', s.text);
+        return label;
+      })
+    );
+    $('cr-form').onsubmit = (e) => {
+      e.preventDefault();
+      const data = new FormData($('cr-form'));
+      const sentence = list[Number(data.get('cr-sentence'))];
+      app.crUndo = null;
+      if (sentence) t.keepHighlight(sentence, data.get('cr-kind'));
+      $('cr-dialog').close();
+      refreshNote(t, { text: false });
+      renderCr();
+    };
+    $('cr-dialog').showModal();
   }
 
   /** Étiquette d'une réplique : bouton pour une voix distinguée, simple texte sinon (« Vous »). */
@@ -1933,6 +2063,7 @@
         c.textContent = t.speakerName({ source: 'others', voice });
         c.classList.toggle('named', !!(t.meta.names && t.meta.names[voice]));
       }
+      renderCr();
     };
     input.addEventListener('input', () => {
       t.nameVoice(voice, input.value);
@@ -2481,8 +2612,21 @@
     app.recovered = saved;
     renderRecovery();
     $('recover').hidden = false;
-    $('recover-download').addEventListener('click', () => {
+    const close = () => {
+      saved.settleDrafts();
       saved.meta.endedAt = saved.meta.startedAt + Math.round((last ? last.end : 0) * 1000);
+    };
+    $('recover-open').addEventListener('click', async () => {
+      if (app.state !== 'idle') return;
+      close();
+      app.transcript = saved;
+      $('recover').hidden = true;
+      await showDone(saved);
+      // Note enregistrée : la réunion n'est plus à reprendre au prochain lancement
+      if (saved.export && saved.export.where) saved.save();
+    });
+    $('recover-download').addEventListener('click', () => {
+      close();
       const n = noteOf(saved);
       download(n.content, n.name);
     });
@@ -3762,6 +3906,8 @@
     $('ai-dialog').showModal();
     $('ai-preview').scrollTop = 0;
   });
+  $('copy-cr').addEventListener('click', () => app.transcript && copy(app.transcript.minutes()));
+  $('cr-dialog-close').addEventListener('click', () => $('cr-dialog').close());
   $('ai-dialog-close').addEventListener('click', () => $('ai-dialog').close());
   $('fix-open').addEventListener('click', () => {
     renderSuspects();

@@ -569,6 +569,13 @@
       this.emit();
     }
 
+    /** Le son n'existe plus : un passage resté en version rapide le restera. La note le dit. */
+    settleDrafts() {
+      const n = this.draftCount();
+      if (n) this.meta.quick = (this.meta.quick || 0) + n;
+      for (const l of this.lines) delete l.draft;
+    }
+
     draftCount() {
       return new Set(this.lines.filter((l) => l.draft).map((l) => l.block)).size;
     }
@@ -772,6 +779,7 @@
         );
       }
       if (m.recovered >= 1) out.push(tl('note.recovered', { dur: fmtDur(m.recovered) }));
+      if (m.quick) out.push(tl('note.quick', { n: m.quick }));
       if (m.glossary) out.push(tl('note.glossary', { glossary: m.glossary.replace(/\s+/g, ' ') }));
       const vocab = (m.vocab || [])
         .filter((id) => Lowsper.Vocabulary && Lowsper.Vocabulary.PRESETS[id])
@@ -827,7 +835,89 @@
       const items = this.lines
         .filter((l) => !l.draft && l.text)
         .map((l) => ({ start: l.start, end: l.end, speaker: this.speakerName(l, links), text: l.text }));
-      return Lowsper.Extract.extract(items, { langs: this.spokenLanguages() });
+      const found = Lowsper.Extract.extract(items, { langs: this.spokenLanguages() });
+      const { removed, added } = this.review();
+      if (!removed.length && !added.length) return found;
+      // Relecture de l'écran de fin : phrases retirées, phrases retenues à la main
+      const out = found.filter((f) => !removed.includes(this.sentenceKey(f.start, f.text)));
+      for (const a of added) {
+        const line = this.lines.find((l) => l.start === a.start && l.source === a.source && !l.draft);
+        const text = line && Lowsper.Extract.sentences(line.text)[a.n];
+        if (!text || out.some((f) => f.start === a.start && f.text === text)) continue;
+        out.push({ kind: a.kind, start: a.start, speaker: this.speakerName(line, links), text });
+      }
+      return out.sort((a, b) => a.start - b.start);
+    }
+
+    /** Relecture du compte rendu, gardée avec le transcript (une session récupérée peut ne pas l'avoir). */
+    review() {
+      const r = this.meta.review || {};
+      return { removed: r.removed || [], added: r.added || [] };
+    }
+
+    /**
+     * Une phrase est désignée par l'heure de son passage et son rang, jamais par son texte : elle
+     * suit une correction de mot, et ce qui est recopié reste ce qui est écrit dans le transcript.
+     */
+    sentenceKey(start, text) {
+      const line = this.lines.find((l) => l.start === start && Lowsper.Extract.sentences(l.text).includes(text));
+      return line ? `${line.source}|${start}|${Lowsper.Extract.sentences(line.text).indexOf(text)}` : '';
+    }
+
+    /** Phrases d'une réplique affichée (un paragraphe), que l'on peut retenir dans le compte rendu. */
+    sentencesOf(para) {
+      return this.lines
+        .filter(
+          (l) =>
+            l.source === para.source && l.voice === para.voice && !l.draft && l.start >= para.start && l.end <= para.end
+        )
+        .flatMap((l) =>
+          Lowsper.Extract.sentences(l.text).map((text, n) => ({ start: l.start, source: l.source, n, text }))
+        );
+    }
+
+    dropHighlight(item) {
+      const key = this.sentenceKey(item.start, item.text);
+      const { removed, added } = this.review();
+      if (!key) return;
+      this.meta.review = {
+        removed: removed.filter((k) => k !== key).concat(key),
+        added: added.filter((a) => `${a.source}|${a.start}|${a.n}` !== key),
+      };
+      this.emit();
+    }
+
+    restoreReview(review) {
+      if (review) this.meta.review = review;
+      else delete this.meta.review;
+      this.emit();
+    }
+
+    /** Retient une phrase, sous la nature choisie, même si les règles l'avaient rangée ailleurs. */
+    keepHighlight(sentence, kind) {
+      const { start, source, n } = sentence;
+      this.dropHighlight(sentence);
+      const { removed, added } = this.review();
+      this.meta.review = { removed, added: added.concat({ kind, start, source, n }) };
+      this.emit();
+    }
+
+    /** Compte rendu en texte simple, à coller dans un e-mail : ni Markdown, ni transcript. */
+    minutes() {
+      const found = this.highlights();
+      const when = new Date((this.meta.file && this.meta.file.recordedAt) || this.meta.startedAt);
+      const date = when.toLocaleDateString(Lowsper.i18n.locale(this.noteLang()), {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      });
+      const out = [this.tl('mail.title', { title: this.meta.title, date })];
+      for (const kind of Lowsper.Extract.KINDS) {
+        const list = found.filter((f) => f.kind === kind);
+        if (list.length) out.push('', this.tl('mail.' + kind));
+        for (const f of list) out.push(this.tl('mail.line', { name: f.speaker, text: f.text }));
+      }
+      return out.join('\n') + '\n';
     }
 
     /**

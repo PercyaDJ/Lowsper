@@ -152,7 +152,9 @@ réunion qui travaille hors ligne.
    de fin montre le texte de la réunion à gauche, en bulles comme des SMS : ce que vous avez dit
    au micro en vert clair, à droite ; les autres en gris, à gauche. Pour nommer un intervenant, cliquez sur
    son étiquette (« Intervenant 2 ») et tapez son nom : il change sur toutes ses répliques et dans
-   la note (Entrée valide, Échap annule). À droite, « Et maintenant ? » :
+   la note (Entrée valide, Échap annule). Au-dessus du texte, le **compte rendu** : voir
+   [plus bas](#le-compte-rendu-en-haut-de-la-note). À droite, « Et maintenant ? » :
+   - **« Copier le compte rendu »** copie ses phrases en texte simple, à coller dans un e-mail ;
    - **« Obtenir un résumé »** copie une consigne pour l'IA suivie de la note, à coller dans
      l'assistant de votre choix. La consigne (compte rendu de réunion, synthèse d'appel, liste
      d'actions, e-mail de suivi, ou la vôtre) se choisit juste en dessous, et **« Voir ce qui est
@@ -165,7 +167,7 @@ réunion qui travaille hors ligne.
    « Corriger un mot mal reconnu » ouvre la correction, et « Nouvelle réunion » ramène à
    l'accueil.
 
-![Écran de fin d'une réunion fictive : le texte lisible avec les intervenants nommés à gauche, « Note enregistrée » et « Et maintenant ? » à droite](images/fin.png)
+![Écran de fin d'une réunion fictive : le compte rendu puis le texte avec les intervenants nommés à gauche, « Note enregistrée » et « Et maintenant ? » à droite](images/fin.png)
 
 *Captures faites sur une réunion entièrement fictive (voix de synthèse), sur la machine de
 développement, lente : l'indicateur « Charge du moteur » y dépasse 100 %. Elles se régénèrent avec
@@ -176,7 +178,8 @@ Conseils :
   casque, Lowsper reconnaît votre voix et retire à la fin les phrases du micro qui sont l'écho des
   haut-parleurs.
 - Gardez l'onglet Lowsper ouvert pendant la réunion (il peut être en arrière-plan).
-- Si le navigateur se ferme pendant une réunion, le texte déjà transcrit est proposé au lancement suivant.
+- Si le navigateur se ferme pendant une réunion, le texte déjà transcrit est proposé au lancement suivant :
+  « Relire et enregistrer la note » ouvre l'écran de fin. Les dernières secondes, pas encore transcrites, sont perdues.
 
 ### Transcrire un enregistrement fait ailleurs
 
@@ -249,7 +252,15 @@ sur des réunions de test), surtout des décisions dites sans formule (« bon, �
 rangée. Relisez-le avec le transcript, juste dessous. Les règles existent en français et en
 anglais ; dans une autre langue, la section dit qu'aucune phrase n'a été repérée.
 
-![Section « Compte rendu » produite sur l'hebdo fictif : actions et questions ouvertes, avec l'heure et la personne](images/compte-rendu.png)
+L'écran de fin l'affiche avant le texte, et vous le complétez sur place :
+- cliquez sur une phrase pour retrouver son passage ;
+- **« Retirer »** enlève une phrase fausse ou mal rangée ; « Annuler le dernier retrait » la remet ;
+- le **« + »** à côté d'un nom ajoute une phrase de cette réplique, comme décision, action ou question.
+
+La note est mise à jour avec vos choix si elle est dans un dossier. Si elle est partie dans vos Téléchargements,
+cliquez sur « Enregistrer une copie » pour la version relue.
+
+![Écran de fin sur l'hebdo fictif : le compte rendu à relire, chaque phrase avec sa personne, son heure et « Retirer »](images/compte-rendu.png)
 
 Pour le retirer : Paramètres, « Notes et compte rendu », décochez « Recopier les décisions, actions
 et questions en haut de la note » (le réglage vaut à partir de la réunion suivante). Dans un modèle

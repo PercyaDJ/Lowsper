@@ -485,6 +485,7 @@
     // --- Session interrompue ---
     'recover.title': "Une réunion précédente n'a pas été terminée",
     'recover.saved': 'Son transcript a été sauvegardé.',
+    'recover.open': 'Relire et enregistrer la note',
     'recover.download': 'Télécharger ce transcript',
     'recover.dismiss': 'Ignorer',
     'recover.info': '{date} à {time}, {min} min transcrites',
@@ -744,6 +745,33 @@
     'finish.voices': 'Identification des intervenants…',
 
     // --- Écran de fin ---
+    'cr.title': 'Compte rendu',
+    'cr.intro':
+      "Phrases dites pendant la réunion, repérées automatiquement. Il en manque souvent : ajoutez-les avec le + d'une réplique, retirez ce qui est faux.",
+    'cr.none': 'Rien de repéré. Le + à côté d’une réplique ajoute une phrase.',
+    'cr.decision': 'Décisions',
+    'cr.action': 'Actions',
+    'cr.question': 'Questions ouvertes',
+    'cr.see': 'Voir ce passage dans le texte',
+    'cr.remove': 'Retirer',
+    'cr.undo': 'Annuler le dernier retrait',
+    'cr.removeLabel': 'Retirer du compte rendu : {text}',
+    'cr.addLabel': 'Ajouter une phrase de {name}, {t}, au compte rendu',
+    'cr.addTitle': 'Ajouter au compte rendu',
+    'cr.which': 'Quelle phrase ?',
+    'cr.kind': "C'est",
+    'cr.isDecision': 'une décision',
+    'cr.isAction': 'une action',
+    'cr.isQuestion': 'une question ouverte',
+    'cr.add': 'Ajouter',
+    'cr.cancel': 'Annuler',
+    'cr.copy': 'Copier le compte rendu',
+    'cr.copySub': 'Décisions, actions et questions, à coller dans un e-mail.',
+    'mail.title': (v) => `Compte rendu${v.title ? ' : ' + v.title : ''}, ${v.date}`,
+    'mail.decision': 'Décisions',
+    'mail.action': 'Actions',
+    'mail.question': 'Questions ouvertes',
+    'mail.line': '- {name} : « {text} »',
     'done.textLabel': 'Texte de la réunion',
     'done.hint': 'Cliquez sur un nom comme « Intervenant 2 » pour écrire le vrai nom. Il change partout.',
     'done.today': 'Aujourd’hui, {time}',
@@ -797,6 +825,9 @@
     'done.drafts': (v) =>
       `${v.n} passage${v.n > 1 ? 's ont été transcrits' : ' a été transcrit'} en mode rapide pendant la réunion pour garder le direct. ` +
       'Leur version précise est en cours de calcul…',
+    'done.quick': (v) =>
+      `${v.n} passage${v.n > 1 ? 's sont restés' : ' est resté'} en version rapide, moins précise : ` +
+      "la réunion a été interrompue et le son n'existe plus. Relisez-les avec attention.",
     'done.draftsFolder': 'Tous les passages ont maintenant leur version précise : la note du dossier est mise à jour.',
     'done.draftsDownload':
       'Tous les passages ont maintenant leur version précise. Enregistrez une copie pour avoir la version finale.',
@@ -854,6 +885,8 @@
     'note.coverageAll': '- **Couverture** : toute la parole détectée a été transcrite',
     'note.coverage':
       "- **Couverture** : {pct} % de la parole détectée transcrite ; {missing} de parole n'ont pas pu l'être (passages signalés ci-dessous)",
+    'note.quick':
+      '- **Version rapide** : {n} passage(s) transcrit(s) en mode rapide, moins précis (réunion interrompue)',
     'note.recovered': '- **Rattrapage** : {dur} de parole manquée en direct, retrouvée et transcrite en fin de réunion',
     'note.glossary': '- **Vocabulaire de référence** (sigles et noms propres attendus) : {glossary}',
     'note.vocab': '- **Domaine** : {list}',
@@ -1380,6 +1413,7 @@
 
     'recover.title': 'A previous meeting was not finished',
     'recover.saved': 'Its transcript was saved.',
+    'recover.open': 'Review and save the note',
     'recover.download': 'Download this transcript',
     'recover.dismiss': 'Ignore',
     'recover.info': '{date} at {time}, {min} min transcribed',
@@ -1625,6 +1659,33 @@
     'finish.sweepN': (v) => `Catching up ${v.n} forgotten passage${sEn(v.n)}…`,
     'finish.voices': 'Identifying speakers…',
 
+    'cr.title': 'Summary',
+    'cr.intro':
+      'Sentences said during the meeting, found automatically. Some are often missed: add them with the + next to a turn, and remove what is wrong.',
+    'cr.none': 'Nothing found. The + next to a turn adds a sentence.',
+    'cr.decision': 'Decisions',
+    'cr.action': 'Actions',
+    'cr.question': 'Open questions',
+    'cr.see': 'See this passage in the text',
+    'cr.remove': 'Remove',
+    'cr.undo': 'Undo the last removal',
+    'cr.removeLabel': 'Remove from the summary: {text}',
+    'cr.addLabel': 'Add a sentence by {name}, {t}, to the summary',
+    'cr.addTitle': 'Add to the summary',
+    'cr.which': 'Which sentence?',
+    'cr.kind': 'It is',
+    'cr.isDecision': 'a decision',
+    'cr.isAction': 'an action',
+    'cr.isQuestion': 'an open question',
+    'cr.add': 'Add',
+    'cr.cancel': 'Cancel',
+    'cr.copy': 'Copy the summary',
+    'cr.copySub': 'Decisions, actions and questions, to paste in an email.',
+    'mail.title': (v) => `Meeting summary${v.title ? ': ' + v.title : ''}, ${v.date}`,
+    'mail.decision': 'Decisions',
+    'mail.action': 'Actions',
+    'mail.question': 'Open questions',
+    'mail.line': '- {name}: "{text}"',
     'done.textLabel': 'Meeting text',
     'done.hint': 'Click a name such as “Speaker 2” to type the real name. It changes everywhere.',
     'done.today': 'Today, {time}',
@@ -1676,6 +1737,9 @@
     'done.drafts': (v) =>
       `${v.n} passage${v.n === 1 ? ' was' : 's were'} transcribed in quick mode during the meeting to stay live. ` +
       'Their accurate version is being computed…',
+    'done.quick': (v) =>
+      `${v.n} passage${v.n === 1 ? ' stays' : 's stay'} in the quick, less accurate version: ` +
+      'the meeting was interrupted and the sound no longer exists. Review them carefully.',
     'done.draftsFolder': 'All passages now have their accurate version: the note in the folder is updated.',
     'done.draftsDownload': 'All passages now have their accurate version. Save a copy to get the final version.',
     'done.gaps': (v) =>
@@ -1729,6 +1793,7 @@
     'note.coverageAll': '- **Coverage**: all detected speech was transcribed',
     'note.coverage':
       '- **Coverage**: {pct}% of detected speech transcribed; {missing} of speech could not be (passages marked below)',
+    'note.quick': '- **Quick version**: {n} passage(s) transcribed in quick mode, less accurate (interrupted meeting)',
     'note.recovered': '- **Catch-up**: {dur} of speech missed live, found and transcribed at the end of the meeting',
     'note.glossary': '- **Reference vocabulary** (expected acronyms and names): {glossary}',
     'note.vocab': '- **Field**: {list}',

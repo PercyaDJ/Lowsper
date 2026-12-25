@@ -2489,8 +2489,57 @@ await test('compte rendu : section de la note avant le transcript, désactivable
   assert.doesNotMatch(L.Notes.note(make({ highlights: false }), prof).content, /Compte rendu|\n\n\n/);
 });
 
-// --- Notes rapides et e-mail de suivi (lot C2) ---
 const plain = (x) => JSON.parse(JSON.stringify(x));
+await test('compte rendu relu : retirer, ajouter, corriger un mot ; texte prêt à coller', () => {
+  const t = new L.Transcript({
+    title: 'Projet',
+    sources: ['me', 'others'],
+    startedAt: Date.UTC(2026, 10, 7, 9),
+    endedAt: Date.UTC(2026, 10, 7, 10),
+  });
+  t.addSegment('others', seg(65, 72), {
+    chunks: [{ from: 0, to: 7, text: 'Bon, on garde le tarif actuel. Les chiffres du trimestre sont bons.' }],
+  });
+  t.addSegment('me', seg(80, 84), {
+    chunks: [{ from: 0, to: 4, text: 'Je relance le sponsor par écrit cette semaine.' }],
+  });
+  const texts = () => plain(t.highlights()).map((h) => [h.kind, h.text]);
+  const before = t.toMarkdown();
+  const [first, second] = t.highlights();
+  assert.equal(first.kind, 'decision');
+  t.dropHighlight(second);
+  assert.deepEqual(texts(), [['decision', 'Bon, on garde le tarif actuel.']]);
+  // Ce que les règles n'ont pas vu, ou qu'elles ont retiré, s'ajoute mot pour mot
+  const para = t.paragraphs()[0];
+  const missed = t.sentencesOf(para).find((s) => s.text.startsWith('Les chiffres'));
+  t.keepHighlight(missed, 'question');
+  t.keepHighlight(t.sentencesOf(t.paragraphs()[1])[0], 'action');
+  assert.deepEqual(texts(), [
+    ['decision', 'Bon, on garde le tarif actuel.'],
+    ['question', 'Les chiffres du trimestre sont bons.'],
+    ['action', 'Je relance le sponsor par écrit cette semaine.'],
+  ]);
+  // Une seconde fois, sous une autre nature : déplacée, jamais en double
+  t.keepHighlight(missed, 'decision');
+  assert.equal(texts().filter(([, x]) => x === missed.text).length, 1);
+  // Un mot corrigé partout l'est aussi ici, et un retrait tient
+  t.dropHighlight(first);
+  t.replaceEverywhere('trimestre', 'semestre');
+  assert.deepEqual(texts(), [
+    ['decision', 'Les chiffres du semestre sont bons.'],
+    ['action', 'Je relance le sponsor par écrit cette semaine.'],
+  ]);
+  assert.equal(
+    t.minutes(),
+    'Compte rendu : Projet, 7 novembre 2026\n\nDécisions\n- Participants : « Les chiffres du semestre sont bons. »\n\nActions\n- Vous : « Je relance le sponsor par écrit cette semaine. »\n'
+  );
+  // Sans relecture, la note est identique au caractère près à celle des règles seules
+  t.replaceEverywhere('semestre', 'trimestre');
+  delete t.meta.review;
+  assert.equal(t.toMarkdown(), before);
+});
+
+// --- Notes rapides et e-mail de suivi (lot C2) ---
 function meetingWithNotes(meta) {
   const t = new L.Transcript(
     Object.assign(

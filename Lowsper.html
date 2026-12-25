@@ -487,7 +487,8 @@
     <section class="recover card" id="recover" hidden>
       <p><strong data-i18n="recover.title">Une réunion précédente n'a pas été terminée</strong> (<span id="recover-info"></span>). <span data-i18n="recover.saved">Son transcript a été sauvegardé.</span></p>
       <div class="row">
-        <button class="btn" id="recover-download" data-i18n="recover.download">Télécharger ce transcript</button>
+        <button class="btn" id="recover-open" data-i18n="recover.open">Relire et enregistrer la note</button>
+        <button class="btn ghost" id="recover-download" data-i18n="recover.download">Télécharger ce transcript</button>
         <button class="btn ghost" id="recover-dismiss" data-i18n="recover.dismiss">Ignorer</button>
       </div>
     </section>
@@ -742,6 +743,11 @@
           </p>
           <div class="notice soft" id="drafts" hidden></div>
           <div class="notice" id="gaps" hidden><span id="gaps-text"></span> <button class="btn small" id="gaps-retry" type="button" data-i18n="done.retry">Réessayer ces passages</button></div>
+          <section class="done-cr" id="done-cr" aria-labelledby="done-cr-title" hidden>
+            <h3 id="done-cr-title" tabindex="-1" data-i18n="cr.title">Compte rendu</h3>
+            <p class="fine" id="done-cr-intro" data-i18n="cr.intro">Phrases dites pendant la réunion, repérées automatiquement. Il en manque souvent : ajoutez-les avec le + d'une réplique, retirez ce qui est faux.</p>
+            <div id="done-cr-list"></div>
+          </section>
           <div class="done-lines" id="done-lines"></div>
         </div>
       </section>
@@ -763,6 +769,10 @@
         <div>
           <h3 class="group-title" data-i18n="done.next">Et maintenant ?</h3>
           <div class="group next-list">
+            <button class="next-row" id="copy-cr" type="button">
+              <span class="next-ico accent" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7l1.5 1.5L8 6M4 13l1.5 1.5L8 12M4 19l1.5 1.5L8 18M11 7h9M11 13h9M11 19h9"/></svg></span>
+              <span class="next-text"><strong data-i18n="cr.copy">Copier le compte rendu</strong><span class="fine" data-i18n="cr.copySub">Décisions, actions et questions, à coller dans un e-mail.</span></span>
+            </button>
             <button class="next-row" id="copy-ai" type="button">
               <span class="next-ico accent" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span>
               <span class="next-text"><strong id="copy-ai-title" data-i18n="done.summary">Obtenir un résumé</strong><span class="fine" id="copy-ai-sub" data-i18n="done.summarySub">Copie le texte avec une consigne, à coller dans votre assistant IA.</span></span>
@@ -797,6 +807,24 @@
           <button class="linkish strong" id="ai-dialog-close" type="button" data-i18n="done.ok">OK</button>
         </div>
         <pre class="prompt-preview" id="ai-preview" tabindex="0"></pre>
+      </dialog>
+
+      <dialog class="sheet wide" id="cr-dialog" aria-labelledby="cr-dialog-title">
+        <div class="sheet-head">
+          <h2 id="cr-dialog-title" data-i18n="cr.addTitle">Ajouter au compte rendu</h2>
+          <button class="linkish strong" id="cr-dialog-close" type="button" data-i18n="cr.cancel">Annuler</button>
+        </div>
+        <form class="cr-form" id="cr-form">
+          <fieldset><legend data-i18n="cr.which">Quelle phrase ?</legend><div id="cr-sentences"></div></fieldset>
+          <fieldset><legend data-i18n="cr.kind">C'est</legend>
+            <div class="cr-kinds">
+              <label><input type="radio" name="cr-kind" value="decision"> <span data-i18n="cr.isDecision">une décision</span></label>
+              <label><input type="radio" name="cr-kind" value="action" checked> <span data-i18n="cr.isAction">une action</span></label>
+              <label><input type="radio" name="cr-kind" value="question"> <span data-i18n="cr.isQuestion">une question ouverte</span></label>
+            </div>
+          </fieldset>
+          <button class="btn big" type="submit" data-i18n="cr.add">Ajouter</button>
+        </form>
       </dialog>
 
       <dialog class="sheet wide" id="fix-dialog" aria-labelledby="fix-title">
