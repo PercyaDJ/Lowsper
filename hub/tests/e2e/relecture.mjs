@@ -93,8 +93,8 @@ try {
   verifier('compte rendu : ce qui est gardé, et rien de rejeté', !(await cr.innerText()).includes('bâche'));
   await ecran(p, 'compte rendu prêt');
   await cr.getByRole('button', { name: 'Copier le compte rendu' }).click();
-  // Selon les droits du navigateur : copié, ou montré prêt à copier
-  await p.locator('.bulle, dialog').first().waitFor(); // prettier-ignore
+  // Selon les droits du navigateur : copié, ou montré prêt à copier. Une bulle d'avant ne compte pas
+  await p.locator('.bulle').getByText('Copié', { exact: true }).or(p.getByRole('dialog')).first().waitFor(); // prettier-ignore
   if (await p.getByRole('dialog').count()) await p.getByRole('button', { name: 'Fermer' }).click();
   await cr.getByRole('button', { name: 'Valider le compte rendu' }).click();
   await cr.getByRole('button', { name: 'Valider le compte rendu' }).waitFor({ state: 'detached' });
