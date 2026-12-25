@@ -4,6 +4,7 @@ import { annoncer, champ, choix, dialogue, h, icone } from '../dom.js';
 import * as micro from '../enregistreur.js';
 import * as envois from '../envois.js';
 import { dateLongue, duree, erreurLisible, minutes, t } from '../i18n.js';
+import * as partages from '../partages.js';
 import { dessiner as dessinerJour } from './aujourdhui.js';
 
 const NOTES = ['md', 'txt', 'vtt', 'srt'];
@@ -14,14 +15,21 @@ const jourLocal = () => {
 };
 const heureLocale = () => new Date().toTimeString().slice(0, 5);
 
-export async function montrer(zone, { route }) {
+export async function montrer(zone, { route, suite }) {
   if (route === 'enregistrer') return enregistrer(zone);
+  if (route === 'partage') {
+    // Une seule fois : recharger la page ne doit pas le redire
+    history.replaceState(null, '', '/#/');
+    remis = false;
+    if (suite[0] === 'refuse') annoncer(erreurLisible('stockage_refuse'));
+  }
   const attente = h('section', { 'aria-live': 'polite' });
   const liste = h('section', { 'aria-labelledby': 't-reunions' });
   const jour = h('section', { 'aria-labelledby': 't-jour' });
   zone.append(h('h1', {}, t('accueil.titre')));
   if (peut('membre')) zone.append(actions());
   zone.append(attente, jour, liste);
+  if (peut('membre')) void proposerPartages().catch(() => {}); // stockage interdit : rien n'a pu être partagé
 
   let minuteur;
   const file = async () => attente.replaceChildren(...(await fileLocale()));
@@ -106,6 +114,30 @@ async function deposer(f) {
   } catch (e) {
     annoncer(erreurLisible(e.code || 'stockage_refuse'));
   }
+}
+
+let remis = false; // « Plus tard », ou question déjà à l'écran
+
+/** Sons partagés depuis une autre application : rien ne part sans accord, un autre site a pu les glisser là. */
+async function proposerPartages() {
+  if (remis) return;
+  const tous = await partages.lister();
+  if (!tous.length || remis) return;
+  remis = true;
+  const contenu = h('div', {}, h('p', {}, t('partage.texte', { espace: etat.espace.nom })),
+    h('ul', {}, tous.map((x) => h('li', {}, x.fichier.name)))); // prettier-ignore
+  const r = await dialogue(t('partage.titre'), contenu, [
+    [t('partage.plusTard'), ''],
+    [t('partage.ignorer'), 'non', 'danger'],
+    [t('partage.envoyer'), 'oui', 'principal'],
+  ]);
+  // Déconnexion pendant la question : tout reste rangé
+  if (!r || !etat.session || !etat.espace) return;
+  for (const { cle, fichier } of tous) {
+    if (r.valeur === 'oui') await deposer(fichier);
+    await partages.oublier(cle);
+  }
+  remis = false;
 }
 
 async function abandonner(e) {

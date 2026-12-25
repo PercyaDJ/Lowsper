@@ -15,6 +15,19 @@
     { "src": "/icones/hub-512.png", "sizes": "512x512", "type": "image/png" },
     { "src": "/icones/hub-masque-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
+  "share_target": {
+    "action": "/partage",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "files": [
+        {
+          "name": "fichiers",
+          "accept": ["audio/*", "video/mp4", ".wav", ".mp3", ".m4a", ".mp4", ".aac", ".ogg", ".oga", ".opus", ".flac", ".webm"]
+        }
+      ]
+    }
+  },
   "shortcuts": [
     { "name": "Enregistrer", "url": "/#/enregistrer" },
     { "name": "À valider", "url": "/#/valider" }

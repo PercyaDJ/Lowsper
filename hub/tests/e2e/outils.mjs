@@ -65,7 +65,11 @@ export async function serveur() {
         p.stdout.on('data', (d) => String(d).includes('chargée') && ok());
         p.stdin.write('demo\n');
       }),
+    /** Serveur muet : les connexions sont acceptées, rien ne répond. */
+    figer: () => p.kill('SIGSTOP'),
+    reprendre: () => p.kill('SIGCONT'),
     fermer() {
+      p.kill('SIGCONT');
       p.kill();
       rmSync(dossier, { recursive: true, force: true });
     },
