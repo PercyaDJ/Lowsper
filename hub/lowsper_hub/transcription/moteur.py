@@ -42,6 +42,11 @@ class Whisper:
         # Ce paquet embarque du code GPL et des décodeurs inutiles : il n'est pas installé (pyproject.toml).
         sys.modules.setdefault("av", ModuleType("av"))
         from faster_whisper import WhisperModel
+        from faster_whisper.vad import VadOptions, get_speech_timestamps
+
+        # Mêmes seuils que la lecture, mais des passages plus courts et sans marge
+        self._options = VadOptions(min_silence_duration_ms=500, speech_pad_ms=0)
+        self._detecter: Callable[..., list[dict[str, int]]] = get_speech_timestamps
 
         self._modele = WhisperModel(
             str(dossier),
@@ -52,6 +57,13 @@ class Whisper:
         )
 
     def transcrire(self, son: Any, langue: str | None, vocabulaire: str) -> tuple[list[Segment], str]:
+        segments, trouvee = self._lire(son, langue, vocabulaire)
+        if segments:
+            paroles = [(p["start"] / FREQUENCE, p["end"] / FREQUENCE) for p in self._detecter(son, self._options)]
+            segments = completer(segments, paroles, son, lambda x: self._lire(x, trouvee, vocabulaire)[0])
+        return segments, trouvee
+
+    def _lire(self, son: Any, langue: str | None, vocabulaire: str) -> tuple[list[Segment], str]:
         segments, info = self._modele.transcribe(
             son,
             language=langue,
@@ -66,6 +78,53 @@ class Whisper:
             Segment(s.start, s.end, s.text.strip(), tuple((m.start, m.end, m.word) for m in s.words or ()))
             for s in segments
         ], str(info.language)
+
+
+MANQUE_S = 2.0  # parole sans texte à partir de laquelle un passage est relu
+FENETRE_S = 25.0  # Whisper lit trente secondes à la fois : un passage relu tient dans une seule lecture
+
+
+def trous(paroles: Sequence[tuple[float, float]], segments: Sequence[Segment]) -> list[tuple[float, float]]:
+    """Passages où quelqu'un parle sans qu'aucun mot n'ait été écrit."""
+    # Un mot daté sur dix secondes est le signe d'un saut, pas d'un mot très long
+    dits = sorted(
+        (d - 0.5, min(f, d + 1.5) + 0.5) for s in segments for d, f, _ in (s.mots or ((s.debut, s.fin, s.texte),))
+    )
+    morceaux_: list[tuple[float, float, int]] = []  # début, fin, nombre de mots déjà dits avant
+    for debut, fin in paroles:
+        for i, (d, f) in enumerate(dits):
+            if f <= debut:
+                continue
+            if d >= fin:
+                break
+            if d - debut >= 0.3:
+                morceaux_.append((debut, d, i))
+            debut = max(debut, f)
+        if fin - debut >= 0.3:
+            morceaux_.append((debut, fin, sum(d < debut for d, _ in dits)))
+    sortie: list[tuple[float, float]] = []
+    groupe: list[tuple[float, float, int]] = []
+    for m in [*morceaux_, None]:
+        if groupe and (m is None or m[2] != groupe[0][2] or m[1] - groupe[0][0] > FENETRE_S):
+            if sum(f - d for d, f, _ in groupe) >= MANQUE_S:
+                sortie.append((groupe[0][0], groupe[-1][1]))
+            groupe = []
+        if m:
+            groupe.append(m)
+    return sortie
+
+
+def completer(
+    segments: list[Segment], paroles: Sequence[tuple[float, float]], son: Any, lire: Callable[[Any], list[Segment]]
+) -> list[Segment]:
+    """Relit une fois, seul, chaque passage parlé resté sans texte. Whisper saute parfois plusieurs phrases."""
+    ajouts = []
+    for d, f in trous(paroles, segments):
+        a = max(0.0, d - 0.3)
+        for s in lire(son[int(a * FREQUENCE) : int((f + 0.3) * FREQUENCE)]):
+            mots = tuple((x + a, y + a, m) for x, y, m in s.mots)
+            ajouts.append(Segment(s.debut + a, s.fin + a, s.texte, mots))
+    return sorted([*segments, *ajouts], key=lambda s: s.debut) if ajouts else segments
 
 
 SOURD = 0.005  # niveau de parole en dessous duquel la détection de parole commence à rater des phrases

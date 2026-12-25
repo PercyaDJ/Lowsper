@@ -3,7 +3,16 @@ from aides import FaussesVoix
 
 from lowsper_hub.transcription import voix
 from lowsper_hub.transcription.filtres import est_une_invention, sans_repetition
-from lowsper_hub.transcription.moteur import MORCEAU_S, Segment, en_repliques, morceaux, remonter, reunir
+from lowsper_hub.transcription.moteur import (
+    MORCEAU_S,
+    Segment,
+    completer,
+    en_repliques,
+    morceaux,
+    remonter,
+    reunir,
+    trous,
+)
 
 
 def test_inventions_connues():
@@ -62,6 +71,41 @@ def test_une_replique_par_phrase_quand_les_mots_sont_dates():
     assert [(x.debut, x.fin, x.texte) for x in r] == [(10.0, 10.9, "On valide."), (11.0, 12.0, "Je l'envoie.")]
     # Le texte a été nettoyé : les mots ne correspondent plus, le segment reste entier
     assert len(en_repliques([Segment(0, 2, "On valide.", mots)], 0)) == 1
+
+
+def _dit(debut, fin):
+    mots = tuple((debut + i / 2, debut + i / 2 + 0.4, " mot") for i in range(int((fin - debut) * 2)))
+    return Segment(debut, fin, "".join(m for *_, m in mots).strip(), mots)
+
+
+def test_passage_parle_sans_texte_retrouve():
+    paroles = [(0, 5), (8, 14), (15, 20), (30, 34)]
+    assert trous(paroles, [_dit(0, 5), _dit(8, 14), _dit(15, 20), _dit(30, 34)]) == []
+    # Deux phrases sautées de suite : un seul passage. Un blanc d'une seconde n'en est pas un
+    [(d, f)] = trous(paroles, [_dit(0, 5), _dit(30, 34)])
+    assert (d, f) == (8, 20)
+    assert trous([(0, 5), (5.5, 6.8)], [_dit(0, 5)]) == []
+    # Un seul mot étiré sur tout le passage ne le couvre pas
+    etire = Segment(0, 20, "Merci.", ((0.0, 20.0, " Merci."),))
+    assert trous([(0, 20)], [etire]) == [(2.0, 20)]
+    # Un long passage est relu par fenêtres que Whisper lit en une fois
+    assert all(f - d <= 25 for d, f in trous([(i * 5, i * 5 + 4) for i in range(20)], [_dit(200, 204)]))
+
+
+def test_passage_saute_relu_une_fois_et_remis_a_sa_place():
+    son, lus = np.zeros(16000 * 34, np.float32), []
+
+    def lire(x):
+        lus.append(len(x) / 16000)
+        return [Segment(0.3, 2, "Phrase sautée.", ((0.3, 1.0, " Phrase"), (1.0, 2.0, " sautée.")))]
+
+    r = completer([_dit(0, 5), _dit(30, 34)], [(0, 5), (8, 14), (30, 34)], son, lire)
+    assert [round(s.debut, 2) for s in r] == [0, 8, 30]
+    assert r[1].mots[0][0] == 8.0
+    assert len(lus) == 1 and abs(lus[0] - 6.6) < 0.01
+    # Rien ne manque : rien n'est relu
+    complet = [_dit(0, 5)]
+    assert completer(complet, [(0, 5)], son, lire) is complet and len(lus) == 1
 
 
 def _son(tours):
