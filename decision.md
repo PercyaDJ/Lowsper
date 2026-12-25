@@ -3911,3 +3911,69 @@ ceux-ci n'ont plus rien à apprendre. Progresser demande de vraies réunions, av
 
 **Images.** Un workflow séparé, manuel, est prêt et n'a jamais tourné. La décision de publier, et les
 obligations de licence qui vont avec, reviennent au mainteneur.
+
+## 68. Lowsper Hub : juste après la réunion, puis dans la durée (décembre 2026)
+
+**Contexte.** Une relecture à charge, par un agent sans contexte, a posé huit reproches : un oubli ne
+s'ajoute pas, une fiche validée est figée, le texte ne se corrige pas, rien ne fait revenir la personne,
+rien n'aide avant la réunion suivante, le texte manque dans les exports, supprimer une réunion laisse ses
+fiches, et valider un élément après l'autre est une corvée.
+
+**Une page, un geste.** L'écran de la réunion liste tout, avec un choix par ligne : garder, plus tard, rejeter
+avec un motif. Ce qui porte une objection grave est réglé sur « plus tard ». Une date déjà passée ne l'est pas :
+elle met en doute le calendrier, pas la phrase. Rien n'est écrit avant le clic.
+
+- **Le compte rendu n'apparaît qu'une fois tout trié et refait.** Affiché plus tôt, il contenait encore des
+  éléments que la personne venait de rejeter : un parcours dans le navigateur l'a montré.
+- **« Peut-être oublié » : cinq phrases au plus.** Des règles larges, donc bruyantes, qui ne proposent rien et
+  montrent seulement. Écarté : assouplir les règles d'extraction, qui auraient rempli la file à valider.
+- **Corriger le texte garde l'original** (migration 0003). Les citations suivent si la phrase est encore
+  reconnaissable ; sinon l'élément est signalé sur la page de la réunion, d'où sa fiche se retire.
+- **Retirer, reporter, supprimer avec les fiches.** Supprimer une réunion n'efface que ce qu'elle a écrit et
+  que personne n'a retouché, brouillons d'e-mail compris. Retirer une fiche retouchée demande un second accord.
+
+**Seconde relecture à charge, sur le code écrit.** Douze constats, tous corrigés avec un test chacun ou un
+parcours dans le navigateur. Les plus graves : une fiche retouchée effacée avec sa réunion ; un nom de fichier
+repris par une autre réunion, dont la fiche était alors réécrite ou effacée (l'identifiant écrit dans la fiche
+fait maintenant foi, plus le chemin) ; une correction étendue à toutes les phrases identiques ; une citation
+remplacée par une phrase sans rapport au même rang ; une écriture refusée que l'écran montrait comme faite
+(migration 0004 : la fiche garde l'ancienne valeur et le dit).
+
+**Relier les réunions, sans IA.** Trois questions, jamais une affirmation : cette décision remplace-t-elle
+l'ancienne ? cette promesse est-elle tenue ? ce sujet revient-il ? Des règles rapprochent les mots rares et
+les dates ; la personne répond oui ou non, et un « non » est retenu. Écarté : des vecteurs de sens, qui
+demandent un modèle de plus en mémoire, et l'IA, qui relirait tout à chaque visite. Le calcul est fait à
+l'ouverture de l'accueil, jamais en boucle.
+
+**L'IA à la demande.** Un bouton relit une réunion avec le modèle local, puis sa mémoire est rendue. Après une
+question, elle l'est au bout de deux minutes au lieu de quinze. Mesures dans `docs/hub/mesures.md`.
+
+**Limites.** Les règles de rapprochement ont été réglées sur la démonstration fictive, et celles des oublis sur
+des réunions déjà vues : leur vrai niveau est inconnu. Une note importée puis relue avec une phrase identique
+de plus ou de moins perd la correction faite dans le Hub sur cette phrase : on ne sait plus laquelle c'était.
+Écartés pour l'instant : une adresse de calendrier
+privée, qui sortirait des titres de réunion du serveur, et la validation des fiches de personnes
+(« À décider » de `docs/hub/etat.md`).
+
+## 69. Page : le compte rendu se relit sur l'écran de fin (décembre 2026)
+
+**Contexte.** Lowsper repérait déjà décisions, actions et questions (§40), mais l'écran de fin n'en montrait
+rien : il fallait ouvrir la note. Or les règles manquent la moitié des phrases en français. Une liste
+incomplète que l'on ne peut pas compléter ne sert pas.
+
+**Choix.** Le compte rendu s'affiche avant le texte. Un clic retrouve le passage, « Retirer » enlève une
+erreur, le « + » d'une réplique ajoute une phrase, choisie et jamais tapée : la règle « mot pour mot » tient.
+« Copier le compte rendu » donne un texte simple, sans Markdown ni horodatage, pour un e-mail.
+
+- **Une phrase est désignée par sa place** (source, heure, rang), pas par son texte : elle suit la correction
+  d'un mot et le nom donné à une voix.
+- **Sans relecture, la note est identique au caractère près** ; un test le vérifie. `connect-src` ne change pas.
+- **Une réunion interrompue se rouvre sur ce même écran**, au lieu d'un simple téléchargement. Le son
+  n'existant plus, ce qui n'était pas transcrit ne peut pas l'être, et un passage resté en version rapide le
+  reste : l'écran et la note en disent le nombre.
+- **Le dernier retrait se défait d'un clic.** Une note déjà dans Téléchargements ne change pas toute seule : il
+  faut en enregistrer une copie. Dans le dossier Lowsper, elle est mise à jour.
+- Écarté : une mémoire des réunions dans la page. Elle demanderait de relire le dossier de notes ou de garder
+  des textes dans le navigateur. C'est le rôle du Hub.
+
+Le chemin du direct ne change pas : pas de mesure de vitesse. Tests : `npm run test:unit`, `npm run test:home`.

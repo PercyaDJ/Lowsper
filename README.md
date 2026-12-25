@@ -34,11 +34,11 @@ to an AI for the minutes. Neither the sound nor the text leaves the computer.
    that contains it). The model (80 to 330 MB) is downloaded once; then everything works offline.
 4. On the home screen, name the meeting, choose where to save the note, click « Start ». Share
    your screen **with audio** and allow the microphone.
-5. Click « Stop ». The note is saved in `Notes/<place>` inside the Lowsper folder. Name the
-   speakers on their lines, then « Get a summary » copies ready-made instructions and the note for
-   the AI assistant of your choice.
+5. Click « Stop ». The note is saved in `Notes/<place>` inside the Lowsper folder. The
+   summary appears: remove what is wrong, add what is missing, then « Copy the summary » and paste
+   it into an email. No AI, nothing sent.
 
-![End screen of a fictional meeting: readable text with named speakers, « Note saved » and « What next? »](docs/images/fin.png)
+![End screen of a fictional meeting, in French: the summary to review, « Note saved » and « Copy the summary »](docs/images/compte-rendu.png)
 
 ## What it does
 
@@ -47,6 +47,9 @@ to an AI for the minutes. Neither the sound nor the text leaves the computer.
   open question, copied word for word with their time and speaker; nothing is rewritten. On
   fictional meetings never used for tuning, transcribed by Lowsper itself, half of these sentences
   are found in French and seven in ten in English; eight in ten of those copied are right.
+  The end screen shows them: one click finds the passage, removes a mistake or adds what was missed.
+- **A written summary, if you want one**: « Get a summary » copies ready-made instructions and the
+  note for the AI assistant of your choice.
 - **Quick notes** typed during the meeting, added to the note with the time you started typing
   them. « Get a summary » also offers a **follow-up email** for the participants.
 - **Words to recognize** (names, acronyms) and **automatic fixes** for misheard words, kept from

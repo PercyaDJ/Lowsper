@@ -179,6 +179,27 @@ agents, le cas le plus exposé.
 | Une question à Qwen 3.5, dans le conteneur livré | 78 s, une autre IA tournant en même temps | dans le navigateur |
 | Image de l'application | 609 Mo | `docker images` |
 
+### L'IA à la demande
+
+Conteneur Ollama livré, Qwen 3.5 4B, limité à deux cœurs, sur la machine décrite plus haut (`docker stats`).
+Réunion fictive « hebdo », 408 mots, lue par l'agent d'extraction. Une seule mesure, 25 décembre 2026.
+
+| Moment | Mémoire | Processeur |
+|---|---|---|
+| Au repos, aucun modèle chargé | 118 Mo | 0 % |
+| Juste après la lecture (69 s) | 3,9 Go | en baisse |
+| Cinq secondes après la libération | 125 Mo | 0 % |
+
+Un serveur de 4 Go n'a donc pas la place d'accueillir cette IA en plus du Hub. Sans le profil `ia`, ce conteneur
+n'existe pas.
+
+## Passages oubliés et liens entre réunions
+
+- **Oublis** : sur six réunions fictives où les règles manquaient 5 phrases, les 5 sont montrées, parmi 13
+  passages affichés. Ce n'est pas un résultat en aveugle : les règles ont été reprises après lecture de ces oublis.
+- **Liens** : sur la démonstration, une décision remplacée et une question résolue, trouvées en 3 à 5 ms sur
+  dix réunions. Réglé sur cette même démonstration : cela prouve que le mécanisme marche, pas sa justesse.
+
 ## Pas mesuré
 
 - **Le temps gagné** : il faut de vrais utilisateurs. Protocole dans

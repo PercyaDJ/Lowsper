@@ -145,7 +145,7 @@ Depuis `tools/`, Node.js 20 ou plus.
 | Sonde de l'IA intégrée, page en `file://`, fausse IA (20 s, Chromium) | `npm run test:localai` |
 | Interface en français et en anglais : catalogue, page, bascule (5 s, Chromium) | `npm run test:i18n` |
 | Écran de bienvenue : matériel simulé, recommandation, installation simulée (10 s, Chromium) | `npm run test:welcome` |
-| Accueil : menu, fenêtre « Avant de commencer », nombre de personnes (10 s, Chromium) | `npm run test:home` |
+| Accueil : menu, fenêtre « Avant de commencer », nombre de personnes, réunion interrompue et compte rendu relu (10 s, Chromium) | `npm run test:home` |
 | Paramètres en onglets : clavier, sous-écrans, listes dessinées, export et import, explication avant le choix du dossier (15 s, Chromium) | `npm run test:settings` |
 | Vitesse des modèles selon le nombre de moteurs (après `--embed whisper-small whisper-base`) | `npm run bench -- --cores` |
 | Essai à la main de la fenêtre de choix de dossier (`startIn`) dans Chrome et Edge | ouvrir `tools/test/startin.html` |
@@ -215,7 +215,7 @@ Changer de révision d'un modèle : `node fetch-model.mjs <id> --update`, puis r
 | `app/js/vocabulary.js` | Vocabulaires métier : corrections connues, glossaire complet, termes alternés pour le contexte donné à Whisper (`decision.md` §35) |
 | `app/js/installer.js` | Téléchargement vérifié du modèle : seul code réseau de l'application ; recherche et vérification du dossier Lowsper, même choisi depuis un dossier parent (`decision.md` §38) |
 | `app/js/settings.js` | Copie des réglages dans `app/reglages.txt` ; export et import d'un fichier de réglages (sans empreintes vocales) ; accès au dossier Lowsper, oublié s'il vient d'une autre copie (`decision.md` §38) |
-| `app/js/app.js` | Contrôleur de l'interface, file de transcription, cycle de la réunion, écran de fin (texte lisible, renommage des voix sur les répliques) |
+| `app/js/app.js` | Contrôleur de l'interface, file de transcription, cycle de la réunion, écran de fin (compte rendu relu sur place, `decision.md` §69, texte lisible, renommage des voix sur les répliques) |
 | `app/css/` | Styles (thèmes clair et sombre) |
 | `app/engine/`, `app/manifest.js` | Générés par `tools/build.mjs` : ne pas modifier à la main |
 | `app/models/` | Modèles installés chez l'utilisateur (non versionnés) |

@@ -2,7 +2,7 @@
 
 Mémoire de travail, tenue à jour à chaque étape. La mission est dans [mission.md](mission.md).
 
-**Lot en cours** : H8, terminé une fois la condition de fin affichée.
+**Lot en cours** : juste après la réunion, puis dans la durée (decision.md §68 et §69).
 **Prochaine action** : relecture par le mainteneur (voir « À décider » et la pull request).
 
 ## Environnement relevé (H0, 23 décembre 2026)
@@ -87,6 +87,13 @@ révision de Chromium). Avec `CHROMIUM_PATH=/opt/pw-browsers/chromium`, comme le
 - [x] Écho du micro rangé sous un autre intervenant. Mesuré sur un seul enregistrement de synthèse.
 - [x] Pièges : essai de quinze règles de plus, sans effet sur un jeu neuf, retirées.
 
+### Juste après, puis dans la durée
+- [x] Relecture en une page, oublis, corrections, retraits, exports. Preuve : `tests/integration/test_relecture.py`,
+  `tests/e2e/relecture.mjs`.
+- [x] Liens entre réunions, « Aujourd'hui », préparation. Preuve : `tests/unitaires/test_liens.py`. Justesse sur de
+  vraies réunions : *non vérifié*.
+- [x] IA à la demande, mémoire rendue. Preuve : [mesures.md](mesures.md).
+
 ## À décider par le mainteneur
 
 1. **Fusionner ou non**, et sous quelle version : le Hub ne change pas la version de la page Lowsper.
@@ -97,6 +104,10 @@ révision de Chromium). Avec `CHROMIUM_PATH=/opt/pw-browsers/chromium`, comme le
    neuf elle y fait passer les phrases retrouvées de 61 à 85 %, sans perte de précision. En contrepartie, plus
    de pièges entrent dans la file. Réglage : `HUB_IA_AGENTS=repondeur,extracteur`.
 5. **Limite de connexion par adresse** : trente échecs bloquent tout un réseau pendant un quart d'heure. Assumé, réglable dans le code.
+6. **Une adresse de calendrier privée** pour voir les échéances dans son agenda. Utile pour revenir au Hub, mais
+   des titres d'action sortiraient du serveur vers l'agenda. Pas fait.
+7. **Valider les fiches de personnes et les synthèses.** Cela ajoute des clics pour peu de risque. Gardé tel quel : la
+   règle « l'humain décide » est dans `AGENTS.md`.
 
 ## Blocages
 

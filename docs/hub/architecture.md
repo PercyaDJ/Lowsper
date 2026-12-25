@@ -44,9 +44,12 @@ Tous tournent sans root, avec un système de fichiers en lecture seule, sans auc
    peut désigner des phrases qu'elles ont manquées, si on l'active pour ce rôle (éteinte par défaut).
 4. **Contrôle.** Chaque citation doit être une sous-chaîne exacte du transcript, sinon l'élément
    n'existe pas. Le contradicteur ajoute ses objections.
-5. **Décision.** Une personne valide, modifie ou rejette avec un motif.
+5. **Décision.** Sur une seule page, une personne garde, modifie ou rejette avec un motif, corrige le texte et
+   ajoute ce qui manque. Des phrases « peut-être oubliées » lui sont montrées.
 6. **Exécution.** Du code ordinaire écrit la fiche. Une fiche modifiée à la main n'est jamais
    écrasée : la différence devient une nouvelle proposition.
+7. **Dans la durée.** Des règles (`savoir/liens.py`) rapprochent les réunions d'un même projet : décision
+   remplacée, promesse tenue, sujet qui revient. Chaque rapprochement est une question posée à la personne.
 
 ## Pourquoi l'IA ne peut pas inventer
 

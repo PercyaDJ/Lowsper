@@ -36,10 +36,10 @@ confiée à une IA pour le compte rendu. Ni le son ni le texte ne quittent l'ord
 4. Sur l'accueil, nommez la réunion, choisissez où enregistrer la note, cliquez sur « Démarrer ».
    Partagez votre écran **avec le son** et autorisez le micro.
 5. Cliquez sur « Terminer ». La note est enregistrée dans `Notes\<emplacement>`, dans le dossier
-   Lowsper. Nommez les intervenants sur leurs répliques, puis « Obtenir un résumé » copie une
-   consigne prête et la note pour l'assistant d'IA de votre choix.
+   Lowsper, et le compte rendu s'affiche : retirez ce qui est faux, ajoutez ce qui manque, puis
+   « Copier le compte rendu » et collez-le dans un e-mail. Sans IA, sans rien envoyer.
 
-![Écran de fin d'une réunion fictive : texte lisible avec les intervenants nommés, « Note enregistrée » et « Et maintenant ? »](docs/images/fin.png)
+![Écran de fin d'une réunion fictive : le compte rendu à relire, « Note enregistrée » et « Copier le compte rendu »](docs/images/compte-rendu.png)
 
 ## Ce que fait Lowsper
 
@@ -48,7 +48,10 @@ confiée à une IA pour le compte rendu. Ni le son ni le texte ne quittent l'ord
   ou une question ouverte, recopiées mot pour mot avec l'heure et la personne ; rien n'est réécrit.
   Sur des réunions fictives jamais utilisées pour le réglage, transcrites par Lowsper lui-même,
   la moitié de ces phrases sont retrouvées en français, sept sur dix en anglais ; huit sur dix des
-  phrases recopiées sont justes.
+  phrases recopiées sont justes. L'écran de fin les montre : un clic retrouve le passage, retire
+  une erreur ou ajoute un oubli.
+- **Résumé rédigé, si vous le voulez** : « Obtenir un résumé » copie une consigne prête et la note
+  pour l'assistant d'IA de votre choix.
 - **Notes rapides** tapées pendant la réunion, reprises dans la note avec l'heure où vous avez
   commencé à les taper. « Obtenir un résumé » propose aussi un **e-mail de suivi** pour les
   participants.
