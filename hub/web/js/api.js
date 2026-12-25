@@ -21,6 +21,8 @@ async function jetonRelu() {
 
 export async function api(methode, chemin, corps, entetes = {}, encore = true) {
   const o = { method: methode, headers: { ...entetes }, credentials: 'same-origin', cache: 'no-store' };
+  // Serveur muet (VPN éteint) : ces lectures décident si l'on passe hors ligne, elles n'attendent pas indéfiniment
+  if (methode === 'GET' && (chemin === '/session' || etat.session?.csrf === null)) o.signal = AbortSignal.timeout(5000);
   if (etat.session?.csrf) o.headers['X-CSRF'] = etat.session.csrf;
   if (corps instanceof Blob) o.body = corps;
   else if (corps !== undefined) {
@@ -43,8 +45,9 @@ export async function api(methode, chemin, corps, entetes = {}, encore = true) {
     etat.session = null;
     dispatchEvent(new CustomEvent('hub:deconnecte'));
   }
-  // La façade répond sans JSON quand l'application redémarre
-  throw new Erreur(d?.erreur || (r.status >= 502 ? 'hors_ligne' : 'erreur_interne'), r.status);
+  // Sans JSON, ce n'est pas le Hub qui répond : façade pendant un redémarrage, ou passerelle qui n'accepte que le VPN
+  const ailleurs = r.status >= 502 || (r.status === 403 && !json);
+  throw new Erreur(d?.erreur || (ailleurs ? 'hors_ligne' : 'erreur_interne'), r.status);
 }
 
 export const get = (chemin, params) => api('GET', chemin + (params ? `?${new URLSearchParams(params)}` : ''));

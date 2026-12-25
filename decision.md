@@ -4012,3 +4012,28 @@ sens, pour leur mémoire. La mesure permettra d'en juger si le besoin revient.
 
 **Limite.** Si le titre ou la date d'une réunion change, le lien des fiches vers son compte rendu ne s'ouvre
 plus tant que le nouveau compte rendu n'est pas validé.
+
+## 71. Lowsper Hub : partager un son depuis le téléphone (décembre 2026)
+
+**Contexte.** Le dictaphone du téléphone enregistre écran éteint, ce qu'une page web ne garantit pas. Il fallait ensuite
+ouvrir le Hub, « Déposer un fichier », puis retrouver le son. Et avec un VPN allumé à la main, l'application restait
+blanche tant qu'il était éteint.
+
+**Options.** (a) Une application Android : à signer, publier et maintenir. (b) Un dossier synchronisé : une application
+de plus sur le téléphone. (c) `share_target` dans le manifeste : aucune installation de plus, Android et Chrome seulement.
+
+**Choix : (c).** Le service worker reçoit le fichier et le range dans une base locale à part, sans réseau ni session.
+La page demande ensuite « Envoyer au Hub ? », puis utilise la file d'attente existante.
+
+- **Une question avant l'envoi.** N'importe quel site peut faire envoyer un formulaire vers `/partage`, et le service
+  worker ne peut pas distinguer cette demande d'un vrai partage. Un geste de plus, mais rien n'entre sans accord.
+- **Un partage n'a pas de propriétaire** tant que personne n'y a répondu : sur un appareil partagé, la question est
+  posée à la prochaine personne connectée qui peut écrire.
+- **403 sans JSON : hors ligne.** Le Hub rend toujours du JSON sur ses refus. Un 403 nu vient d'une passerelle qui
+  n'accepte que le VPN : même traitement qu'une coupure.
+- **Serveur muet : quatre secondes.** Au-delà, la copie gardée s'ouvre, et sert aussitôt aux fichiers suivants.
+
+**Mesures.** `node tests/e2e/partage.mjs` : en ligne, sans réseau, 403, serveur figé, session fermée, 22 vérifications.
+
+**Limites.** Le geste du système n'est pas simulable : l'essai envoie la même requête. Vrai Android : non vérifié. Safari
+ne connaît pas `share_target`. L'envoi en attente ne part qu'application ouverte.

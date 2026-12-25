@@ -97,6 +97,12 @@ suivez les commandes Linux.
 3. Ouvrez `https://<nom>:8443` sur le téléphone, connectez-vous, puis ajoutez l'application à
    l'écran d'accueil (menu de partage sur iPhone, menu du navigateur sur Android).
 
+**Partager un son directement (Android).** Une fois l'application installée depuis Chrome, le menu « Partager » du
+dictaphone propose « Lowsper Hub ». Le Hub demande alors s'il faut envoyer le fichier. Sans réseau ou VPN éteint, le
+son attend sur l'appareil et part quand le Hub répond de nouveau, application ouverte. *Testé* avec un Chromium au
+format téléphone et la même requête que celle du système ; le menu d'un vrai Android est *non vérifié*. Safari
+(iPhone, iPad) ne propose pas ce partage : passez par « Déposer un fichier ».
+
 Ce parcours est testé avec un Chromium, un Firefox et un WebKit au format téléphone, pas avec un vrai
 iPhone ni un vrai Android : c'est la première chose à essayer chez vous.
 

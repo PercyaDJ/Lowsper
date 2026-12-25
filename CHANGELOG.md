@@ -37,6 +37,9 @@ Les détails techniques et les mesures sont dans `decision.md`.
 - Hub : **« En a-t-on reparlé ? »**, depuis une fiche : les trois passages les plus proches des réunions
   suivantes. Quand les mots se répètent, le Hub demande aussi de lui-même si une décision est remplacée, une
   promesse tenue, ou si un sujet revient. Sans IA ; niveau mesuré (decision.md §70). « Aujourd'hui » sur l'accueil, et « Préparer la prochaine réunion ».
+- Hub : **partager un son depuis le téléphone** (Android, application installée) : « Partager », « Lowsper Hub »,
+  « Envoyer ». Rien ne part sans accord. VPN éteint, serveur muet ou session fermée : le son attend sur l'appareil, et
+  l'application s'ouvre quand même (decision.md §71).
 - Hub : **IA à la demande** pour une seule réunion ; la mémoire du modèle est rendue ensuite.
 
 ### Sécurité
