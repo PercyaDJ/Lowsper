@@ -42,8 +42,8 @@ docker compose exec app lowsper-hub jeton-initial
 scripts/installer-modeles.sh          # Whisper small, 490 Mo, et séparation des voix, 7 Mo
 ```
 
-Pour un texte plus juste, surtout dans le bruit ou en visio, choisissez `turbo` (1,6 Go). Comptez environ une
-heure de calcul par heure de réunion sur 2 cœurs, contre 16 à 39 minutes avec `small` ([mesures](mesures.md)) :
+Pour un texte plus juste, surtout dans le bruit ou en visio, choisissez `turbo` (1,6 Go). Comptez une
+à deux heures de calcul par heure de réunion sur 2 cœurs, contre 16 à 39 minutes avec `small` avant relecture ([mesures](mesures.md)) :
 
 ```bash
 sed -i 's/^HUB_MODELE_WHISPER=.*/HUB_MODELE_WHISPER=turbo/' .env
