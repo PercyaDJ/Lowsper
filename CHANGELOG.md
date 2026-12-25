@@ -40,6 +40,9 @@ Les détails techniques et les mesures sont dans `decision.md`.
 - Hub : **partager un son depuis le téléphone** (Android, application installée) : « Partager », « Lowsper Hub »,
   « Envoyer ». Rien ne part sans accord. VPN éteint, serveur muet ou session fermée : le son attend sur l'appareil, et
   l'application s'ouvre quand même (decision.md §71).
+- Hub : **un texte plus juste depuis un téléphone**. Modèle `turbo` au choix, moins d'erreurs que `small` sur les huit
+  sons de mesure mais plus lent (`HUB_MODELE_WHISPER=turbo`) ; bruit réduit dès l'enregistrement ; son presque muet
+  remonté ; alerte pendant la réunion si le micro n'entend presque rien (decision.md §72).
 - Hub : **IA à la demande** pour une seule réunion ; la mémoire du modèle est rendue ensuite.
 
 ### Sécurité

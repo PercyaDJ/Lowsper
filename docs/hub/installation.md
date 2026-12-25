@@ -42,6 +42,14 @@ docker compose exec app lowsper-hub jeton-initial
 scripts/installer-modeles.sh          # Whisper small, 490 Mo, et séparation des voix, 7 Mo
 ```
 
+Pour un texte plus juste, surtout dans le bruit ou en visio, choisissez `turbo` (1,6 Go). Comptez environ une
+heure de calcul par heure de réunion sur 2 cœurs, contre 16 à 39 minutes avec `small` ([mesures](mesures.md)) :
+
+```bash
+sed -i 's/^HUB_MODELE_WHISPER=.*/HUB_MODELE_WHISPER=turbo/' .env
+scripts/installer-modeles.sh && docker compose up -d --wait
+```
+
 C'est la seule commande qui télécharge un modèle. La révision est figée et l'empreinte SHA-256
 vérifiée. Ensuite, le Hub ne sort plus sur Internet.
 
@@ -181,7 +189,8 @@ scripts/mettre-a-jour.sh --retour <archive affichée>   # en cas de problème
 | `ia is unhealthy`, `mkdir /modeles-ia/ollama: read-only` | Aucun modèle installé : `scripts/installer-modeles.sh gemma-4-e4b` |
 | Mot de passe perdu | `docker compose exec app lowsper-hub jeton-secours <identifiant>`, puis « J'ai un jeton » sur l'écran de connexion |
 | Micro refusé sur le téléphone | L'adresse doit être en `https://` et le certificat accepté |
-| Transcription lente | `HUB_MODELE_WHISPER=base`, plus rapide et moins précis |
+| Transcription lente | `HUB_MODELE_WHISPER=small`, ou `base`, plus rapides et moins précis |
+| Texte plein d'erreurs | Rapprochez le téléphone des personnes, loin du bruit ; puis `HUB_MODELE_WHISPER=turbo` |
 | Une fiche a disparu de la recherche | `docker compose exec travailleur lowsper-hub reconstruire` |
 
 ## Images déjà construites (*non vérifié*, rien n'est publié)

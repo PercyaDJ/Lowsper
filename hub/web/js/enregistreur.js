@@ -4,7 +4,10 @@ import * as envois from './envois.js';
 
 const FORMATS = [['audio/webm;codecs=opus', 'webm'], ['audio/mp4', 'm4a'], ['audio/ogg;codecs=opus', 'ogg']]; // prettier-ignore
 
-export const courant = { actif: false, entree: null, debut: 0, cumul: 0, pause: false, niveau: 0 };
+const SOURD = 0.005; // crête sous laquelle le micro n'entend presque rien
+const PATIENCE_S = 10;
+
+export const courant = { actif: false, entree: null, debut: 0, cumul: 0, pause: false, niveau: 0, sourd: false };
 let enregistreur, flux, verrou, contexte, suite, garde;
 
 export const possible = () => !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
@@ -25,7 +28,8 @@ export async function demarrer(options, titre, limite) {
   if (!f) throw new Erreur('micro_format');
   try {
     flux = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true },
+      // Bruit réduit à la source : mesuré, decision.md §72. Pas d'anti-écho : tout le monde est dans la pièce
+      audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true },
     });
   } catch (e) {
     throw new Erreur(e.name === 'NotAllowedError' ? 'micro_refuse' : 'micro_absent');
@@ -61,6 +65,7 @@ export async function demarrer(options, titre, limite) {
     pause: false,
     erreur: null,
     coupe: false,
+    sourd: false,
   });
   // Ici et non dans l'écran d'enregistrement : la limite vaut aussi quand on regarde autre chose
   garde = setInterval(() => {
@@ -78,11 +83,18 @@ function mesurer() {
   const a = contexte.createAnalyser();
   a.fftSize = 512;
   contexte.createMediaStreamSource(flux).connect(a);
-  const d = new Uint8Array(a.fftSize);
+  const d = new Float32Array(a.fftSize);
+  const ici = contexte;
+  let entendu = Date.now();
   const lire = () => {
-    if (!courant.actif) return;
-    a.getByteTimeDomainData(d);
-    courant.niveau = Math.min(1, (Math.max(...d) - 128) / 64);
+    if (!courant.actif || contexte !== ici) return;
+    a.getFloatTimeDomainData(d);
+    const crete = d.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
+    // En décibels, de -60 à 0 : une voix lointaine fait bouger la jauge
+    courant.niveau = Math.min(1, Math.max(0, 1 + Math.log10(crete || 1e-9) / 3));
+    // Mesure suspendue par le navigateur : elle vaut zéro sans que le micro soit en cause
+    if (crete > SOURD || courant.pause || ici.state !== 'running') entendu = Date.now();
+    courant.sourd = Date.now() - entendu > PATIENCE_S * 1000;
     setTimeout(lire, 200);
   };
   lire();
@@ -121,7 +133,7 @@ export async function arreter(garder, options) {
   await verrou?.release().catch(() => {});
   await contexte?.close().catch(() => {});
   const { entree } = courant;
-  Object.assign(courant, { actif: false, entree: null, pause: false, niveau: 0 });
+  Object.assign(courant, { actif: false, entree: null, pause: false, niveau: 0, sourd: false });
   if (garder) await envois.terminer(entree, options);
   else await envois.supprimer(entree);
   signaler();

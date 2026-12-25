@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Télécharge les modèles, une seule fois. C'est la seule étape qui parle à Internet (Hugging Face).
 # Révisions et empreintes SHA-256 figées dans lowsper_hub/modeles.lock.json.
-# Usage : scripts/installer-modeles.sh [whisper-small] [whisper-base] [qwen3.5-4b] ...
-#         sans argument : la transcription (HUB_MODELE_WHISPER, 490 Mo) et la séparation des voix (7 Mo)
+# Usage : scripts/installer-modeles.sh [whisper-small] [whisper-turbo] [whisper-base] [qwen3.5-4b] ...
+#         sans argument : la transcription (HUB_MODELE_WHISPER : small 490 Mo, turbo 1,6 Go) et la séparation des voix (7 Mo)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [[ -f .env ]] && WHISPER=$(sed -n 's/^HUB_MODELE_WHISPER=//p' .env | tail -n1)
