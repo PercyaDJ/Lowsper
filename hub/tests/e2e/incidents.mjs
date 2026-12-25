@@ -196,6 +196,7 @@ try {
   verifier('session expirée : le micro reste visible et le son arrive', await traitee(p, 'Session expirée'));
 
   // --- Micro presque muet : dit pendant la réunion, pas après ---
+  // Un oscillateur : le bip du micro factice est un son fixe, que la réduction du bruit efface
   await p.evaluate(() => {
     const c = new AudioContext();
     const [voix, gain, sortie] = [c.createOscillator(), c.createGain(), c.createMediaStreamDestination()];
@@ -215,6 +216,7 @@ try {
   verifier('bruit réduit à la source', await p.evaluate(() => window.essai.demande.noiseSuppression === true));
   await p.evaluate(() => (window.essai.gain.gain.value = 0.2));
   verifier("micro de nouveau entendu : l'alerte part", await sourd.waitFor({ state: 'hidden' }).then(() => true, () => false)); // prettier-ignore
+  verifier('jauge du micro : elle suit la voix', await p.waitForFunction(() => document.getElementById('niveau').value > 0.5).then(() => true, () => false)); // prettier-ignore
   await p.getByRole('button', { name: 'Terminer et envoyer' }).click();
   verifier('micro muet : le son est gardé et traité', await traitee(p, 'Micro muet'));
 
