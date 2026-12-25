@@ -38,6 +38,8 @@ TEXTES = {
         "transcription": "Transcription",
         "transcriptions": "Transcriptions",
         "moment": "Moment marqué à {t}",
+        "notes": "Notes et moments marqués",
+        "origines": "Texte d'origine des passages corrigés",
     },
     "en": {
         "decision": "Decisions",
@@ -76,6 +78,8 @@ TEXTES = {
         "transcription": "Transcript",
         "transcriptions": "Transcripts",
         "moment": "Moment marked at {t}",
+        "notes": "Notes and marked moments",
+        "origines": "Original text of corrected passages",
     },
 }
 # Dossiers du coffre, un par type de fiche

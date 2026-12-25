@@ -4,7 +4,9 @@ Une note est une donnée non fiable : rien n'y est exécuté ni interprété, to
 """
 
 import hashlib
+import html
 import re
+import unicodedata
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import date as Jour
@@ -187,31 +189,61 @@ def _sous_titres(meta: dict[str, Any], corps: str, nom: str) -> Source:
         m = _TEMPS.match(lignes[i].strip())
         assert m is not None  # noqa: S101 (vérifié à la ligne du dessus)
         debut, fin = _heure(m[1]), _heure(m[2])
-        texte = " ".join(lignes[i + 1 :])
-        v = re.match(r"\s*<v(?:\.[^ >]*)? ([^>]{1,80})>", texte)
-        texte = " ".join(re.sub(r"</?[a-z][^<>]{0,100}>", "", texte, flags=re.I).split())
-        qui, dit = (v[1].strip(), texte) if v else _qui_dit(texte)
-        if dit:
-            _ajouter(repliques, debut, qui, dit, fin)
+        # Plusieurs voix dans un même bloc : morceaux = [avant, voix 1, texte 1, voix 2, texte 2…]
+        morceaux = re.split(r"<v(?:\.[^ >]{0,80})?[ \t]([^<>]{1,80})>", " ".join(lignes[i + 1 :]))
+        avant = _sans_balise(morceaux[0])
+        passages = [_qui_dit(avant)] if avant else []
+        passages += [(_sans_balise(v), _sans_balise(x)) for v, x in zip(morceaux[1::2], morceaux[2::2], strict=True)]
+        for qui, dit in passages:
+            if dit:
+                _ajouter(repliques, debut, qui or "Participants", dit, fin)
     return _source(nom, repliques)
+
+
+def _sans_balise(texte: str) -> str:
+    """Mise en forme et heures <00:00:02.000> retirées, puis &amp; et &#39; relus."""
+    return " ".join(html.unescape(re.sub(r"</?[a-z][^<>]{0,100}>|</?>|<[\d:.]{1,20}>", "", texte, flags=re.I)).split())
+
+
+_HEURE_DE_LIGNE = re.compile(r"^[\[(]?(\d{1,2}(?::\d\d){1,2})(?:[.,]\d{1,3})?[\])]?(?: ?[-–:])?(?: (.*))?$")
 
 
 def _texte_simple(meta: dict[str, Any], corps: str, nom: str) -> Source:
-    """Texte sans heure : une réplique par ligne, « Nom : ce qui est dit » quand le nom est écrit."""
+    """Une réplique par ligne : « 00:12 Nom : ce qui est dit », l'heure et le nom étant facultatifs."""
+    lignes = [" ".join(x.split()) for x in corps.replace("\ufeff", "").split("\n") if x.strip()]
+    heures = [_HEURE_DE_LIGNE.match(x) for x in lignes]
+    # « 14:30, on se retrouve » : une heure isolée fait partie de la phrase
+    datees = len([1 for m in heures if m]) * 2 >= max(len(lignes), 4)
     repliques: list[Replique] = []
-    for ligne in corps.replace("\ufeff", "").split("\n"):
-        if ligne.strip():
-            qui, dit = _qui_dit(" ".join(ligne.split()))
-            if dit:
-                repliques.append(Replique(0.0, qui, dit))
+    debut = 0.0
+    for ligne, m in zip(lignes, heures, strict=True):
+        if datees and m:
+            debut, ligne = _heure(m[1]), m[2] or ""
+        qui, dit = _qui_dit(ligne)
+        if dit:
+            repliques.append(Replique(debut, qui, dit))
     return _source(nom, repliques)
+
+
+# Titres de rubrique : « Décision : on garde le vert » n'a pas été dit par une personne nommée Décision
+_RUBRIQUES = frozenset(
+    "absents action agenda annexe attendees attention bilan conclusion contexte context date decision example exemple"
+    " important info information lieu next note objectif objet ordre participants point presents probleme problem"
+    " prochaine prochaines ps question rappel remarque reponse answer reminder resultat resume risque risk sujet"
+    " subject summary synthese todo topic warning".split()
+)
 
 
 def _qui_dit(texte: str) -> tuple[str, str]:
     m = re.match(
         r"^((?:[A-ZÀ-Ý][\w'’.-]{0,30}|\d{1,2})(?: (?:[A-ZÀ-Ý][\w'’.-]{0,30}|\d{1,2}|de|du)){0,3}) ?: (.+)$", texte
     )
-    return (m[1], m[2].strip()) if m else ("Participants", texte)
+    if m:
+        mot = unicodedata.normalize("NFD", m[1].split()[0].lower())
+        mot = "".join(x for x in mot if not unicodedata.combining(x))
+        if mot not in _RUBRIQUES and mot.removesuffix("s") not in _RUBRIQUES:
+            return m[1], m[2].strip()
+    return "Participants", texte
 
 
 def _heure(s: str) -> float:

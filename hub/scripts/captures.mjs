@@ -35,6 +35,12 @@ try {
   await bureau.reload();
   await aller(bureau, '');
   await photo(bureau, 'accueil');
+  await bureau.getByRole('link', { name: /Comité mensuel/ }).click();
+  await bureau.getByRole('region', { name: 'Peut-être oublié' }).waitFor();
+  await photo(bureau, 'relecture');
+  await aller(bureau, 'preparer');
+  await bureau.getByRole('heading', { name: /Promis, en retard/ }).waitFor();
+  await photo(bureau, 'preparer');
   await aller(bureau, 'valider');
   await photo(bureau, 'a-valider');
   await aller(bureau, 'savoir');

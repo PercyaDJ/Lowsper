@@ -24,6 +24,10 @@ export function relecture(r, choisis, viser, refaire) {
     b.disabled = !garde && !ecarte;
   };
   b.addEventListener('click', async () => {
+    // Un bouton désactivé perd le clavier : le titre le garde jusqu'au nouvel affichage
+    const titre = b.closest('section').querySelector('h2');
+    titre.tabIndex = -1;
+    titre.focus({ preventScroll: true });
     b.disabled = true;
     const decisions = attente.filter((p) => valeur(p) !== 'attendre').map((p) => {
       const v = valeur(p);

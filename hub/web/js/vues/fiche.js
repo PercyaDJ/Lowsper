@@ -34,10 +34,17 @@ export async function corriger(f) {
   return true;
 }
 
-export async function retirer(f) {
-  const d = await dialogue(t('fiche.retirer'), h('p', {}, t('fiche.retirerTexte')), [[t('annuler'), ''], [t('fiche.retirerOui'), 'oui', 'danger']]); // prettier-ignore
-  if (!d) return false;
-  await api('DELETE', `${ici('/fiche')}?chemin=${encodeURIComponent(f.chemin)}`);
+export async function retirer(f, espace = ici('')) {
+  const sur = (texte) => dialogue(t('fiche.retirer'), h('p', {}, t(texte)), [[t('annuler'), ''], [t('fiche.retirerOui'), 'oui', 'danger']]); // prettier-ignore
+  const effacer = (suite) => api('DELETE', `${espace}/fiche?chemin=${encodeURIComponent(f.chemin)}${suite}`);
+  if (!(await sur('fiche.retirerTexte'))) return false;
+  try {
+    await effacer('');
+  } catch (e) {
+    if (e.code !== 'fiche_retouchee') throw e;
+    if (!(await sur('fiche.retirerRetouchee'))) return false;
+    await effacer('&retouchee=true');
+  }
   annoncer(t('fiche.retiree'));
   return true;
 }

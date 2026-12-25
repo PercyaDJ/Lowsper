@@ -1,6 +1,6 @@
 // Savoir : fiches, recherche, et question à laquelle répondent des passages exacts, ou rien.
 import { api, get, ici, peut } from '../api.js';
-import { h, icone } from '../dom.js';
+import { annoncer, h, icone, remplacer } from '../dom.js';
 import { dateLongue, erreurLisible, t } from '../i18n.js';
 import { rendre } from '../markdown.js';
 import { agir, choixStatut, corriger, ELEMENTS, lienFiche as lien, retirer } from './fiche.js';
@@ -76,14 +76,20 @@ function liste(passages) {
 async function fiche(zone, chemin) {
   const f = await get(ici('/fiche'), { chemin });
   const refaire = () => setTimeout(() => zone.isConnected && fiche(zone, chemin).catch(() => {}), 1500); // le fichier s'écrit
-  zone.replaceChildren(...[
+  const retablir = async () => {
+    await api('POST', ici('/memoire/remplacer'), { ancienne: chemin, nouvelle: null });
+    annoncer(t('enregistre'));
+  };
+  remplacer(zone, ...[
     h('a', { class: 'retour', href: `#/savoir?t=${f.type}` }, icone('gauche'), t('nav.savoir')),
     h('p', {}, h('span', { class: `genre ${f.type}` }, t(`type.${f.type}`))),
     h('h1', {}, f.titre),
     ELEMENTS.includes(f.type) && peut('membre') && h('div', { class: 'boutons gauche' }, f.statut && f.statut !== 'remplacee' && choixStatut(f, () => {}, true),
       h('button', { class: 'btn', type: 'button', onclick: agir(() => corriger(f), refaire) }, t('modifier')),
       h('button', { class: 'btn', type: 'button', onclick: agir(() => retirer(f), () => (location.hash = `#/savoir?t=${f.type}`)) }, t('fiche.retirerOui'))),
-    f.statut === 'remplacee' && h('p', { class: 'bandeau' }, t('fiche.remplacee')),
+    f.erreur && h('div', { class: 'avis', role: 'alert' }, h('div', {}, h('p', {}, h('strong', {}, t('fiche.erreur'))), h('p', {}, erreurLisible(f.erreur)))),
+    f.statut === 'remplacee' && h('div', { class: 'avis' }, h('div', {}, h('p', {}, t('fiche.remplacee')),
+      peut('membre') && h('button', { class: 'btn', type: 'button', onclick: agir(retablir, refaire) }, t('fiche.retablir')))),
     h('div', { class: 'carte' }, rendre(f.corps.replace(/^\s*# .*\n/, ''), f.liens)),
     h('p', { class: 'fin' }, t('savoir.fichier', { chemin: f.chemin })),
   ].filter(Boolean)); // prettier-ignore

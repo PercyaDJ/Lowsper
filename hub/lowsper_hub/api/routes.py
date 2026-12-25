@@ -337,10 +337,12 @@ def lister_reunions(eid: Id, c: Base, moi: Moi, projet: str | None = None) -> di
 def lire_reunion(rid: Id, c: Base, moi: Moi) -> dict[str, Any]:
     r = reunions.lire(c, moi, rid)
     etats = ("controlee", "validee", "modifiee", "rejetee", "executee")
+    chemins = dict(propositions.fichiers_de(c, moi, rid))
+    lues = propositions.lister(c, moi, str(r["espace_id"]), etats, rid, perimees=True)
     return {
         **r,
         "repliques": [dict(x) for x in reunions.repliques(c, moi, rid)],
-        "propositions": propositions.lister(c, moi, str(r["espace_id"]), etats, rid, perimees=True),
+        "propositions": [{**p, "chemin": chemins.get(p["id"])} for p in lues],
         "oublies": chaine.oublies(c, moi, rid) if r["etat"] == "prete" else [],
         "lecture_ia": propositions.dernier_appel(c, moi, rid, "extracteur"),
         "documents_en_cours": taches.documents_en_cours(c, moi, str(r["espace_id"]), rid),
@@ -430,13 +432,15 @@ def relancer_reunion(rid: Id, c: Base, cfg: Cfg, moi: Moi) -> None:
 
 @routeur.delete("/reunions/{rid}", tags=["réunions"], status_code=204)
 def supprimer_reunion(rid: Id, c: Base, cfg: Cfg, moi: Moi, fiches: bool = False) -> None:
-    """fiches : efface aussi les fichiers écrits à partir de cette réunion, et d'elle seule."""
+    """fiches : efface aussi les fichiers écrits à partir de cette seule réunion, sauf ceux retouchés à la main."""
     sons = envois.de_reunion(c, moi, rid)
     with base.transaction(c):
         eid, fichiers = str(reunions.lire(c, moi, rid)["espace_id"]), propositions.fichiers_de(c, moi, rid)
+        emails = {p["id"]: p for p in propositions.lister(c, moi, eid, ("executee",), rid, perimees=True)}
+        brouillons = {i: sorties.empreinte_brouillon(p["contenu"]) for i, p in emails.items() if p["type"] == "email"}
         reunions.supprimer(c, moi, rid)
-        for _, chemin in fichiers if fiches else []:
-            taches.ajouter(c, "retirer", eid, chemin, reunion=rid)
+        for pid, chemin in fichiers if fiches else []:
+            taches.ajouter(c, "retirer", eid, chemin, reunion=rid, id=pid, brouillon=brouillons.get(pid, ""))
     for envoi in sons:
         for suffixe in ("", ".pcm", ".part"):
             (cfg.audio / f"{envoi}{suffixe}").unlink(missing_ok=True)
@@ -577,8 +581,11 @@ def corriger_fiche(eid: Id, corps: k.FicheCorrigee, c: Base, moi: Moi) -> None:
 
 
 @routeur.delete("/espaces/{eid}/fiche", tags=["suivi"], status_code=204)
-def retirer_fiche(eid: Id, chemin: Annotated[str, Query(max_length=400)], c: Base, moi: Moi) -> None:
-    savoir.retirer(c, moi, eid, chemin)
+def retirer_fiche(
+    eid: Id, chemin: Annotated[str, Query(max_length=400)], c: Base, cfg: Cfg, moi: Moi, retouchee: bool = False
+) -> None:
+    """retouchee : efface la fiche même si elle a été modifiée à la main depuis son écriture."""
+    savoir.retirer(c, moi, eid, chemin, _coffre(c, cfg, moi, eid), retouchee)
 
 
 @routeur.get("/espaces/{eid}/memoire", tags=["suivi"])

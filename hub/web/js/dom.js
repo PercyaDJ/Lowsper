@@ -56,6 +56,24 @@ export function annoncer(texte, action) {
   minuteur = setTimeout(fermer, action ? 9000 : 5000);
 }
 
+/** Redessine une zone sans perdre la place de qui navigue au clavier : même bouton, sinon titre de sa partie. */
+export function remplacer(zone, ...enfants) {
+  const a = document.activeElement;
+  const dedans = a !== zone && zone.contains(a);
+  const cle = (x) => [x.closest('[id]')?.id, x.getAttribute('aria-label') || x.textContent].join('|');
+  const voulue = dedans && cle(a); // lue avant : une fois détaché, l'élément n'a plus de parents
+  const pareils = () => [...zone.querySelectorAll(a.tagName)].filter((x) => cle(x) === voulue);
+  const rang = dedans && pareils().indexOf(a);
+  const partie = dedans && a.closest('section')?.getAttribute('aria-labelledby');
+  zone.replaceChildren(...enfants);
+  if (!dedans) return;
+  const memes = pareils().filter((x) => !x.disabled);
+  const cible = memes[Math.min(rang, memes.length - 1)] || document.getElementById(partie) || zone.querySelector('h1, h2'); // prettier-ignore
+  if (!cible) return;
+  if (/^H\d$/.test(cible.tagName)) cible.tabIndex = -1;
+  cible.focus({ preventScroll: true });
+}
+
 /** Boîte de dialogue native : focus piégé, Échap, retour au bouton d'origine. Rend la valeur du formulaire ou null. */
 export function dialogue(titre, contenu, boutons) {
   return new Promise((rendre) => {

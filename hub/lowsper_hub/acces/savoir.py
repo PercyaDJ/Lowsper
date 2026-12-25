@@ -6,14 +6,14 @@ import sqlite3
 from typing import Any
 
 from ..journal.chaine import noter
-from ..savoir.fichiers import STATUTS, Coffre, Fiche, texte_sur
+from ..savoir.fichiers import STATUTS, Coffre, Fiche, modifie_a_la_main, texte_sur
 from . import espaces
 from .base import nouvel_id, transaction
-from .contexte import Contexte, Introuvable, Invalide, Role
+from .contexte import Conflit, Contexte, Introuvable, Invalide, Role
 from .taches import ajouter as ajouter_tache
 
 _CHAMPS = ("type", "titre", "statut", "responsable", "echeance", "projet", "date", "reunion")
-_LUS = ("chemin", *_CHAMPS, "reunion_id", "rang", "reports")
+_LUS = ("chemin", *_CHAMPS, "reunion_id", "rang", "reports", "erreur")
 ELEMENTS = ("decision", "action", "risque", "question")
 # Ce qu'une personne corrige dans une fiche déjà validée
 MODIFIABLES = ("titre", "responsable", "echeance", "projet")
@@ -78,13 +78,15 @@ def regler_statut(c: sqlite3.Connection, ctx: Contexte, espace_id: str, chemin: 
     if statut not in STATUTS:
         raise Invalide("statut_inconnu")
     with transaction(c):
+        avant = _ligne(c, espace_id, chemin)["statut"]
         n = c.execute(
-            "UPDATE fiches SET statut=? WHERE espace_id=? AND chemin=? AND type IN ('action', 'question', 'risque')",
+            "UPDATE fiches SET statut=?, erreur='' WHERE espace_id=? AND chemin=?"
+            " AND type IN ('action', 'question', 'risque')",
             (statut, espace_id, chemin),
         ).rowcount
         if not n:
             raise Introuvable
-        ajouter_tache(c, "statut", espace_id, chemin, statut=statut, n=nouvel_id())
+        ajouter_tache(c, "statut", espace_id, chemin, statut=statut, avant={"statut": avant}, n=nouvel_id())
         noter(c, ctx.acteur, "statut_regle", espace_id, statut=statut)
 
 
@@ -101,11 +103,12 @@ def corriger(c: sqlite3.Connection, ctx: Contexte, espace_id: str, chemin: str, 
             return
         repousse = nouveaux.get("echeance", "") > f["echeance"] > ""
         c.execute(
-            "UPDATE fiches SET titre=?, responsable=?, echeance=?, projet=?, reports=reports+? WHERE espace_id=?"
-            " AND chemin=?",
+            "UPDATE fiches SET titre=?, responsable=?, echeance=?, projet=?, reports=reports+?, erreur=''"
+            " WHERE espace_id=? AND chemin=?",
             (*(nouveaux.get(k, f[k]) for k in MODIFIABLES), int(repousse), espace_id, chemin),
         )
-        ajouter_tache(c, "corriger", espace_id, chemin, champs=nouveaux, n=nouvel_id())
+        avant = {k: f[k] for k in (*nouveaux, "reports")}
+        ajouter_tache(c, "corriger", espace_id, chemin, champs=nouveaux, avant=avant, n=nouvel_id())
         noter(c, ctx.acteur, "fiche_corrigee", espace_id, champs=",".join(sorted(nouveaux)))
 
 
@@ -131,8 +134,12 @@ def remplacer(c: sqlite3.Connection, ctx: Contexte, espace_id: str, ancienne: st
         if nouvelle is not None:
             nom = nouvelle.rsplit("/", 1)[-1].removesuffix(".md")
             champs = {"statut": "remplacee", "remplacee_par": f"[[{nom}]]"}
-        c.execute("UPDATE fiches SET statut=? WHERE espace_id=? AND chemin=?", (champs["statut"], espace_id, ancienne))
-        ajouter_tache(c, "corriger", espace_id, ancienne, champs=champs, n=nouvel_id())
+        c.execute(
+            "UPDATE fiches SET statut=?, erreur='' WHERE espace_id=? AND chemin=?",
+            (champs["statut"], espace_id, ancienne),
+        )
+        avant = {"statut": f[0]["statut"]}
+        ajouter_tache(c, "corriger", espace_id, ancienne, champs=champs, avant=avant, n=nouvel_id())
         noter(c, ctx.acteur, "decision_remplacee" if nouvelle else "decision_retablie", espace_id)
 
 
@@ -165,24 +172,52 @@ def suivre_citations(c: sqlite3.Connection, ctx: Contexte, espace_id: str, suivi
     with transaction(c):
         for pid, avant, apres in suivies:
             for f in c.execute(
-                "SELECT DISTINCT f.chemin, f.titre FROM executions x JOIN fiches f ON f.chemin=x.chemin"
-                " WHERE x.proposition_id=? AND x.sortie='fiche' AND f.espace_id=?",
+                "SELECT DISTINCT f.chemin, f.titre FROM executions x JOIN propositions p ON p.id=x.proposition_id"
+                " JOIN fiches f ON f.chemin=x.chemin AND f.espace_id=p.espace_id AND f.reunion_id=p.reunion_id"
+                " WHERE p.id=? AND p.etat='executee' AND x.sortie='fiche' AND f.espace_id=?",
                 (pid, espace_id),
             ).fetchall():
                 champs = {"citation": apres}
                 if f["titre"] == _texte(texte_sur(avant)):
                     champs["titre"] = apres
-                ajouter_tache(c, "corriger", espace_id, f["chemin"], champs=champs, n=nouvel_id())
+                ajouter_tache(c, "corriger", espace_id, f["chemin"], champs=champs, id=pid, n=nouvel_id())
 
 
-def retirer(c: sqlite3.Connection, ctx: Contexte, espace_id: str, chemin: str) -> None:
-    """Une validation regrettée : la fiche est effacée, et le compte rendu se refait sans elle."""
+def retirer(
+    c: sqlite3.Connection, ctx: Contexte, espace_id: str, chemin: str, coffre: Coffre, retouchee: bool = False
+) -> None:
+    """Une validation regrettée : la fiche est effacée, et le compte rendu se refait sans elle.
+
+    retouchee : la personne sait que ce fichier a été modifié à la main, et l'efface quand même.
+    """
     ctx.exiger(espace_id, Role.MEMBRE)
     ctx.exiger_humain()
     with transaction(c):
-        _ligne(c, espace_id, chemin)
-        ajouter_tache(c, "retirer", espace_id, chemin)
+        rid = _ligne(c, espace_id, chemin)["reunion_id"]
+        texte = coffre.lire_texte(chemin)
+        if not retouchee and texte is not None and modifie_a_la_main(texte):
+            raise Conflit("fiche_retouchee")
+        ajouter_tache(c, "retirer", espace_id, chemin, retouchee=retouchee, de=rid, n=nouvel_id())
         noter(c, ctx.acteur, "fiche_retiree", espace_id)
+
+
+def signaler(
+    c: sqlite3.Connection, ctx: Contexte, espace_id: str, chemin: str, coffre: Coffre, avant: dict[str, Any], code: str
+) -> None:
+    """Le fichier n'a pas pu être écrit : l'index redit ce qu'il contient, et la fiche montre pourquoi."""
+    ctx.exiger(espace_id, Role.MEMBRE)
+    try:
+        f = coffre.lire(chemin)
+    except (Invalide, OSError):
+        f = None
+    with transaction(c):
+        if f:
+            c.execute("UPDATE fiches SET empreinte='' WHERE espace_id=? AND chemin=?", (espace_id, chemin))
+            indexer(c, ctx, espace_id, f)
+        for k in ("statut", "reports", *MODIFIABLES) if not f else ():
+            if k in avant:
+                c.execute(f"UPDATE fiches SET {k}=? WHERE espace_id=? AND chemin=?", (avant[k], espace_id, chemin))  # noqa: S608
+        c.execute("UPDATE fiches SET erreur=? WHERE espace_id=? AND chemin=?", (code, espace_id, chemin))
 
 
 def oublier(c: sqlite3.Connection, ctx: Contexte, espace_id: str, chemin: str) -> None:

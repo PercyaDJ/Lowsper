@@ -262,6 +262,142 @@ def test_supprimer_avec_ou_sans_les_fiches(b):
     assert not b.fichiers("Actions/*.md") and len(b.fichiers("Décisions/*.md")) == 1
 
 
+def un_seul(b, motif):
+    (f,) = b.fichiers(motif)
+    return f
+
+
+def test_supprimer_garde_les_fichiers_retouches(b):
+    tout_valider(b)
+    b.decider(b.props("email")[0])
+    b.hub.travailler()
+    action, brouillon = un_seul(b, "Actions/*.md"), un_seul(b, "**/*.eml")
+    action.write_text(action.read_text() + "\nMa remarque\n")
+    brouillon.write_text(brouillon.read_text() + "\nMerci à tous\n")
+    b.a("DELETE", f"/reunions/{b.r}", 204, params={"fiches": "true"})
+    b.hub.travailler()
+    assert "Ma remarque" in action.read_text() and "Merci à tous" in brouillon.read_text()
+    assert not b.fichiers("Décisions/*.md")
+
+
+def test_supprimer_efface_un_brouillon_intact(b):
+    tout_valider(b)
+    b.decider(b.props("email")[0])
+    b.hub.travailler()
+    assert b.fichiers("**/*.eml")
+    b.a("DELETE", f"/reunions/{b.r}", 204, params={"fiches": "true"})
+    b.hub.travailler()
+    assert not b.fichiers("**/*.eml")
+
+
+def test_retirer_une_fiche_retouchee_demande_confirmation(b):
+    tout_valider(b)
+    f = un_seul(b, "Décisions/*.md")
+    f.write_text(f.read_text() + "\nMa remarque\n")
+    q = {"chemin": fiches(b, "decision")[0]["chemin"]}
+    assert b.a("DELETE", f"/espaces/{b.e}/fiche", 409, params=q)["erreur"] == "fiche_retouchee"
+    b.hub.travailler()
+    assert f.exists()
+    b.a("DELETE", f"/espaces/{b.e}/fiche", 204, params={**q, "retouchee": "true"})
+    b.hub.travailler()
+    assert not f.exists()
+
+
+def test_un_chemin_repris_par_une_autre_reunion_est_a_elle(b):
+    """Le fichier de A disparaît, B écrit au même endroit : corriger puis supprimer A ne touche pas B."""
+    tout_valider(b)
+    f = un_seul(b, "Décisions/*.md")
+    f.unlink()
+    b.hub.travailleur._synchroniser(b.hub.c, b.e)
+    b.importer("b.md", "Autre", [PEINTURE])
+    b.decider(next(p for p in b.props("decision")))
+    b.hub.travailler()
+    avant = f.read_text()
+    corriger(b, 1, "On part sur la peinture bleue de la façade, c'est décidé.")
+    b.hub.travailler()
+    assert f.read_text() == avant
+    assert not any(x.startswith("Décisions/") for x in b.a("GET", f"/reunions/{b.r}/fichiers", 200))
+    b.a("DELETE", f"/reunions/{b.r}", 204, params={"fiches": "true"})
+    b.hub.travailler()
+    assert f.read_text() == avant
+
+
+def test_une_correction_ne_gagne_pas_les_phrases_identiques(tmp_path):
+    b = Banc(tmp_path)
+    oui = "Oui, on fait comme ça."
+    b.surveiller("T", [("Noé", oui), ("Inès", oui), ("Noé", oui)])
+    b.hub.travailler()
+    b.r = b.a("GET", f"/espaces/{b.e}/reunions", 200)["reunions"][0]["id"]
+    corriger(b, 2, "Oui, on fait comme samedi.")
+    b.surveiller("T", [("Noé", oui), ("Inès", oui), ("Noé", oui), DEVIS])
+    b.hub.travailler()
+    assert [x["texte"] for x in lire(b)["repliques"]] == [oui, oui, "Oui, on fait comme samedi.", DEVIS[1]]
+    # Une fois de plus dans la note : on ne sait plus laquelle était corrigée
+    b.surveiller("T", [("Noé", oui), ("Inès", oui), ("Noé", oui), ("Noé", oui)])
+    b.hub.travailler()
+    assert [x["texte"] for x in lire(b)["repliques"]] == [oui] * 4
+
+
+def test_une_citation_ne_devient_jamais_une_autre_phrase(b):
+    tout_valider(b)
+    corriger(b, 1, "Bonjour à tous, merci d'être venus.")
+    b.hub.travailler()
+    p = next(p for p in lire(b)["propositions"] if p["type"] == "decision")
+    assert p["perimee"] and p["citation"] == PEINTURE[1]
+    assert "peinture verte" in un_seul(b, "Décisions/*.md").read_text()
+    # La fiche reste retirable depuis la réunion
+    b.a("DELETE", f"/espaces/{b.e}/fiche", 204, params={"chemin": p["chemin"]})
+    b.hub.travailler()
+    assert not b.fichiers("Décisions/*.md")
+    assert next(p for p in lire(b)["propositions"] if p["type"] == "decision")["etat"] == "rejetee"
+
+
+def test_correction_refusee_l_index_redit_le_fichier(b):
+    tout_valider(b)
+    f = fiches(b, "action")[0]
+    q = {"chemin": f["chemin"]}
+    b.a("PATCH", f"/espaces/{b.e}/fiche", 204, json={**q, "responsable": "Zoé"})
+    b.a("POST", f"/espaces/{b.e}/statut", 204, json={**q, "statut": "faite"})
+    chemin = un_seul(b, "Actions/*.md")
+    texte = chemin.read_text()
+    chemin.write_bytes((texte + "à l'été\n").encode("cp1252"))
+    b.hub.travailler()
+    a = fiches(b, "action")[0]
+    assert (a["responsable"], a["statut"], a["erreur"]) == ("Noé", "ouverte", "fiche_pas_utf8")
+    # Réenregistré en UTF-8, le même geste passe et l'alerte s'efface
+    chemin.write_text(texte)
+    b.a("PATCH", f"/espaces/{b.e}/fiche", 204, json={**q, "responsable": "Zoé"})
+    b.hub.travailler()
+    a = fiches(b, "action")[0]
+    assert (a["responsable"], a["erreur"]) == ("Zoé", "") and "Zoé" in chemin.read_text()
+
+
+def test_decision_remplacee_puis_retablie(b):
+    tout_valider(b)
+    b.importer("b.md", "Autre", [("Zoé", "On garde les casques jaunes, c'est décidé.")])
+    b.decider(next(p for p in b.props("decision")))
+    b.hub.travailler()
+    x, y = (f["chemin"] for f in fiches(b, "decision"))
+    for nouvelle, statut in ((y, "remplacee"), (None, "")):
+        b.a("POST", f"/espaces/{b.e}/memoire/remplacer", 204, json={"ancienne": x, "nouvelle": nouvelle})
+        b.hub.travailler()
+        assert next(f["statut"] for f in fiches(b, "decision") if f["chemin"] == x) == statut
+
+
+def test_reunion_exportee_avec_ses_notes_et_l_original(tmp_path):
+    hub = Instance(tmp_path, moteur=FauxMoteur())
+    a = hub.admin()
+    e = a("POST", "/espaces", 201, json={"nom": "Atelier"})["id"]
+    r = envoyer(a, e, "a.wav", son(tmp_path / "s.wav", 3), "audio", marques=[2])["reunion_id"]
+    hub.travailler()
+    lu = a("GET", f"/reunions/{r}", 200)["repliques"][0]["texte"]
+    a("PUT", f"/reunions/{r}/repliques/0", 204, json={"texte": "Texte corrigé.", "lu": lu})
+    rep = a("GET", f"/reunions/{r}/reunion.md", 200).text
+    assert "Moment marqué à 00:00:02" in rep and lu in rep.split("## Texte d'origine")[1]
+    s = lire_note(rep, "x.md")
+    assert s.notes == "Moment marqué à 00:00:02" and s.repliques[0].texte == "Texte corrigé."
+
+
 # --- IA à la demande ---
 
 
@@ -331,3 +467,27 @@ def test_sous_titres_et_texte_simple():
     assert [(r.intervenant, r.texte) for r in s.repliques] == [
         ("Noé", "Je m'occupe du devis."), ("Participants", "Et voilà : c'est tout."),
     ]  # fmt: skip
+
+
+def test_sous_titres_a_plusieurs_voix_et_caracteres_echappes():
+    s = lire_note(
+        "WEBVTT\n\n00:00:01.000 --> 00:00:04.000\n"
+        "<v Noé>On garde R&amp;D<00:00:02.000><c> et l&#39;atelier.</c></v> <v.fort Inès>D'accord.</v>\n",
+        "x.vtt",
+    )
+    assert [(r.intervenant, r.texte) for r in s.repliques] == [
+        ("Noé", "On garde R&D et l'atelier."),
+        ("Inès", "D'accord."),
+    ]
+
+
+def test_texte_simple_avec_heures_et_rubriques():
+    s = lire_note(
+        "[00:01:05] Noé : Bonjour.\n01:20 Inès : Salut.\n(00:02:00)\nDécisions : on garde le vert.\n", "x.txt"
+    )
+    assert [(r.debut, r.intervenant, r.texte) for r in s.repliques] == [
+        (65.0, "Noé", "Bonjour."), (80.0, "Inès", "Salut."), (120.0, "Participants", "Décisions : on garde le vert."),
+    ]  # fmt: skip
+    # Une heure isolée appartient à la phrase
+    s = lire_note("Noé : On se voit demain.\n14:30 devant la porte.\nInès : Très bien.\n", "x.txt")
+    assert s.repliques[1].texte == "14:30 devant la porte."

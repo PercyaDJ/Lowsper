@@ -1,6 +1,6 @@
 // Suivi : actions par échéance ou par personne, reporting par projet, exports.
 import { api, etat, get, ici, peut } from '../api.js';
-import { annoncer, champ, choix, h, icone } from '../dom.js';
+import { annoncer, champ, choix, h, icone, remplacer } from '../dom.js';
 import { dateLongue, erreurLisible, t } from '../i18n.js';
 import { agir, aujourdhui, choixStatut, corriger, dansSeptJours, lienFiche } from './fiche.js';
 
@@ -14,11 +14,12 @@ export async function montrer(zone) {
   let toutes = false;
   const liste = h('div');
   const dessiner = () => {
-    boutons.replaceChildren(
+    remplacer(boutons,
       ...['echeance', 'responsable'].map((x) => h('button', { type: 'button', 'aria-pressed': String(x === par), onclick: () => { par = x; dessiner(); } }, t(`suivi.par.${x}`))),
       h('button', { type: 'button', 'aria-pressed': String(toutes), onclick: () => { toutes = !toutes; dessiner(); } }, t('suivi.toutes')),
     ); // prettier-ignore
-    liste.replaceChildren(
+    remplacer(
+      liste,
       ...groupes(
         actions.filter((a) => toutes || a.statut === 'ouverte'),
         par,
@@ -56,7 +57,8 @@ function groupes(actions, par, dessiner, relire) {
   return noms.map((g) => h('section', {}, h('h2', {}, `${g} (${m.get(g).length})`), h('ul', { class: 'liste' }, m.get(g).map((a) =>
     h('li', { class: 'carte ligne' },
       h('div', {}, h('a', { href: lienFiche(a.chemin) }, a.titre),
-        h('p', { class: a.echeance && a.echeance < jour && a.statut === 'ouverte' ? 'erreur' : 'fin' }, [a.responsable || t('nonPrecise'), a.echeance ? dateLongue(a.echeance) : t('suivi.sansDate'), a.reports > 0 && t('suivi.reports', { n: a.reports }), a.projet].filter(Boolean).join(' · '))),
+        h('p', { class: a.echeance && a.echeance < jour && a.statut === 'ouverte' ? 'erreur' : 'fin' }, [a.responsable || t('nonPrecise'), a.echeance ? dateLongue(a.echeance) : t('suivi.sansDate'), a.reports > 0 && t('suivi.reports', { n: a.reports }), a.projet].filter(Boolean).join(' · ')),
+        a.erreur && h('p', { class: 'doute' }, icone('alerte'), t('fiche.erreur'))),
       h('div', { class: 'boutons' }, peut('membre') && h('button', { class: 'btn', type: 'button', 'aria-label': `${t('modifier')} : ${a.titre}`, onclick: agir(() => corriger(a), relire) }, t('modifier')),
         choixStatut(a, dessiner, peut('membre')))))))); // prettier-ignore
 }

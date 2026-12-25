@@ -7,9 +7,10 @@
 Le Hub reçoit un enregistrement, une note [Lowsper](../README.fr.md) ou un export Meetily. Il
 propose des décisions, des actions, des risques et des questions ouvertes, chacun avec **la phrase
 exacte** dont il vient. Une personne valide. Alors seulement, le Hub écrit des fiches Markdown, un
-compte rendu, un brouillon d'e-mail et un suivi.
+compte rendu, un brouillon d'e-mail et un suivi. De réunion en réunion, il demande si une décision en
+remplace une autre et si une promesse a été tenue.
 
-![Écran « À valider » : une proposition, le point à vérifier, et ce qui a été dit](../docs/images/hub/a-valider.png)
+![Relire une réunion sur une page : garder, décider plus tard ou rejeter chaque élément](../docs/images/hub/relecture.png)
 
 *Entreprise, personnes et propos inventés pour la démonstration.*
 
@@ -30,11 +31,17 @@ Le guide complet, avec l'accès depuis un téléphone : [installation](../docs/h
 
 ## Ce qui le distingue
 
+- **Relire sur une seule page.** Un choix par ligne, un bouton, un compte rendu à copier. Les phrases
+  peut-être oubliées sont montrées, le texte se corrige, une validation se retire.
+- **Une mémoire entre les réunions**, sans IA : décision remplacée, promesse tenue, sujet qui revient. Il
+  pose la question, vous répondez.
+- **Préparer la suivante** : ce qui est en retard, ce qui attend une réponse, à copier en ordre du jour.
 - **Pas de citation, pas d'affirmation.** Du code vérifie que chaque phrase citée existe, au
   caractère près. L'IA désigne des passages ; elle ne les réécrit pas.
 - **Rien ne sort.** Les conteneurs qui lisent vos réunions n'ont pas de route vers Internet.
   `scripts/non-fuite.sh` le vérifie chez vous.
-- **Utile sans IA générative.** Des règles font le travail de base ; un modèle local est une option.
+- **Utile sans IA générative.** Des règles font le travail de base ; un modèle local est une option,
+  lancé à la demande puis arrêté.
 - **Un contradicteur**, fait de règles, relit les propositions et signale ce qui cloche. Il ne corrige rien.
 - **Il distingue les voix, vous les nommez.** Rien n'est gardé des voix, ni comparé d'une réunion à l'autre.
 - **Vos fiches vous appartiennent.** Markdown lisible partout, modifiable à la main, jamais écrasé.
@@ -43,6 +50,8 @@ Le guide complet, avec l'accès depuis un téléphone : [installation](../docs/h
 ![Carte « Qui parle ? » : une phrase par voix, un bouton pour la nommer](../docs/images/hub/qui-parle.png)
 
 <img src="../docs/images/hub/telephone-a-valider.png" alt="Validation au téléphone" width="300">
+
+![Préparer la prochaine réunion : promesses en retard, questions sans réponse](../docs/images/hub/preparer.png)
 
 ## Ce qu'il ne fait pas
 

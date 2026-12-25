@@ -1,6 +1,6 @@
 // Ce qui attend la personne, et ce que les réunions disent ensemble. Lu une fois à l'ouverture, jamais en boucle.
 import { api, get, ici, peut } from '../api.js';
-import { h } from '../dom.js';
+import { h, remplacer } from '../dom.js';
 import { dateLongue, t } from '../i18n.js';
 import { agir, aujourdhui, dansSeptJours, lienFiche, reglerStatut } from './fiche.js';
 
@@ -10,7 +10,7 @@ export async function dessiner(zone) {
   const [actions, memoire] = await Promise.all([get(ici('/actions')), get(ici('/memoire'))]);
   const refaire = () => dessiner(zone);
   const parts = [...urgences(actions), ...rapprochements(memoire, refaire)];
-  zone.replaceChildren(...(parts.length ? [h('h2', { id: 't-jour' }, t('jour.titre')), ...parts] : []));
+  remplacer(zone, ...(parts.length ? [h('h2', { id: 't-jour' }, t('jour.titre')), ...parts] : []));
 }
 
 function urgences(actions) {

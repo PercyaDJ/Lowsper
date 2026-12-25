@@ -69,6 +69,8 @@ try {
   await p.getByRole('dialog').getByRole('button', { name: 'Retenir' }).click();
   await relire.getByText('Prévoyez aussi une bâche').waitFor();
   verifier('oubli ajouté à la relecture', (await oubli.count()) === 0);
+  const place = () => p.evaluate(() => document.activeElement.tagName);
+  verifier('clavier : la place est gardée après un geste', (await place()) !== 'BODY', await place());
 
   // Le texte se corrige, la proposition suit, l'original reste
   await p.getByRole('button', { name: 'Corriger le texte à 00:05' }).click();
@@ -131,6 +133,14 @@ try {
   const prep = await p.locator('#vue').innerText();
   verifier('préparation : la décision remplacée a disparu, la nouvelle est là', prep.includes('23 novembre') && !prep.includes('9 novembre')); // prettier-ignore
   await ecran(p, 'préparer');
+
+  // « Oui, remplacée » se défait
+  await aller(p, 'savoir?t=decision');
+  await p.getByRole('link', { name: /9 novembre/ }).click(); // prettier-ignore
+  await p.getByRole('button', { name: 'Rétablir cette décision' }).click();
+  await p.getByRole('button', { name: 'Rétablir cette décision' }).waitFor({ state: 'detached' });
+  verifier('décision remplacée rétablie', true);
+  await aller(p, 'preparer');
 
   // Revenir sur une validation, puis tout effacer
   await p.getByRole('link', { name: /23 novembre/ }).click(); // prettier-ignore

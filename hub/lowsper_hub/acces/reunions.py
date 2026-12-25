@@ -6,7 +6,7 @@ import json
 import re
 import sqlite3
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date as Jour
 from pathlib import PurePosixPath
 
@@ -124,23 +124,35 @@ def remplacer_repliques(c: sqlite3.Connection, ctx: Contexte, rid: str, replique
     _ligne(c, ctx, rid, Role.MEMBRE)
     with transaction(c):
         # Une note relue garde les corrections faites ici, tant que sa phrase d'origine n'a pas changé
-        corrigees = {
-            x["origine"]: x["texte"]
-            for x in c.execute("SELECT origine, texte FROM repliques WHERE reunion_id=? AND origine NOT NULL", (rid,))
-        }
+        anciennes = c.execute("SELECT * FROM repliques WHERE reunion_id=? ORDER BY rang", (rid,)).fetchall()
+        corrigees = _corrigees(anciennes, repliques)
         c.execute("DELETE FROM repliques WHERE reunion_id=?", (rid,))
         _ajouter(c, rid, 0, repliques)
-        for origine, texte in corrigees.items():
-            c.execute(
-                "UPDATE repliques SET texte=?, origine=? WHERE reunion_id=? AND texte=?", (texte, origine, rid, origine)
-            )
-        if corrigees:
-            repliques = [
-                Replique(x["debut"], x["intervenant"], x["texte"], x["fin"])
-                for x in c.execute("SELECT * FROM repliques WHERE reunion_id=? ORDER BY rang", (rid,))
-            ]
+        for rang, texte in corrigees.items():
+            c.execute("UPDATE repliques SET texte=?, origine=texte WHERE reunion_id=? AND rang=?", (texte, rid, rang))
+        repliques = [replace(x, texte=corrigees.get(i, x.texte)) for i, x in enumerate(repliques)]
         _recaler(c, rid, repliques)
         reindexer(c, ctx, rid)
+
+
+def _corrigees(anciennes: list[sqlite3.Row], nouvelles: list[Replique]) -> dict[int, str]:
+    """Corrections à reprendre, par rang. Une phrase dite plusieurs fois n'est corrigée que là où elle l'était."""
+    avant: dict[tuple[str, str], list[sqlite3.Row]] = {}
+    apres: dict[tuple[str, str], list[int]] = {}
+    for x in anciennes:
+        dit = x["origine"] or x["texte"]
+        for cle in (("", dit), (x["intervenant"], dit)):
+            avant.setdefault(cle, []).append(x)
+    for i, r in enumerate(nouvelles):
+        for cle in (("", r.texte), (r.intervenant, r.texte)):
+            apres.setdefault(cle, []).append(i)
+    sortie: dict[int, str] = {}
+    for cle, lignes in avant.items():
+        rangs = apres.get(cle, [])
+        # Autant de fois avant et après : la même place. Sinon, dans le doute, le texte de la note est gardé
+        if len(rangs) == len(lignes) and (cle[0] or len(rangs) == 1):
+            sortie |= {i: str(x["texte"]) for i, x in zip(rangs, lignes, strict=True) if x["origine"]}
+    return sortie
 
 
 def _recaler(c: sqlite3.Connection, rid: str, repliques: list[Replique]) -> None:
@@ -281,14 +293,14 @@ def modifier(c: sqlite3.Connection, ctx: Contexte, rid: str, titre: str, date: s
 
 
 def _suivre(citation: str, avant: str, apres: str) -> str | None:
-    """La même phrase dans le texte corrigé : même place, sinon la plus ressemblante."""
+    """La même phrase dans le texte corrigé : même place, sinon la plus ressemblante. Jamais une autre phrase."""
     if citation in apres:
         return citation
     anciennes, nouvelles = phrases(avant), phrases(apres)
-    if citation in anciennes and len(anciennes) == len(nouvelles):
-        return nouvelles[anciennes.index(citation)]
-    notes = [(difflib.SequenceMatcher(None, citation.lower(), p.lower()).ratio(), p) for p in nouvelles]
-    note, phrase = max(notes, default=(0.0, ""))
+    notes = [difflib.SequenceMatcher(None, citation.lower(), p.lower()).ratio() for p in nouvelles]
+    if citation in anciennes and len(anciennes) == len(nouvelles) and notes[i := anciennes.index(citation)] >= 0.6:
+        return nouvelles[i]
+    note, phrase = max(zip(notes, nouvelles, strict=True), default=(0.0, ""))
     return phrase if note >= 0.6 else None
 
 

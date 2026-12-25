@@ -322,14 +322,19 @@ def decider_ensemble(c: sqlite3.Connection, ctx: Contexte, rid: str, decisions: 
     return len(decisions)
 
 
-def retirer(c: sqlite3.Connection, ctx: Contexte, espace_id: str, chemin: str) -> None:
-    """La fiche a été effacée à la demande d'une personne : l'élément sort aussi du compte rendu."""
+def retirer(c: sqlite3.Connection, ctx: Contexte, espace_id: str, chemin: str, pid: str, rid: str) -> None:
+    """La fiche a été effacée à la demande d'une personne : l'élément sort aussi du compte rendu.
+
+    pid : lu dans la fiche, vide si le fichier n'est plus là (rid, sa réunion, suffit alors). Un même chemin a
+    pu servir à une autre réunion avant elle.
+    """
     ctx.exiger(espace_id, Role.MEMBRE)
     with transaction(c):
         for p in c.execute(
             "SELECT DISTINCT p.id, p.reunion_id, p.type FROM executions x JOIN propositions p ON p.id=x.proposition_id"
-            " WHERE p.espace_id=? AND x.chemin=? AND x.sortie='fiche' AND p.etat='executee'",
-            (espace_id, chemin),
+            " WHERE p.espace_id=? AND x.chemin=? AND x.sortie='fiche' AND p.etat='executee'"
+            " AND (p.id=? OR ?='' AND p.reunion_id=?)",
+            (espace_id, chemin, pid, pid, rid),
         ).fetchall():
             if p["type"] in ELEMENTS:
                 c.execute("UPDATE propositions SET etat='rejetee', motif='retiree' WHERE id=?", (p["id"],))
@@ -344,14 +349,16 @@ def par_cle(c: sqlite3.Connection, ctx: Contexte, espace_id: str, cle: str) -> d
 
 
 def fichiers_de(c: sqlite3.Connection, ctx: Contexte, rid: str) -> list[tuple[str, str]]:
-    """Fichiers écrits à partir d'une réunion : (proposition, chemin)."""
+    """Fichiers écrits à partir d'une réunion : (proposition, chemin). Un chemin repris par une autre est à elle."""
     reunions.lire(c, ctx, rid)
     return [
         (x[0], x[1])
         for x in c.execute(
             "SELECT DISTINCT p.id, x.chemin FROM executions x JOIN propositions p ON p.id=x.proposition_id"
-            " WHERE p.reunion_id=? AND x.sortie IN ('fiche', 'brouillon') ORDER BY x.chemin",
-            (rid,),
+            " LEFT JOIN fiches f ON f.espace_id=p.espace_id AND f.chemin=x.chemin"
+            " WHERE p.reunion_id=? AND (x.sortie='brouillon' OR x.sortie='fiche' AND f.reunion_id IN ('', ?))"
+            " ORDER BY x.chemin",
+            (rid, rid),
         )
     ]
 

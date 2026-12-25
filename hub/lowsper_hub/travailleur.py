@@ -1,6 +1,7 @@
 """Travailleur : exécute les tâches longues. Deux fils, pour qu'une transcription d'une heure ne retarde
 pas l'écriture d'une fiche validée. Un arrêt brutal ne perd rien : la tâche est reprise à la fin du bail."""
 
+import hashlib
 import logging
 import sqlite3
 import threading
@@ -9,6 +10,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from functools import partial
 from pathlib import Path
+from typing import Any
 
 from .acces import base, envois, espaces, propositions, reunions, savoir, taches
 from .acces.contexte import Contexte, Introuvable, Invalide
@@ -18,7 +20,7 @@ from .config import Config
 from .execution import sorties
 from .ingestion import audio, importer
 from .savoir import faits
-from .savoir.fichiers import Coffre, changer_statut
+from .savoir.fichiers import Coffre, Fiche, changer_statut, modifie_a_la_main
 from .transcription import moteur as transcription
 from .transcription import voix
 
@@ -30,6 +32,16 @@ PERIODE_S = 30.0
 
 def _lues(c: sqlite3.Connection, ctx: Contexte, rid: str) -> list[reunions.Replique]:
     return [reunions.Replique(x["debut"], x["cle"], x["texte"], x["fin"]) for x in reunions.repliques(c, ctx, rid)]
+
+
+def _seule(f: Fiche | None, texte: str, rid: str, charge: dict[str, Any]) -> bool:
+    """Ce fichier vient-il de cette seule réunion, sans retouche ? Son chemin a pu servir à une autre depuis."""
+    if f is None:
+        return hashlib.sha256(texte.encode()).hexdigest() == charge.get("brouillon")
+    sources = f.meta.get("sources")
+    citees = set(map(str, sources)) if isinstance(sources, list) else set()
+    sienne = f.meta.get("id") == charge.get("id") or f.meta.get("reunion_id") == rid or citees == {rid}
+    return sienne and citees <= {rid} and not modifie_a_la_main(texte)
 
 
 class Travailleur:
@@ -103,7 +115,7 @@ class Travailleur:
         debut = time.monotonic()
         try:
             if t.genre == "abandon":
-                self._echec(c, ctx, t.charge["genre"], t.objet, "arrets_repetes")
+                self._echec(c, ctx, t, "arrets_repetes")
                 return True
             with self._bail(t.id):
                 getattr(self, f"_{t.genre}")(c, ctx, t)
@@ -114,14 +126,14 @@ class Travailleur:
             taches.finir(c, t.id)
         except Invalide as e:
             taches.echouer(c, t, e.code, definitif=True)
-            self._echec(c, ctx, t.genre, t.objet, e.code)
+            self._echec(c, ctx, t, e.code)
             journal.warning("tâche refusée genre=%s id=%d code=%s", t.genre, t.id, e.code)
         except Exception as e:
             # Le message d'une exception peut contenir du texte de réunion : seul son type est noté
             if c.in_transaction:
                 c.execute("ROLLBACK")
             if taches.echouer(c, t, type(e).__name__, definitif=False):
-                self._echec(c, ctx, t.genre, t.objet, "erreur_interne")
+                self._echec(c, ctx, t, "erreur_interne")
             journal.error(
                 "tâche en erreur genre=%s id=%d erreur=%s ligne=%s", t.genre, t.id, type(e).__name__, _ligne(e)
             )
@@ -145,7 +157,8 @@ class Travailleur:
             fini.set()
             f.join()
 
-    def _echec(self, c: sqlite3.Connection, ctx: Contexte, genre: str, objet: str, code: str) -> None:
+    def _echec(self, c: sqlite3.Connection, ctx: Contexte, t: taches.Tache, code: str) -> None:
+        genre, objet = str(t.charge["genre"]) if t.genre == "abandon" else t.genre, t.objet
         if genre in ("transcrire", "analyser"):
             try:
                 reunions.avancer(c, ctx, objet, "echec", erreur=code)
@@ -159,6 +172,9 @@ class Travailleur:
         elif genre == "importer":
             envois.refuser(c, objet, code)
             (self.cfg.audio / objet).unlink(missing_ok=True)
+        elif genre in ("corriger", "statut", "retirer"):
+            coffre = self._coffre(c, ctx, t.espace_id)
+            savoir.signaler(c, ctx, t.espace_id, objet, coffre, t.charge.get("avant", {}), code)
 
     def _coffre(self, c: sqlite3.Connection, ctx: Contexte, eid: str) -> Coffre:
         return Coffre(self.cfg.savoir, str(espaces.lire(c, ctx, eid)["dossier"]))
@@ -259,21 +275,26 @@ class Travailleur:
 
     def _corriger(self, c: sqlite3.Connection, ctx: Contexte, t: taches.Tache) -> None:
         coffre, langue = self._coffre(c, ctx, t.espace_id), str(espaces.lire(c, ctx, t.espace_id)["langue"])
+        pid, avant = t.charge.get("id"), coffre.lire(t.objet)
+        if pid and avant and avant.meta.get("id") != pid:
+            return  # Le chemin sert maintenant à une autre fiche
         faits.corriger(coffre, t.objet, langue, dict(t.charge["champs"]))
         if f := coffre.lire(t.objet):
             savoir.indexer(c, ctx, t.espace_id, f)
         taches.ajouter(c, "fiches", t.espace_id, t.espace_id)
 
     def _retirer(self, c: sqlite3.Connection, ctx: Contexte, t: taches.Tache) -> None:
-        """reunion : effacement demandé avec une réunion supprimée. Une fiche qui cite d'autres réunions reste."""
+        """reunion : effacement demandé avec une réunion supprimée. Seul ce qu'elle a écrit, tel quel, est effacé."""
         coffre, rid = self._coffre(c, ctx, t.espace_id), t.charge.get("reunion")
-        f = coffre.lire(t.objet) if t.objet.endswith(".md") else None
-        sources = f.meta.get("sources") if f else None
-        if rid and isinstance(sources, list) and set(map(str, sources)) - {str(rid)}:
+        texte, f = coffre.lire_texte(t.objet), coffre.lire(t.objet) if t.objet.endswith(".md") else None
+        if texte is not None and rid and not _seule(f, texte, str(rid), t.charge):
             return
+        if texte is not None and not rid and not t.charge.get("retouchee") and modifie_a_la_main(texte):
+            raise Invalide("fiche_retouchee")
         coffre.effacer(t.objet)
         savoir.oublier(c, ctx, t.espace_id, t.objet)
-        propositions.retirer(c, ctx, t.espace_id, t.objet)
+        pid = str(f.meta.get("id") or "") if f else ""
+        propositions.retirer(c, ctx, t.espace_id, t.objet, pid, str(t.charge.get("de") or rid or ""))
         taches.ajouter(c, "fiches", t.espace_id, t.espace_id)
 
     def _importer(self, c: sqlite3.Connection, ctx: Contexte, t: taches.Tache) -> None:
