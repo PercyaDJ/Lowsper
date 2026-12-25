@@ -34,6 +34,10 @@ TEXTES = {
         "faite": "faite",
         "abandonnee": "abandonnée",
         "arrete": "Situation au {date}.",
+        "remplacee": "remplacée depuis",
+        "transcription": "Transcription",
+        "transcriptions": "Transcriptions",
+        "moment": "Moment marqué à {t}",
     },
     "en": {
         "decision": "Decisions",
@@ -68,6 +72,10 @@ TEXTES = {
         "faite": "done",
         "abandonnee": "dropped",
         "arrete": "Situation on {date}.",
+        "remplacee": "replaced since",
+        "transcription": "Transcript",
+        "transcriptions": "Transcripts",
+        "moment": "Moment marked at {t}",
     },
 }
 # Dossiers du coffre, un par type de fiche

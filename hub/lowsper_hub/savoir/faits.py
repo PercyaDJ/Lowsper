@@ -1,11 +1,21 @@
 """Aller-retour entre un élément validé et sa fiche : la fiche porte tout, la base n'est qu'un index."""
 
+from dataclasses import replace
 from typing import Any
 
+from ..acces.contexte import Invalide
 from ..agents.documents import Fait
 from ..agents.textes import TEXTES, horodatage
 from ..extraction.enrichir import nom_provisoire
-from .fichiers import Coffre, Fiche, lien, texte_sur
+from .fichiers import (
+    Coffre,
+    Fiche,
+    composer,
+    lien,
+    modifie_a_la_main,
+    regler_entete,
+    texte_sur,
+)
 
 ELEMENTS = ("decision", "action", "risque", "question")
 
@@ -84,3 +94,37 @@ def elements(coffre: Coffre) -> list[tuple[Fait, str]]:
     ]
     trouves.sort(key=lambda x: (x[2], x[0].reunion_id), reverse=True)
     return [(e, projet) for e, projet, _ in trouves]
+
+
+def corriger(coffre: Coffre, chemin: str, langue: str, champs: dict[str, str]) -> None:
+    """Écrit la correction d'une personne. Fiche retouchée à la main : seul l'en-tête change."""
+    texte, f = coffre.lire_texte(chemin), coffre.lire(chemin)
+    fait = lire_element(f) if f else None
+    if texte is None or f is None or fait is None:
+        raise Invalide("fiche_absente")
+    if "reunion" in champs:
+        champs = {**champs, "reunion": lien(champs["reunion"])}
+    propres = {k: v if k in ("reunion", "remplacee_par") else texte_sur(v) for k, v in champs.items()}
+    meta: dict[str, Any] = {**f.meta, **propres}
+    if propres.get("echeance", "") > _s(f.meta.get("echeance")) > "":
+        meta["reports"] = (f.meta["reports"] if isinstance(f.meta.get("reports"), int) else 0) + 1
+    if "echeance" in propres:
+        meta["echeance_dite"] = ""
+    if modifie_a_la_main(texte):
+        nouveau = texte
+        for k in (*propres, "reports", "echeance_dite"):
+            if meta.get(k) != f.meta.get(k):
+                nouveau = regler_entete(nouveau, k, meta[k])
+    else:
+        suivi = replace(
+            fait, texte=_s(meta["titre"]), citation=_s(meta["citation"]), responsable=_s(meta.get("responsable")),
+            echeance=_s(meta.get("echeance")) or _s(meta.get("echeance_dite")),
+            reunion=_s(meta.get("reunion")).removeprefix("[[").removesuffix("]]"),
+            qui_parle=_s(meta.get("intervenant")) or "?",
+        )  # fmt: skip
+        neuf, corps = composer_element(
+            langue, suivi, fait.cle, _s(meta.get("projet")), _s(meta.get("date")), _s(meta.get("echeance"))
+        )
+        # Ce que la fiche a appris depuis sa création : état, reports, décision qui la remplace
+        nouveau = composer({**meta, **neuf, "statut": meta.get("statut") or ""}, corps)
+    coffre.ecrire(chemin, nouveau, f.empreinte)

@@ -186,7 +186,13 @@ def refaire_index(c: sqlite3.Connection) -> None:
 
 
 def chercher(
-    c: sqlite3.Connection, ctx: Contexte, espace_id: str, mots: list[str], tous: bool = True, limite: int = 30
+    c: sqlite3.Connection,
+    ctx: Contexte,
+    espace_id: str,
+    mots: list[str],
+    tous: bool = True,
+    limite: int = 30,
+    genre: str | None = None,
 ) -> list[dict[str, object]]:
     """Recherche plein texte dans un espace. tous : tous les mots exigés, sinon au moins un."""
     ctx.exiger(espace_id)
@@ -199,7 +205,7 @@ def chercher(
         dict(r)
         for r in c.execute(
             f"SELECT genre, objet, rang, titre, texte, bm25({t}) AS score FROM {t}"  # noqa: S608
-            f" WHERE {t} MATCH ? ORDER BY score LIMIT ?",
-            (requete, limite),
+            f" WHERE {t} MATCH ? AND (? IS NULL OR genre=?) ORDER BY score LIMIT ?",
+            (requete, genre, genre, limite),
         )
     ]

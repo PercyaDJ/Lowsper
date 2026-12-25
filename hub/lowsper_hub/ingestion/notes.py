@@ -20,6 +20,7 @@ from ..extraction.enrichir import langue_de
 TAILLE_MAX = 5_000_000
 LIGNE_MAX = 100_000  # plus d'une heure de parole sans pause
 _LIGNE = re.compile(r"^\*\*\[(\d{1,3}):(\d\d):(\d\d)\] (.{1,200}?) ?:\*\* (.+)$")
+_TEMPS = re.compile(r"^((?:\d{1,3}:)?\d\d:\d\d[.,]\d{3}) --> ((?:\d{1,3}:)?\d\d:\d\d[.,]\d{3})")
 _NOTE = re.compile(r"^- \*\*\[\d{1,3}:\d\d:\d\d\]\*\* (.+)$")
 _MEETILY_TITRE = re.compile(r"^# Transcript of the Meeting: (\S+) - (.*)$")
 # « [02:05] texte », ou l'heure du poste pour les réunions anciennes
@@ -84,6 +85,10 @@ def lire_note(texte: str, nom: str) -> Source:
     lecteur: Callable[[dict[str, Any], str, str], Source] = (
         _meetily if _MEETILY_TITRE.match(corps.lstrip().split("\n", 1)[0]) else _lowsper
     )
+    if nom.lower().endswith((".vtt", ".srt")):
+        lecteur = _sous_titres
+    elif nom.lower().endswith(".txt") and not any(_LIGNE.match(x) for x in corps.split("\n")):
+        lecteur = _texte_simple
     if any(len(x) > LIGNE_MAX for x in corps.split("\n")):
         raise Invalide("note_illisible")
     s = lecteur(meta, corps, nom)
@@ -153,6 +158,65 @@ def _lowsper(meta: dict[str, Any], corps: str, nom: str) -> Source:
         duree=float(duree) * 60 if isinstance(duree, int | float) else None,
         notes="\n".join(notes),
     )
+
+
+def _source(nom: str, repliques: list[Replique]) -> Source:
+    brut = re.sub(r"\.(?:txt|vtt|srt)$", "", nom.rsplit("/", 1)[-1], flags=re.I)
+    m = re.search(r"\d{4}-\d\d-\d\d", brut)
+    titre = re.sub(r"^\d{4}-\d\d-\d\d[ _-]*", "", brut) or brut
+    return Source("note", f"note:{nom}", "", titre, repliques, date=m[0] if m else None)
+
+
+def _ajouter(repliques: list[Replique], debut: float, qui: str, texte: str, fin: float | None = None) -> None:
+    """Deux passages de suite de la même voix n'en font qu'un, sans devenir illisible."""
+    d = repliques[-1] if repliques else None
+    if d and d.intervenant == qui and len(d.texte) < 600:
+        repliques[-1] = replace(d, texte=f"{d.texte} {texte}", fin=fin)
+    else:
+        repliques.append(Replique(debut, qui, texte, fin))
+
+
+def _sous_titres(meta: dict[str, Any], corps: str, nom: str) -> Source:
+    """Sous-titres WebVTT ou SubRip : le format que rendent la plupart des outils de visioconférence."""
+    repliques: list[Replique] = []
+    for bloc in re.split(r"\n[ \t]*\n", corps.replace("\ufeff", "")):
+        lignes = bloc.strip().split("\n")
+        i = next((i for i, x in enumerate(lignes[:3]) if _TEMPS.match(x.strip())), None)
+        if i is None:
+            continue
+        m = _TEMPS.match(lignes[i].strip())
+        assert m is not None  # noqa: S101 (vérifié à la ligne du dessus)
+        debut, fin = _heure(m[1]), _heure(m[2])
+        texte = " ".join(lignes[i + 1 :])
+        v = re.match(r"\s*<v(?:\.[^ >]*)? ([^>]{1,80})>", texte)
+        texte = " ".join(re.sub(r"</?[a-z][^<>]{0,100}>", "", texte, flags=re.I).split())
+        qui, dit = (v[1].strip(), texte) if v else _qui_dit(texte)
+        if dit:
+            _ajouter(repliques, debut, qui, dit, fin)
+    return _source(nom, repliques)
+
+
+def _texte_simple(meta: dict[str, Any], corps: str, nom: str) -> Source:
+    """Texte sans heure : une réplique par ligne, « Nom : ce qui est dit » quand le nom est écrit."""
+    repliques: list[Replique] = []
+    for ligne in corps.replace("\ufeff", "").split("\n"):
+        if ligne.strip():
+            qui, dit = _qui_dit(" ".join(ligne.split()))
+            if dit:
+                repliques.append(Replique(0.0, qui, dit))
+    return _source(nom, repliques)
+
+
+def _qui_dit(texte: str) -> tuple[str, str]:
+    m = re.match(
+        r"^((?:[A-ZÀ-Ý][\w'’.-]{0,30}|\d{1,2})(?: (?:[A-ZÀ-Ý][\w'’.-]{0,30}|\d{1,2}|de|du)){0,3}) ?: (.+)$", texte
+    )
+    return (m[1], m[2].strip()) if m else ("Participants", texte)
+
+
+def _heure(s: str) -> float:
+    morceaux = [float(x) for x in s.replace(",", ".").split(":")]
+    return sum(x * 60**i for i, x in enumerate(reversed(morceaux)))
 
 
 def _meetily(meta: dict[str, Any], corps: str, nom: str) -> Source:

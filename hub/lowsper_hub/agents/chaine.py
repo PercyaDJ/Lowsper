@@ -9,8 +9,9 @@ from typing import Any
 
 from ..acces import espaces, propositions, reunions
 from ..acces.base import transaction
-from ..acces.contexte import Contexte, Invalide
+from ..acces.contexte import Conflit, Contexte, Invalide
 from ..config import Config
+from ..extraction import elements, oublis
 from ..extraction.enrichir import nom_provisoire
 from ..savoir import faits as fiches_faits
 from ..savoir.fichiers import Coffre, nom_de_fichier
@@ -44,15 +45,21 @@ def langues_de(langue: str) -> list[str]:
     return [x for x in langue.split(",") if x in ("fr", "en")] or ["fr", "en"]
 
 
-def analyser(c: sqlite3.Connection, ctx: Contexte, cfg: Config, client: ClientIA | None, rid: str) -> None:
-    """Extraction, contradiction, termes, puis documents. Rejouable : rien n'est créé en double."""
+def analyser(
+    c: sqlite3.Connection, ctx: Contexte, cfg: Config, client: ClientIA | None, rid: str, relire: bool = False
+) -> None:
+    """Extraction, contradiction, termes, puis documents. Rejouable : rien n'est créé en double.
+
+    relire : une personne a demandé l'IA pour cette réunion, même si l'extracteur est éteint d'habitude.
+    """
+    lecteur = client if relire else pour(client, cfg, "extracteur")
     r = reunions.lire(c, ctx, rid)
     eid = str(r["espace_id"])
     lignes = reunions.repliques(c, ctx, rid)
     repliques = [(float(x["debut"]), str(x["nom"]), str(x["texte"])) for x in lignes]
     langues = langues_de(str(r["langue"]))
     noter_appel = traceur(c, ctx, eid, rid)
-    ia_muette = pour(client, cfg, "extracteur") is None
+    ia_muette = lecteur is None
 
     def tracer(a: Appel) -> None:
         nonlocal ia_muette
@@ -61,7 +68,7 @@ def analyser(c: sqlite3.Connection, ctx: Contexte, cfg: Config, client: ClientIA
 
     date = str(r["date"]) if r["date"] else None
 
-    trouves = extracteur.extraire(pour(client, cfg, "extracteur"), repliques, date, langues, tracer)
+    trouves = extracteur.extraire(lecteur, repliques, date, langues, tracer)
     cles: dict[str, str | None] = {}
     affirmations = []
     suites: dict[str, Sequence[str]] = {}
@@ -100,6 +107,41 @@ def analyser(c: sqlite3.Connection, ctx: Contexte, cfg: Config, client: ClientIA
     rediger(c, ctx, rid, synthese)
     if synthese and (ia := pour(client, cfg, "contradicteur")):
         relire_synthese(c, ctx, ia, rid, synthese, faits, langues[0])
+
+
+def _repliques(c: sqlite3.Connection, ctx: Contexte, rid: str) -> list[tuple[float, str, str]]:
+    return [(float(x["debut"]), str(x["nom"]), str(x["texte"])) for x in reunions.repliques(c, ctx, rid)]
+
+
+def retenir(c: sqlite3.Connection, ctx: Contexte, rid: str, rang: int, citation: str, genre: str) -> str:
+    """Une personne désigne une phrase que les règles ont manquée. Même contrôle : la citation est exacte."""
+    ctx.exiger_humain()
+    r = reunions.lire(c, ctx, rid)
+    eid, repliques = str(r["espace_id"]), _repliques(c, ctx, rid)
+    if not 0 <= rang < len(repliques):
+        raise Invalide("citation_absente")
+    e = elements.completer(genre, rang, citation, repliques[rang][1], str(r["date"]) if r["date"] else None, "personne")
+    cle = propositions.cle_element(rid, citation)
+    with transaction(c):
+        if (deja := propositions.par_cle(c, ctx, eid, cle)) and deja["etat"] == "rejetee":
+            propositions.decider(c, ctx, deja["id"], "rouvrir")
+        pid = propositions.proposer(
+            c, ctx, eid, type=genre, agent="personne", origine="personne", cle=cle,
+            contenu=e.contenu(str(r["projet"])), reunion_id=rid, citation=citation, rang=rang,
+            controles={"citation_exacte": True},
+        )  # fmt: skip
+        if pid is None:
+            raise Conflit("deja_decidee")
+        a = contradicteur.Affirmation(cle, genre, citation, [], e.responsable, e.echeance_dite, e.echeance, "personne")
+        objecter(c, ctx, {cle: pid}, [a], {})
+    return pid
+
+
+def oublies(c: sqlite3.Connection, ctx: Contexte, rid: str) -> list[dict[str, Any]]:
+    """Passages non retenus qui portent des indices d'engagement, au plus cinq."""
+    eid = str(reunions.lire(c, ctx, rid)["espace_id"])
+    connues = propositions.lister(c, ctx, eid, (*RETENUS, "rejetee"), rid)
+    return oublis.chercher(_repliques(c, ctx, rid), [p["citation"] for p in connues if p["citation"]])
 
 
 def objecter(

@@ -17,13 +17,14 @@ from .agents.client import ClientIA, depuis_config
 from .config import Config
 from .execution import sorties
 from .ingestion import audio, importer
+from .savoir import faits
 from .savoir.fichiers import Coffre, changer_statut
 from .transcription import moteur as transcription
 from .transcription import voix
 
 journal = logging.getLogger("lowsper_hub")
 LOURDES = ("transcrire", "analyser", "reporting")
-LEGERES = ("executer", "documents", "fiches", "statut", "importer")
+LEGERES = ("executer", "documents", "fiches", "statut", "corriger", "retirer", "importer")
 PERIODE_S = 30.0
 
 
@@ -227,7 +228,13 @@ class Travailleur:
         if reunions.incomplete(c, ctx, t.objet):
             # Son expiré en route : les phrases déjà lues n'ont pas été réunies en paragraphes
             reunions.remplacer_repliques(c, ctx, t.objet, transcription.reunir(_lues(c, ctx, t.objet)))
-        chaine.analyser(c, ctx, self.cfg, self.client, t.objet)
+        relire = bool(t.charge.get("relire")) and self.client is not None
+        try:
+            chaine.analyser(c, ctx, self.cfg, self.client, t.objet, relire)
+        finally:
+            if relire and self.client:
+                # Demandée pour cette réunion seulement : sa mémoire est rendue aussitôt
+                self.client.liberer()
         manque = reunions.incomplete(c, ctx, t.objet)
         reunions.avancer(c, ctx, t.objet, "prete", 1.0, erreur="texte_incomplet" if manque else None)
 
@@ -249,6 +256,25 @@ class Travailleur:
         changer_statut(coffre, t.objet, str(t.charge["statut"]))
         if f := coffre.lire(t.objet):
             savoir.indexer(c, ctx, t.espace_id, f)
+
+    def _corriger(self, c: sqlite3.Connection, ctx: Contexte, t: taches.Tache) -> None:
+        coffre, langue = self._coffre(c, ctx, t.espace_id), str(espaces.lire(c, ctx, t.espace_id)["langue"])
+        faits.corriger(coffre, t.objet, langue, dict(t.charge["champs"]))
+        if f := coffre.lire(t.objet):
+            savoir.indexer(c, ctx, t.espace_id, f)
+        taches.ajouter(c, "fiches", t.espace_id, t.espace_id)
+
+    def _retirer(self, c: sqlite3.Connection, ctx: Contexte, t: taches.Tache) -> None:
+        """reunion : effacement demandé avec une réunion supprimée. Une fiche qui cite d'autres réunions reste."""
+        coffre, rid = self._coffre(c, ctx, t.espace_id), t.charge.get("reunion")
+        f = coffre.lire(t.objet) if t.objet.endswith(".md") else None
+        sources = f.meta.get("sources") if f else None
+        if rid and isinstance(sources, list) and set(map(str, sources)) - {str(rid)}:
+            return
+        coffre.effacer(t.objet)
+        savoir.oublier(c, ctx, t.espace_id, t.objet)
+        propositions.retirer(c, ctx, t.espace_id, t.objet)
+        taches.ajouter(c, "fiches", t.espace_id, t.espace_id)
 
     def _importer(self, c: sqlite3.Connection, ctx: Contexte, t: taches.Tache) -> None:
         """Note ou base Meetily déposée : importée, puis effacée (elle peut contenir des clés d'API)."""

@@ -1,17 +1,26 @@
 """Index des fiches. La vérité est dans les fichiers : cette table se reconstruit à partir d'eux."""
 
+import json
 import re
 import sqlite3
 from typing import Any
 
 from ..journal.chaine import noter
-from ..savoir.fichiers import STATUTS, Coffre, Fiche
+from ..savoir.fichiers import STATUTS, Coffre, Fiche, texte_sur
 from . import espaces
-from .base import transaction
+from .base import nouvel_id, transaction
 from .contexte import Contexte, Introuvable, Invalide, Role
 from .taches import ajouter as ajouter_tache
 
 _CHAMPS = ("type", "titre", "statut", "responsable", "echeance", "projet", "date", "reunion")
+_LUS = ("chemin", *_CHAMPS, "reunion_id", "rang", "reports")
+ELEMENTS = ("decision", "action", "risque", "question")
+# Ce qu'une personne corrige dans une fiche déjà validée
+MODIFIABLES = ("titre", "responsable", "echeance", "projet")
+
+
+def _entier(v: Any) -> int:
+    return v if type(v) is int and 0 <= v < 1_000_000 else 0
 
 
 def _texte(v: Any) -> str:
@@ -31,8 +40,16 @@ def indexer(c: sqlite3.Connection, ctx: Contexte, espace_id: str, f: Fiche) -> b
         c.execute("DELETE FROM fiches WHERE espace_id=? AND chemin=?", (espace_id, f.chemin))
         c.execute(
             "INSERT INTO fiches (espace_id, chemin, type, titre, statut, responsable, echeance, projet, date,"
-            " reunion, empreinte) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-            (espace_id, f.chemin, *(valeurs[k] for k in _CHAMPS), f.empreinte),
+            " reunion, reunion_id, rang, reports, empreinte) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                espace_id,
+                f.chemin,
+                *(valeurs[k] for k in _CHAMPS),
+                _texte(f.meta.get("reunion_id")),
+                _entier(f.meta.get("rang")),
+                _entier(f.meta.get("reports")),
+                f.empreinte,
+            ),
         )
         espaces.indexer(c, espace_id, "fiche", f.chemin, [(0, titre, f.corps)])
     return True
@@ -67,8 +84,125 @@ def regler_statut(c: sqlite3.Connection, ctx: Contexte, espace_id: str, chemin: 
         ).rowcount
         if not n:
             raise Introuvable
-        ajouter_tache(c, "statut", espace_id, chemin, statut=statut)
+        ajouter_tache(c, "statut", espace_id, chemin, statut=statut, n=nouvel_id())
         noter(c, ctx.acteur, "statut_regle", espace_id, statut=statut)
+
+
+def corriger(c: sqlite3.Connection, ctx: Contexte, espace_id: str, chemin: str, champs: dict[str, str]) -> None:
+    """Une personne corrige une fiche validée. L'index change tout de suite, le travailleur écrit le fichier."""
+    ctx.exiger(espace_id, Role.MEMBRE)
+    ctx.exiger_humain()
+    if not champs or not set(champs) <= set(MODIFIABLES) or champs.get("titre") == "":
+        raise Invalide("contenu_invalide")
+    with transaction(c):
+        f = _ligne(c, espace_id, chemin)
+        nouveaux = {k: v for k, v in champs.items() if v != f[k]}
+        if not nouveaux:
+            return
+        repousse = nouveaux.get("echeance", "") > f["echeance"] > ""
+        c.execute(
+            "UPDATE fiches SET titre=?, responsable=?, echeance=?, projet=?, reports=reports+? WHERE espace_id=?"
+            " AND chemin=?",
+            (*(nouveaux.get(k, f[k]) for k in MODIFIABLES), int(repousse), espace_id, chemin),
+        )
+        ajouter_tache(c, "corriger", espace_id, chemin, champs=nouveaux, n=nouvel_id())
+        noter(c, ctx.acteur, "fiche_corrigee", espace_id, champs=",".join(sorted(nouveaux)))
+
+
+def _ligne(c: sqlite3.Connection, espace_id: str, chemin: str) -> sqlite3.Row:
+    f = c.execute(
+        "SELECT * FROM fiches WHERE espace_id=? AND chemin=? AND type IN (SELECT value FROM json_each(?))",
+        (espace_id, chemin, json.dumps(ELEMENTS)),
+    ).fetchone()
+    if not f:
+        raise Introuvable
+    return f  # type: ignore[no-any-return]
+
+
+def remplacer(c: sqlite3.Connection, ctx: Contexte, espace_id: str, ancienne: str, nouvelle: str | None) -> None:
+    """Une personne dit qu'une décision en remplace une autre. nouvelle None : l'ancienne redevient valable."""
+    ctx.exiger(espace_id, Role.MEMBRE)
+    ctx.exiger_humain()
+    with transaction(c):
+        f = [_ligne(c, espace_id, x) for x in (ancienne, nouvelle) if x is not None]
+        if any(x["type"] != "decision" for x in f) or ancienne == nouvelle:
+            raise Invalide("contenu_invalide")
+        champs = {"statut": "", "remplacee_par": ""}
+        if nouvelle is not None:
+            nom = nouvelle.rsplit("/", 1)[-1].removesuffix(".md")
+            champs = {"statut": "remplacee", "remplacee_par": f"[[{nom}]]"}
+        c.execute("UPDATE fiches SET statut=? WHERE espace_id=? AND chemin=?", (champs["statut"], espace_id, ancienne))
+        ajouter_tache(c, "corriger", espace_id, ancienne, champs=champs, n=nouvel_id())
+        noter(c, ctx.acteur, "decision_remplacee" if nouvelle else "decision_retablie", espace_id)
+
+
+def suivre(
+    c: sqlite3.Connection,
+    ctx: Contexte,
+    rid: str,
+    espace_id: str,
+    champ: str,
+    avant: str,
+    apres: str,
+    rangs: set[int] | None = None,
+) -> None:
+    """Un nom, un projet ou un titre changé dans la réunion est suivi par ses fiches déjà écrites."""
+    ctx.exiger(espace_id, Role.MEMBRE)
+    if avant == apres:
+        return
+    with transaction(c):
+        for f in c.execute(
+            "SELECT * FROM fiches WHERE espace_id=? AND reunion_id=? AND type IN (SELECT value FROM json_each(?))",
+            (espace_id, rid, json.dumps(ELEMENTS)),
+        ).fetchall():
+            if f[champ] == avant and (not rangs or f["rang"] in rangs):
+                ajouter_tache(c, "corriger", espace_id, f["chemin"], champs={champ: apres}, n=nouvel_id())
+
+
+def suivre_citations(c: sqlite3.Connection, ctx: Contexte, espace_id: str, suivies: list[tuple[str, str, str]]) -> None:
+    """Texte corrigé dans la réunion : la fiche déjà écrite cite la phrase corrigée."""
+    ctx.exiger(espace_id, Role.MEMBRE)
+    with transaction(c):
+        for pid, avant, apres in suivies:
+            for f in c.execute(
+                "SELECT DISTINCT f.chemin, f.titre FROM executions x JOIN fiches f ON f.chemin=x.chemin"
+                " WHERE x.proposition_id=? AND x.sortie='fiche' AND f.espace_id=?",
+                (pid, espace_id),
+            ).fetchall():
+                champs = {"citation": apres}
+                if f["titre"] == _texte(texte_sur(avant)):
+                    champs["titre"] = apres
+                ajouter_tache(c, "corriger", espace_id, f["chemin"], champs=champs, n=nouvel_id())
+
+
+def retirer(c: sqlite3.Connection, ctx: Contexte, espace_id: str, chemin: str) -> None:
+    """Une validation regrettée : la fiche est effacée, et le compte rendu se refait sans elle."""
+    ctx.exiger(espace_id, Role.MEMBRE)
+    ctx.exiger_humain()
+    with transaction(c):
+        _ligne(c, espace_id, chemin)
+        ajouter_tache(c, "retirer", espace_id, chemin)
+        noter(c, ctx.acteur, "fiche_retiree", espace_id)
+
+
+def oublier(c: sqlite3.Connection, ctx: Contexte, espace_id: str, chemin: str) -> None:
+    """Fichier effacé par le travailleur : l'index suit."""
+    ctx.exiger(espace_id, Role.MEMBRE)
+    with transaction(c):
+        c.execute("DELETE FROM fiches WHERE espace_id=? AND chemin=?", (espace_id, chemin))
+        espaces.indexer(c, espace_id, "fiche", chemin, [])
+
+
+def ecarter(c: sqlite3.Connection, ctx: Contexte, espace_id: str, cle: str) -> None:
+    """Rapprochement jugé faux ou sans intérêt : il ne revient pas."""
+    ctx.exiger(espace_id, Role.MEMBRE)
+    ctx.exiger_humain()
+    c.execute("INSERT OR IGNORE INTO rapprochements_ecartes VALUES (?,?)", (espace_id, cle))
+
+
+def ecartes(c: sqlite3.Connection, ctx: Contexte, espace_id: str) -> set[str]:
+    ctx.exiger(espace_id)
+    return {r[0] for r in c.execute("SELECT cle FROM rapprochements_ecartes WHERE espace_id=?", (espace_id,))}
 
 
 def vider(c: sqlite3.Connection, ctx: Contexte, espace_id: str) -> None:
@@ -85,7 +219,7 @@ def lister(
 ) -> list[dict[str, Any]]:
     ctx.exiger(espace_id)
     return [
-        {k: r[k] for k in ("chemin", *_CHAMPS)}
+        {k: r[k] for k in _LUS}
         for r in c.execute(
             "SELECT * FROM fiches WHERE espace_id=? AND (? IS NULL OR type=?) AND (? IS NULL OR projet=?)"
             " ORDER BY type, date DESC, titre",
@@ -101,7 +235,7 @@ def lire(c: sqlite3.Connection, ctx: Contexte, espace_id: str, chemin: str, coff
     f = coffre.lire(chemin) if r else None
     if not r or not f:
         raise Introuvable
-    return {**{k: r[k] for k in ("chemin", *_CHAMPS)}, "corps": f.corps, "liens": _liens(c, espace_id, f.corps)}
+    return {**{k: r[k] for k in _LUS}, "corps": f.corps, "liens": _liens(c, espace_id, f.corps)}
 
 
 def _liens(c: sqlite3.Connection, espace_id: str, corps: str) -> dict[str, str]:

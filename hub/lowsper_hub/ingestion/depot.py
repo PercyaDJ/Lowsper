@@ -4,10 +4,11 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from ..acces import envois, reunions, taches
+from ..acces import envois, espaces, reunions, taches
 from ..acces.base import transaction
 from ..acces.contexte import Contexte, Invalide
 from ..acces.reunions import Source
+from ..agents.textes import TEXTES, horodatage
 from . import importer
 
 
@@ -42,6 +43,11 @@ def terminer(
     return {"reunion_id": rid, "issue": issue, "erreur": None}
 
 
+def _moments(marques: list[int], langue: str) -> str:
+    """Moments marqués d'un appui pendant l'enregistrement : retrouvés dans le texte par leur heure."""
+    return "\n".join(TEXTES[langue]["moment"].format(t=horodatage(m)) for m in sorted(set(marques)))
+
+
 def _son(
     c: sqlite3.Connection, ctx: Contexte, e: sqlite3.Row, empreinte: str, options: dict[str, Any]
 ) -> tuple[str, str, bool]:
@@ -50,6 +56,7 @@ def _son(
     s = Source(
         "audio", f"audio:{empreinte}", empreinte, titre, [], options.get("date"), options.get("heure"),
         str(options.get("projet") or ""), str(options.get("langue") or ""), etat="attente",
+        notes=_moments(options.get("marques") or [], str(espaces.lire(c, ctx, eid)["langue"])),
     )  # fmt: skip
     rid, issue = reunions.enregistrer(c, ctx, eid, s)
     # Une réunion en échec, ou dont le texte est incomplet, a encore besoin du son

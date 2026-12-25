@@ -29,6 +29,8 @@ class ClientIA(Protocol):
 
     def completer(self, systeme: str, message: str, schema: dict[str, Any], jetons_max: int) -> Reponse: ...
 
+    def liberer(self) -> None: ...
+
 
 # Liste écrite, et non « is_private » : Python y range aussi des adresses qui mènent dehors (2002::/16)
 _INTERNES = [
@@ -61,8 +63,15 @@ class ClientOpenAI:
         self._externe = externe_autorisee
         self._delai = delai_s
 
-    def completer(self, systeme: str, message: str, schema: dict[str, Any], jetons_max: int) -> Reponse:
-        url = httpx.URL(f"{self._url}/chat/completions")
+    def liberer(self) -> None:
+        """Rend tout de suite la mémoire du modèle. Propre à Ollama ; ailleurs, sans effet."""
+        try:
+            self._envoyer(self._url.removesuffix("/v1") + "/api/generate", {"model": self.modele, "keep_alive": 0})
+        except (IAIndisponible, httpx.HTTPError):
+            return
+
+    def _envoyer(self, adresse: str, corps: dict[str, Any]) -> httpx.Response:
+        url = httpx.URL(adresse)
         cibles, entetes, extensions = [url], {}, {}
         if not self._externe:
             adresses = adresses_privees(self._url)
@@ -71,6 +80,19 @@ class ClientOpenAI:
             # On joint une adresse contrôlée, sans redemander le nom : un DNS qui change ne détourne rien
             entetes, extensions = {"Host": url.netloc.decode()}, {"sni_hostname": url.host}
             cibles = [url.copy_with(host=a) for a in adresses]
+        # Ni proxy d'environnement, ni redirection : la requête va où le contrôle a regardé
+        with httpx.Client(trust_env=False, follow_redirects=False, timeout=self._delai) as h:
+            for i, cible in enumerate(cibles):
+                try:
+                    r = h.post(cible, json=corps, headers=entetes, extensions=extensions)
+                    break
+                except httpx.ConnectError:  # « localhost » en IPv6 d'abord, serveur en IPv4 seulement
+                    if i == len(cibles) - 1:
+                        raise
+        r.raise_for_status()
+        return r
+
+    def completer(self, systeme: str, message: str, schema: dict[str, Any], jetons_max: int) -> Reponse:
         corps = {
             "model": self.modele,
             "messages": [{"role": "system", "content": systeme}, {"role": "user", "content": message}],
@@ -84,17 +106,7 @@ class ClientOpenAI:
             },
         }
         try:
-            # Ni proxy d'environnement, ni redirection : la requête va où le contrôle a regardé
-            with httpx.Client(trust_env=False, follow_redirects=False, timeout=self._delai) as h:
-                for i, cible in enumerate(cibles):
-                    try:
-                        r = h.post(cible, json=corps, headers=entetes, extensions=extensions)
-                        break
-                    except httpx.ConnectError:  # « localhost » en IPv6 d'abord, serveur en IPv4 seulement
-                        if i == len(cibles) - 1:
-                            raise
-            r.raise_for_status()
-            d = r.json()
+            d = self._envoyer(f"{self._url}/chat/completions", corps).json()
             usage = d.get("usage") or {}
             texte = d["choices"][0]["message"]["content"]
         except httpx.TimeoutException:
@@ -117,6 +129,10 @@ class FausseIA:
     def __init__(self, repondre: Callable[[str, str, dict[str, Any]], Any]) -> None:
         self._repondre = repondre
         self.appels: list[tuple[str, str]] = []
+        self.liberations = 0
+
+    def liberer(self) -> None:
+        self.liberations += 1
 
     def completer(self, systeme: str, message: str, schema: dict[str, Any], jetons_max: int) -> Reponse:
         self.appels.append((systeme, message))

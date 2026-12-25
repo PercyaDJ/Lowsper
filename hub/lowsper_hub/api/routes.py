@@ -3,13 +3,18 @@
 import json
 import secrets
 import sqlite3
+import tempfile
 import threading
+import unicodedata
 from collections.abc import Iterator
 from pathlib import PurePosixPath
 from typing import Annotated, Any
+from urllib.parse import quote
 
 import regex
 from fastapi import APIRouter, Depends, Header, Path, Query, Request, Response
+from fastapi.responses import StreamingResponse
+from starlette.background import BackgroundTask
 
 from .. import __version__
 from ..acces import (
@@ -23,14 +28,15 @@ from ..acces import (
     savoir,
     taches,
 )
-from ..acces.contexte import Contexte, Interdit, Introuvable, Invalide, Role
+from ..acces.contexte import Conflit, Contexte, Interdit, Introuvable, Invalide, Role
 from ..agents import chaine, repondeur
 from ..agents.client import ClientIA, IAIndisponible, est_privee
 from ..config import Config
 from ..execution import sorties
 from ..ingestion import audio, depot
 from ..journal import chaine as journal
-from ..savoir.fichiers import Coffre
+from ..savoir.fichiers import Coffre, lien
+from ..savoir.memoire import memoire as calculer_memoire
 from . import contrats as k
 
 routeur = APIRouter()
@@ -271,7 +277,7 @@ def verifier_journal(c: Base, moi: Moi) -> dict[str, Any]:
 @routeur.post("/espaces/{eid}/envois", tags=["envois"], status_code=201)
 def commencer_envoi(eid: Id, corps: k.NouvelEnvoi, c: Base, cfg: Cfg, moi: Moi) -> dict[str, Any]:
     ext = PurePosixPath(corps.nom).suffix.lower().lstrip(".")
-    permises = {"audio": audio.EXTENSIONS, "note": {"md"}, "meetily": {"sqlite", "db", "sqlite3"}}
+    permises = {"audio": audio.EXTENSIONS, "note": {"md", "txt", "vtt", "srt"}, "meetily": {"sqlite", "db", "sqlite3"}}
     if ext not in permises[corps.genre]:
         moi.exiger(eid)
         raise Invalide("format_non_pris_en_charge")
@@ -335,20 +341,78 @@ def lire_reunion(rid: Id, c: Base, moi: Moi) -> dict[str, Any]:
         **r,
         "repliques": [dict(x) for x in reunions.repliques(c, moi, rid)],
         "propositions": propositions.lister(c, moi, str(r["espace_id"]), etats, rid, perimees=True),
+        "oublies": chaine.oublies(c, moi, rid) if r["etat"] == "prete" else [],
+        "lecture_ia": propositions.dernier_appel(c, moi, rid, "extracteur"),
     }
+
+
+@routeur.get("/reunions/{rid}/reunion.md", tags=["sorties"])
+def exporter_reunion(rid: Id, c: Base, moi: Moi) -> Response:
+    nom, texte = sorties.reunion_md(c, moi, rid)
+    return _telecharger(texte, "text/markdown", nom)
+
+
+@routeur.get("/reunions/{rid}/fichiers", tags=["réunions"])
+def fichiers_reunion(rid: Id, c: Base, moi: Moi) -> list[str]:
+    """Fiches et brouillons qu'une suppression peut emporter, montrés avant de choisir."""
+    return [chemin for _, chemin in propositions.fichiers_de(c, moi, rid)]
+
+
+@routeur.post("/reunions/{rid}/relecture", tags=["propositions"])
+def relire(rid: Id, corps: k.Relecture, c: Base, moi: Moi) -> dict[str, int]:
+    """Tout ce que la personne vient de lire et de trier, décidé d'un seul geste explicite."""
+    return {"decisions": propositions.decider_ensemble(c, moi, rid, [d.model_dump() for d in corps.decisions])}
+
+
+@routeur.post("/reunions/{rid}/elements", tags=["propositions"], status_code=201)
+def retenir(rid: Id, corps: k.Phrase, c: Base, moi: Moi) -> dict[str, str]:
+    with base.transaction(c):
+        pid = chaine.retenir(c, moi, rid, corps.rang, corps.texte, corps.type)
+        _refaire(c, moi, rid)
+    return {"id": pid}
+
+
+@routeur.put("/reunions/{rid}/repliques/{rang}", tags=["réunions"], status_code=204)
+def corriger_replique(rid: Id, rang: int, corps: k.Correction, c: Base, moi: Moi) -> None:
+    with base.transaction(c):
+        suivies = reunions.corriger(c, moi, rid, rang, corps.texte, corps.lu, propositions.cle_element)
+        savoir.suivre_citations(c, moi, str(reunions.lire(c, moi, rid)["espace_id"]), suivies)
+        _refaire(c, moi, rid)
+
+
+@routeur.post("/reunions/{rid}/ia", tags=["réunions"], status_code=202)
+def relire_par_ia(rid: Id, r: Request, c: Base, moi: Moi) -> dict[str, str]:
+    """L'IA locale, pour cette réunion et sur demande : chargée, puis déchargée."""
+    m = reunions.lire(c, moi, rid)
+    moi.exiger(str(m["espace_id"]), Role.MEMBRE)
+    if r.app.state.client is None:
+        raise Invalide("ia_absente")
+    if m["etat"] != "prete":
+        raise Conflit("reunion_en_cours")
+    with base.transaction(c):
+        reunions.avancer(c, moi, rid, "analyse", 1.0)
+        taches.ajouter(c, "analyser", str(m["espace_id"]), rid, relire=True)
+    return {"etat": "en_cours"}
 
 
 @routeur.patch("/reunions/{rid}", tags=["réunions"], status_code=204)
 def modifier_reunion(rid: Id, corps: k.ReunionModifiee, c: Base, moi: Moi) -> None:
     with base.transaction(c):
+        avant = reunions.lire(c, moi, rid)
+        nom = chaine.titre_de(c, moi, avant)
         reunions.modifier(c, moi, rid, corps.titre, corps.date, corps.projet)
+        r, eid = reunions.lire(c, moi, rid), str(avant["espace_id"])
+        for champ in ("projet", "date"):
+            savoir.suivre(c, moi, rid, eid, champ, str(avant[champ] or ""), str(r[champ] or ""))
+        savoir.suivre(c, moi, rid, eid, "reunion", lien(nom), lien(chaine.titre_de(c, moi, r)))
         _refaire(c, moi, rid)
 
 
 @routeur.put("/reunions/{rid}/intervenants", tags=["réunions"], status_code=204)
 def renommer_intervenant(rid: Id, corps: k.Intervenant, c: Base, moi: Moi) -> None:
     with base.transaction(c):
-        reunions.renommer(c, moi, rid, corps.cle, corps.nom)
+        avant, apres, rangs = reunions.renommer(c, moi, rid, corps.cle, corps.nom)
+        savoir.suivre(c, moi, rid, str(reunions.lire(c, moi, rid)["espace_id"]), "responsable", avant, apres, rangs)
         _refaire(c, moi, rid)
 
 
@@ -364,9 +428,14 @@ def relancer_reunion(rid: Id, c: Base, cfg: Cfg, moi: Moi) -> None:
 
 
 @routeur.delete("/reunions/{rid}", tags=["réunions"], status_code=204)
-def supprimer_reunion(rid: Id, c: Base, cfg: Cfg, moi: Moi) -> None:
+def supprimer_reunion(rid: Id, c: Base, cfg: Cfg, moi: Moi, fiches: bool = False) -> None:
+    """fiches : efface aussi les fichiers écrits à partir de cette réunion, et d'elle seule."""
     sons = envois.de_reunion(c, moi, rid)
-    reunions.supprimer(c, moi, rid)
+    with base.transaction(c):
+        eid, fichiers = str(reunions.lire(c, moi, rid)["espace_id"]), propositions.fichiers_de(c, moi, rid)
+        reunions.supprimer(c, moi, rid)
+        for _, chemin in fichiers if fiches else []:
+            taches.ajouter(c, "retirer", eid, chemin, reunion=rid)
     for envoi in sons:
         for suffixe in ("", ".pcm", ".part"):
             (cfg.audio / f"{envoi}{suffixe}").unlink(missing_ok=True)
@@ -394,7 +463,9 @@ def decider(pid: Id, corps: k.Decision, c: Base, moi: Moi) -> dict[str, str]:
 
 
 def _telecharger(contenu: str | bytes, type_: str, nom: str) -> Response:
-    return Response(contenu, media_type=type_, headers={"Content-Disposition": f'attachment; filename="{nom}"'})
+    simple = unicodedata.normalize("NFKD", nom).encode("ascii", "ignore").decode().replace('"', "").replace("\\", "")
+    entete = f"attachment; filename=\"{simple}\"; filename*=UTF-8''{quote(nom, safe='')}"
+    return Response(contenu, media_type=type_, headers={"Content-Disposition": entete})
 
 
 @routeur.get("/propositions/{pid}/brouillon.eml", tags=["sorties"])
@@ -444,7 +515,10 @@ _IA_LIBRE = threading.Lock()
 
 def _extrait(corps: str, mots: list[str]) -> str:
     """Ligne de la fiche qui contient le plus de mots cherchés, sans marques Markdown."""
-    lignes = [regex.sub(r"[>*#|\[\]]+", " ", x).strip(" -") for x in corps.split("\n")]
+    # Un titre de rubrique (« Décisions ») n'apprend rien : il ne sert que si la fiche n'a rien d'autre
+    brutes = [x for x in corps.split("\n") if not x.startswith("#")]
+    brutes = brutes if any(x.strip() for x in brutes) else corps.split("\n")
+    lignes = [regex.sub(r"[>*#|\[\]]+", " ", x).strip(" -") for x in brutes]
     lignes = [" ".join(x.split()) for x in lignes if x]
     cles = [m.lower() for m in mots]
     return max(lignes, key=lambda x: sum(m in x.lower() for m in cles), default="")[:400]
@@ -452,7 +526,8 @@ def _extrait(corps: str, mots: list[str]) -> str:
 
 @routeur.get("/espaces/{eid}/recherche", tags=["savoir"])
 def recherche(eid: Id, c: Base, moi: Moi, q: Annotated[str, Query(max_length=200)] = "") -> list[dict[str, Any]]:
-    mots = regex.findall(r"[\p{L}\p{N}]+", q)
+    # Débuts de mots, comme pour une question : « garanties » retrouve « garantie »
+    mots = repondeur.racines([m.lower() for m in regex.findall(r"[\p{L}\p{N}]+", q)])
     return _passages(c, moi, eid, mots, tous=True)
 
 
@@ -492,6 +567,45 @@ def actions(eid: Id, c: Base, moi: Moi) -> list[dict[str, Any]]:
 @routeur.post("/espaces/{eid}/statut", tags=["suivi"], status_code=204)
 def regler_statut(eid: Id, corps: k.Statut, c: Base, moi: Moi) -> None:
     savoir.regler_statut(c, moi, eid, corps.chemin, corps.statut)
+
+
+@routeur.patch("/espaces/{eid}/fiche", tags=["suivi"], status_code=204)
+def corriger_fiche(eid: Id, corps: k.FicheCorrigee, c: Base, moi: Moi) -> None:
+    champs = {x: v for x, v in corps.model_dump(exclude={"chemin"}).items() if v is not None}
+    savoir.corriger(c, moi, eid, corps.chemin, champs)
+
+
+@routeur.delete("/espaces/{eid}/fiche", tags=["suivi"], status_code=204)
+def retirer_fiche(eid: Id, chemin: Annotated[str, Query(max_length=400)], c: Base, moi: Moi) -> None:
+    savoir.retirer(c, moi, eid, chemin)
+
+
+@routeur.get("/espaces/{eid}/memoire", tags=["suivi"])
+def memoire(eid: Id, c: Base, moi: Moi) -> dict[str, Any]:
+    """Rapprochements entre réunions, à confirmer ou à écarter. Calculés à la demande."""
+    return calculer_memoire(c, moi, eid)
+
+
+@routeur.post("/espaces/{eid}/memoire/remplacer", tags=["suivi"], status_code=204)
+def remplacer_decision(eid: Id, corps: k.Remplacement, c: Base, moi: Moi) -> None:
+    savoir.remplacer(c, moi, eid, corps.ancienne, corps.nouvelle)
+
+
+@routeur.post("/espaces/{eid}/memoire/ecarter", tags=["suivi"], status_code=204)
+def ecarter_rapprochement(eid: Id, corps: k.Ecart, c: Base, moi: Moi) -> None:
+    savoir.ecarter(c, moi, eid, corps.cle)
+
+
+@routeur.get("/espaces/{eid}/archive.zip", tags=["sorties"])
+def exporter_espace(eid: Id, c: Base, cfg: Cfg, moi: Moi) -> Response:
+    coffre = _coffre(c, cfg, moi, eid)
+    f = tempfile.SpooledTemporaryFile(max_size=16_000_000)  # noqa: SIM115 (fermé après l'envoi)
+    sorties.archive(c, moi, eid, coffre, f)
+    f.seek(0)
+    return StreamingResponse(
+        iter(lambda: f.read(262_144), b""), media_type="application/zip",
+        headers={"Content-Disposition": 'attachment; filename="lowsper-hub.zip"'}, background=BackgroundTask(f.close),
+    )  # fmt: skip
 
 
 @routeur.get("/espaces/{eid}/actions.csv", tags=["sorties"])

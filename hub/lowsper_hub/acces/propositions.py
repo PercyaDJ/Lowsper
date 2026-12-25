@@ -95,6 +95,10 @@ def proposer(
         )
         if ancien:
             c.execute("UPDATE propositions SET perimee=0 WHERE id=?", (ancien["id"],))
+            if ancien["etat"] == "controlee" and ancien["origine"] == "personne" and origine != "personne":
+                # Choisi par une personne : une nouvelle analyse ne change ni sa catégorie, ni ses mots
+                c.execute("UPDATE propositions SET rang=? WHERE id=?", (rang, ancien["id"]))
+                return str(ancien["id"])
             if ancien["etat"] != "controlee":
                 if rang is not None:
                     c.execute("UPDATE propositions SET rang=? WHERE id=?", (rang, ancien["id"]))
@@ -153,7 +157,8 @@ def perimer_absentes(
             ).fetchall():
                 if p["cle"] in cles:
                     continue
-                protegee = p["etat"] != "controlee" or (garder_ia and p["origine"] == "ia")
+                protegee = p["etat"] != "controlee" or p["origine"] == "personne"
+                protegee = protegee or (garder_ia and p["origine"] == "ia")
                 if not protegee or not any(p["citation"] in x for x in textes):
                     c.execute("UPDATE propositions SET perimee=1 WHERE id=?", (p["id"],))
 
@@ -304,6 +309,60 @@ def decider(
             # Le compte rendu et l'e-mail suivent les décisions prises sur les éléments
             ajouter_tache(c, "documents", p["espace_id"], p["reunion_id"])
     return vers
+
+
+def decider_ensemble(c: sqlite3.Connection, ctx: Contexte, rid: str, decisions: list[dict[str, Any]]) -> int:
+    """Relecture d'une réunion en une fois : tout est décidé, ou rien si une seule proposition a changé."""
+    ctx.exiger_humain()
+    with transaction(c):
+        for d in decisions:
+            if _ligne(c, ctx, d["id"], Role.MEMBRE)["reunion_id"] != rid:
+                raise Introuvable
+            decider(c, ctx, d["id"], d["decision"], motif=d["motif"], lue=d["version"])
+    return len(decisions)
+
+
+def retirer(c: sqlite3.Connection, ctx: Contexte, espace_id: str, chemin: str) -> None:
+    """La fiche a été effacée à la demande d'une personne : l'élément sort aussi du compte rendu."""
+    ctx.exiger(espace_id, Role.MEMBRE)
+    with transaction(c):
+        for p in c.execute(
+            "SELECT DISTINCT p.id, p.reunion_id, p.type FROM executions x JOIN propositions p ON p.id=x.proposition_id"
+            " WHERE p.espace_id=? AND x.chemin=? AND x.sortie='fiche' AND p.etat='executee'",
+            (espace_id, chemin),
+        ).fetchall():
+            if p["type"] in ELEMENTS:
+                c.execute("UPDATE propositions SET etat='rejetee', motif='retiree' WHERE id=?", (p["id"],))
+                noter(c, ctx.acteur, "proposition_retiree", espace_id, p["id"])
+                ajouter_tache(c, "documents", espace_id, p["reunion_id"])
+
+
+def par_cle(c: sqlite3.Connection, ctx: Contexte, espace_id: str, cle: str) -> dict[str, Any] | None:
+    ctx.exiger(espace_id)
+    p = c.execute("SELECT * FROM propositions WHERE espace_id=? AND cle=?", (espace_id, cle)).fetchone()
+    return _vue(c, p) if p else None
+
+
+def fichiers_de(c: sqlite3.Connection, ctx: Contexte, rid: str) -> list[tuple[str, str]]:
+    """Fichiers écrits à partir d'une réunion : (proposition, chemin)."""
+    reunions.lire(c, ctx, rid)
+    return [
+        (x[0], x[1])
+        for x in c.execute(
+            "SELECT DISTINCT p.id, x.chemin FROM executions x JOIN propositions p ON p.id=x.proposition_id"
+            " WHERE p.reunion_id=? AND x.sortie IN ('fiche', 'brouillon') ORDER BY x.chemin",
+            (rid,),
+        )
+    ]
+
+
+def dernier_appel(c: sqlite3.Connection, ctx: Contexte, rid: str, agent: str) -> dict[str, Any] | None:
+    """Dernière lecture d'une réunion par l'IA : quand, et avec quel résultat."""
+    reunions.lire(c, ctx, rid)
+    a = c.execute(
+        "SELECT quand, resultat FROM appels_ia WHERE reunion_id=? AND agent=? ORDER BY id DESC LIMIT 1", (rid, agent)
+    ).fetchone()
+    return dict(a) if a else None
 
 
 def execution_echouee(c: sqlite3.Connection, ctx: Contexte, pid: str, code: str) -> None:
