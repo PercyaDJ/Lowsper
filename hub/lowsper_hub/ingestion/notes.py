@@ -7,7 +7,7 @@ import hashlib
 import html
 import re
 import unicodedata
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import replace
 from datetime import date as Jour
 from itertools import zip_longest
@@ -83,13 +83,19 @@ def lire_note(texte: str, nom: str) -> Source:
     """Reconnaît le format et rend la réunion. Lève Invalide si aucune réplique n'est trouvée."""
     if len(texte) > TAILLE_MAX:
         raise Invalide("note_trop_grande")
-    meta, corps = en_tete_yaml(texte.replace("\r\n", "\n"))
+    entier = texte.replace("\r\n", "\n")
+    lowsper = any(_LIGNE.match(x) for x in entier.split("\n"))
+    # Un fichier texte peut commencer par « --- » sans avoir d'en-tête : rien n'en est alors mis de côté
+    meta, corps = (
+        en_tete_yaml(entier) if lowsper or not nom.lower().endswith((".txt", ".vtt", ".srt")) else ({}, entier)
+    )
+    corps = corps if meta else entier
     lecteur: Callable[[dict[str, Any], str, str], Source] = (
         _meetily if _MEETILY_TITRE.match(corps.lstrip().split("\n", 1)[0]) else _lowsper
     )
     if nom.lower().endswith((".vtt", ".srt")):
         lecteur = _sous_titres
-    elif nom.lower().endswith(".txt") and not any(_LIGNE.match(x) for x in corps.split("\n")):
+    elif nom.lower().endswith(".txt") and not lowsper:
         lecteur = _texte_simple
     if any(len(x) > LIGNE_MAX for x in corps.split("\n")):
         raise Invalide("note_illisible")
@@ -178,19 +184,27 @@ def _ajouter(repliques: list[Replique], debut: float, qui: str, texte: str, fin:
         repliques.append(Replique(debut, qui, texte, fin))
 
 
+def _blocs(corps: str, vtt: bool) -> Iterator[tuple[re.Match[str], str]]:
+    """Chaque ligne d'heures ouvre un sous-titre. Une ligne vide ou absente ne fait perdre aucune parole."""
+    lignes = [x.strip() for x in corps.split("\n")]
+    heures = [(i, m) for i, x in enumerate(lignes) if (m := _TEMPS.match(x))]
+    for (i, m), suivant in zip_longest(heures, heures[1:]):
+        bloc = lignes[i + 1 : suivant[0] if suivant else len(lignes)]
+        # Le numéro ou le nom du sous-titre suivant est sur la ligne juste avant ses heures
+        if suivant and bloc and (bloc[-1].isdigit() or (vtt and len(bloc) > 1 and not bloc[-2])):
+            bloc.pop()
+        if vtt and "" in bloc:
+            bloc = bloc[: bloc.index("")]  # après une ligne vide : une remarque NOTE ou un style, pas une parole
+        yield m, " ".join(x for x in bloc if x)
+
+
 def _sous_titres(meta: dict[str, Any], corps: str, nom: str) -> Source:
     """Sous-titres WebVTT ou SubRip : le format que rendent la plupart des outils de visioconférence."""
     repliques: list[Replique] = []
-    for bloc in re.split(r"\n[ \t]*\n", corps.replace("\ufeff", "")):
-        lignes = bloc.strip().split("\n")
-        i = next((i for i, x in enumerate(lignes[:3]) if _TEMPS.match(x.strip())), None)
-        if i is None:
-            continue
-        m = _TEMPS.match(lignes[i].strip())
-        assert m is not None  # noqa: S101 (vérifié à la ligne du dessus)
+    for m, texte in _blocs(corps.replace("\ufeff", ""), nom.lower().endswith(".vtt")):
         debut, fin = _heure(m[1]), _heure(m[2])
         # Plusieurs voix dans un même bloc : morceaux = [avant, voix 1, texte 1, voix 2, texte 2…]
-        morceaux = re.split(r"<v(?:\.[^ >]{0,80})?[ \t]([^<>]{1,80})>", " ".join(lignes[i + 1 :]))
+        morceaux = re.split(r"<v(?:\.[^ >]{0,80})?[ \t]([^<>]{1,80})>", texte)
         avant = _sans_balise(morceaux[0])
         passages = [_qui_dit(avant)] if avant else []
         passages += [(_sans_balise(v), _sans_balise(x)) for v, x in zip(morceaux[1::2], morceaux[2::2], strict=True)]
@@ -220,7 +234,7 @@ def _texte_simple(meta: dict[str, Any], corps: str, nom: str) -> Source:
         if datees and m:
             debut, ligne = _heure(m[1]), m[2] or ""
         qui, dit = _qui_dit(ligne)
-        if dit:
+        if any(x.isalnum() for x in dit):
             repliques.append(Replique(debut, qui, dit))
     return _source(nom, repliques)
 

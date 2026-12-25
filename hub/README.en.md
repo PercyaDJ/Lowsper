@@ -34,8 +34,9 @@ The interface is in English or French. The full guide, with phone access, is in 
   The AI points at passages; it does not rewrite them.
 - **Review on a single page.** One choice per line, one button, minutes ready to copy. Sentences that may
   have been missed are shown, the text can be corrected, an approval can be undone.
-- **A memory across meetings**, without AI: decision replaced, promise kept, topic that keeps coming back. It
-  asks, you answer.
+- **"Was it discussed again?"**: from a note, the three closest passages in later meetings, without AI. The
+  right passage is there a little more than half the time ([measurements, in French](../docs/hub/mesures.md)).
+  When the words repeat, the Hub asks by itself whether a decision was replaced or a promise kept.
 - **Prepare the next one**: what is late and what awaits an answer, ready to copy as an agenda.
 - **Nothing leaves.** The containers that read your meetings have no route to the Internet.
   `scripts/non-fuite.sh` checks it on your machine.

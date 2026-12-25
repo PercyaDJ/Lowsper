@@ -80,6 +80,17 @@ async function fiche(zone, chemin) {
     await api('POST', ici('/memoire/remplacer'), { ancienne: chemin, nouvelle: null });
     annoncer(t('enregistre'));
   };
+  const suite = h('div', { 'aria-live': 'polite' });
+  const reparle = agir(
+    async () => {
+      const lus = await get(`${ici('/suite')}?chemin=${encodeURIComponent(f.chemin)}`);
+      suite.replaceChildren(h('p', { class: 'fin' }, t(lus.length ? 'fiche.suiteAide' : 'fiche.suiteVide')),
+      h('ul', { class: 'liste' }, lus.map((x) => h('li', { class: 'carte' },
+        h('a', { href: `#/reunion/${x.reunion_id}?r=${x.rang}` }, `« ${x.texte} »`), ' ',
+        h('span', { class: 'fin' }, `${x.reunion}, ${dateLongue(x.date)}`))))); // prettier-ignore
+    },
+    () => {}
+  );
   remplacer(zone, ...[
     h('a', { class: 'retour', href: `#/savoir?t=${f.type}` }, icone('gauche'), t('nav.savoir')),
     h('p', {}, h('span', { class: `genre ${f.type}` }, t(`type.${f.type}`))),
@@ -91,6 +102,8 @@ async function fiche(zone, chemin) {
     f.statut === 'remplacee' && h('div', { class: 'avis' }, h('div', {}, h('p', {}, t('fiche.remplacee')),
       peut('membre') && h('button', { class: 'btn', type: 'button', onclick: agir(retablir, refaire) }, t('fiche.retablir')))),
     h('div', { class: 'carte' }, rendre(f.corps.replace(/^\s*# .*\n/, ''), f.liens)),
+    ELEMENTS.includes(f.type) && h('button', { class: 'btn', type: 'button', onclick: reparle }, t('fiche.suite')),
+    ELEMENTS.includes(f.type) && suite,
     h('p', { class: 'fin' }, t('savoir.fichier', { chemin: f.chemin })),
   ].filter(Boolean)); // prettier-ignore
   return undefined;

@@ -28,6 +28,34 @@ def memoire(c: sqlite3.Connection, ctx: Contexte, eid: str) -> dict[str, Any]:
     }
 
 
+REUNIONS_RELUES = 30  # réunions du projet relues à la demande, les plus récentes
+
+
+def suite(c: sqlite3.Connection, ctx: Contexte, eid: str, chemin: str) -> list[dict[str, Any]]:
+    """En a-t-on reparlé ? Les passages des réunions suivantes les plus proches de cette fiche.
+
+    Une aide à la recherche, pas une affirmation : la personne qui demande lit et juge.
+    """
+    f = next((x for x in savoir.lister(c, ctx, eid) if x["chemin"] == chemin), None)
+    if f is None:
+        raise Introuvable
+    # Celles d'avant ne sont pas montrées, mais disent quels mots sont courants dans ce projet
+    voisines = [r for r in reunions.lister(c, ctx, eid) if liens.meme_projet(f, r)][:REUNIONS_RELUES]
+    passages = [
+        {
+            "reunion_id": r["id"],
+            "reunion": r["titre"],
+            "date": r["date"],
+            "rang": x["rang"],
+            "texte": x["texte"],
+            "apres": str(r["date"] or "") > str(f["date"]) and r["id"] != f["reunion_id"],
+        }
+        for r in voisines
+        for x in reunions.repliques(c, ctx, str(r["id"]))
+    ]
+    return [{k: v for k, v in x.items() if k != "apres"} for x in liens.proches(str(f["titre"]), passages)]
+
+
 def _repondues(
     questions: list[dict[str, Any]], decisions: list[dict[str, Any]], ecartes: set[str]
 ) -> list[dict[str, Any]]:

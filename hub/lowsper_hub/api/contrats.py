@@ -88,6 +88,7 @@ class ReunionModifiee(_Corps):
     titre: Ligne
     date: Ligne | None
     projet: Ligne = ""
+    lu: dict[Ligne, Ligne] = {}
 
 
 class Intervenant(_Corps):
@@ -136,6 +137,7 @@ class FicheCorrigee(_Corps):
         None
     )
     projet: Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)] | None = None
+    lu: dict[Ligne, Annotated[str, StringConstraints(max_length=300)]] = {}
 
 
 class Remplacement(_Corps):

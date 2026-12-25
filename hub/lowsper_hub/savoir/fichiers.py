@@ -185,6 +185,16 @@ class Coffre:
                 yield f
 
 
+def tout_lisible(coffre: Coffre) -> bool:
+    """Aucune fiche illisible ou à l'en-tête cassé : ce qui manque à la lecture a donc vraiment disparu."""
+    lues = {f.chemin: f for f in coffre.parcourir()}
+    return all(
+        chemin in lues and (lues[chemin].meta or not contenu.startswith(b"---"))
+        for chemin, contenu in coffre.fichiers()
+        if chemin.endswith(".md")
+    )
+
+
 def regler_entete(texte: str, champ: str, valeur: Any) -> str:
     """Remplace ou ajoute une seule ligne d'en-tête, sans toucher au reste du fichier."""
     ligne = f"{champ}:{_yaml(valeur)}"

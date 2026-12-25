@@ -106,7 +106,8 @@ def corriger(coffre: Coffre, chemin: str, langue: str, champs: dict[str, str]) -
         champs = {**champs, "reunion": lien(champs["reunion"])}
     propres = {k: v if k in ("reunion", "remplacee_par") else texte_sur(v) for k, v in champs.items()}
     meta: dict[str, Any] = {**f.meta, **propres}
-    if propres.get("echeance", "") > _s(f.meta.get("echeance")) > "":
+    # Une phrase mal entendue puis corrigée n'est pas une échéance repoussée
+    if "citation" not in propres and propres.get("echeance", "") > _s(f.meta.get("echeance")) > "":
         meta["reports"] = (f.meta["reports"] if isinstance(f.meta.get("reports"), int) else 0) + 1
     if "echeance" in propres:
         meta["echeance_dite"] = ""

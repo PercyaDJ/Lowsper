@@ -73,8 +73,23 @@ def proximite(a: frozenset[str], b: frozenset[str], p: dict[str, float]) -> floa
     return somme(commun) / min(somme(a), somme(b))
 
 
-def _meme_projet(a: dict[str, Any], b: dict[str, Any]) -> bool:
+def meme_projet(a: dict[str, Any], b: dict[str, Any]) -> bool:
     return not a["projet"] or not b["projet"] or a["projet"].lower() == b["projet"].lower()
+
+
+def proches(phrase: str, passages: Sequence[dict[str, Any]], maximum: int = 3) -> list[dict[str, Any]]:
+    """Une phrase par passage, la plus proche, dans l'ordre des dates. Un mot rare compte plus qu'un mot courant."""
+    mots = cles(phrase)
+    dites = [(n, p, cles(p)) for n, x in enumerate(passages) for p in phrases(str(x["texte"]))]
+    p = poids(m for _, _, m in dites)
+    notes: dict[int, tuple[float, str]] = {}
+    for n, texte, siens in dites:
+        note = sum(p[k] for k in mots & siens)
+        if passages[n]["apres"] and note > notes.get(n, (0.0, ""))[0]:
+            notes[n] = (note, texte)
+    meilleurs = sorted(notes, key=lambda n: (-notes[n][0], str(passages[n]["date"])))[:maximum]
+    trouves = [{**passages[n], "texte": notes[n][1]} for n in meilleurs]
+    return sorted(trouves, key=lambda x: (str(x["date"]), x["rang"]))
 
 
 def remplacements(decisions: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -89,7 +104,7 @@ def remplacements(decisions: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
             for i, ancienne in enumerate(actives[:j])
             if ancienne["date"] < nouvelle["date"]
             and ancienne["reunion_id"] != nouvelle["reunion_id"]
-            and _meme_projet(ancienne, nouvelle)
+            and meme_projet(ancienne, nouvelle)
             and normaliser(ancienne["titre"]) != normaliser(nouvelle["titre"])
         ]
         note, i = max(notes, default=(0.0, -1))
@@ -117,7 +132,7 @@ def reponses(questions: Sequence[dict[str, Any]], decisions: Sequence[dict[str, 
         notes = [
             (proximite(mots, cles(d["titre"]), p), str(d["date"]), n)
             for n, d in enumerate(decisions)
-            if d["date"] > q["date"] and _meme_projet(q, d)
+            if d["date"] > q["date"] and meme_projet(q, d)
         ]
         note, _, n = max(notes, default=(0.0, "", -1))
         if note >= SEUIL:
@@ -148,7 +163,7 @@ def recurrences(fiches: Sequence[dict[str, Any]]) -> list[list[dict[str, Any]]]:
     for i, f in enumerate(ouverts):
         for g in groupes:
             t = ouverts[g[0]]
-            if t["type"] == f["type"] and _meme_projet(t, f) and proximite(mots[g[0]], mots[i], p) >= SEUIL:
+            if t["type"] == f["type"] and meme_projet(t, f) and proximite(mots[g[0]], mots[i], p) >= SEUIL:
                 g.append(i)
                 break
         else:

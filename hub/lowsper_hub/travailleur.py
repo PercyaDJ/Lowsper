@@ -241,7 +241,8 @@ class Travailleur:
 
     def _analyser(self, c: sqlite3.Connection, ctx: Contexte, t: taches.Tache) -> None:
         reunions.avancer(c, ctx, t.objet, "analyse", 1.0)
-        if reunions.incomplete(c, ctx, t.objet):
+        corrigee = any(x["origine"] for x in reunions.repliques(c, ctx, t.objet))
+        if reunions.incomplete(c, ctx, t.objet) and not corrigee:
             # Son expiré en route : les phrases déjà lues n'ont pas été réunies en paragraphes
             reunions.remplacer_repliques(c, ctx, t.objet, transcription.reunir(_lues(c, ctx, t.objet)))
         relire = bool(t.charge.get("relire")) and self.client is not None
@@ -286,15 +287,21 @@ class Travailleur:
     def _retirer(self, c: sqlite3.Connection, ctx: Contexte, t: taches.Tache) -> None:
         """reunion : effacement demandé avec une réunion supprimée. Seul ce qu'elle a écrit, tel quel, est effacé."""
         coffre, rid = self._coffre(c, ctx, t.espace_id), t.charge.get("reunion")
-        texte, f = coffre.lire_texte(t.objet), coffre.lire(t.objet) if t.objet.endswith(".md") else None
+        chemin, ident = t.objet, str(t.charge.get("id") or "")
+        if ident and coffre.lire_texte(chemin) is None:
+            # Renommée ou déplacée depuis la dernière lecture du dossier
+            savoir.synchroniser(c, ctx, t.espace_id, coffre)
+            chemin = savoir.chemin_de(c, ctx, t.espace_id, ident) or chemin
+        texte, f = coffre.lire_texte(chemin), coffre.lire(chemin) if chemin.endswith(".md") else None
         if texte is not None and rid and not _seule(f, texte, str(rid), t.charge):
             return
         if texte is not None and not rid and not t.charge.get("retouchee") and modifie_a_la_main(texte):
             raise Invalide("fiche_retouchee")
-        coffre.effacer(t.objet)
-        savoir.oublier(c, ctx, t.espace_id, t.objet)
+        coffre.effacer(chemin)
+        savoir.oublier(c, ctx, t.espace_id, chemin)
+        savoir.retablir_remplacees(c, ctx, t.espace_id, chemin, coffre)
         pid = str(f.meta.get("id") or "") if f else ""
-        propositions.retirer(c, ctx, t.espace_id, t.objet, pid, str(t.charge.get("de") or rid or ""))
+        propositions.retirer(c, ctx, t.espace_id, chemin, pid, str(t.charge.get("de") or rid or ""))
         taches.ajouter(c, "fiches", t.espace_id, t.espace_id)
 
     def _importer(self, c: sqlite3.Connection, ctx: Contexte, t: taches.Tache) -> None:

@@ -7,14 +7,14 @@ from collections.abc import Callable, Sequence
 from datetime import date as Date
 from typing import Any
 
-from ..acces import espaces, propositions, reunions
+from ..acces import espaces, propositions, reunions, savoir
 from ..acces.base import transaction
 from ..acces.contexte import Conflit, Contexte, Invalide
 from ..config import Config
 from ..extraction import elements, oublis
 from ..extraction.enrichir import nom_provisoire
 from ..savoir import faits as fiches_faits
-from ..savoir.fichiers import Coffre, nom_de_fichier
+from ..savoir.fichiers import Coffre, modifie_a_la_main, nom_de_fichier, tout_lisible
 from ..validation.contenus import ELEMENTS
 from . import contradicteur, documents, extracteur
 from .client import ClientIA
@@ -293,7 +293,7 @@ def termes(
 def fiches(c: sqlite3.Connection, ctx: Contexte, eid: str, coffre: Coffre) -> None:
     """Archiviste, seconde partie : fiches de projet et de personne, faites des seuls éléments validés."""
     langue = str(espaces.lire(c, ctx, eid)["langue"])
-    tous = fiches_faits.elements(coffre)
+    tous, lisible = fiches_faits.elements(coffre), tout_lisible(coffre)
     projets: dict[str, list[Fait]] = {}
     personnes: dict[str, list[Fait]] = {}
     ecritures: dict[str, str] = {}
@@ -326,6 +326,18 @@ def fiches(c: sqlite3.Connection, ctx: Contexte, eid: str, coffre: Coffre) -> No
                 continue
             if pid and (voisin := documents.proche(titre, [t for t in groupes if t != titre])):
                 propositions.objecter(c, ctx, pid, "fiche_proche", 2, "regles", voisin[:200])
+        # Plus aucun élément validé sous ce nom : la fiche ne citerait que des phrases retirées
+        gardes = {nom_de_fichier(t).lower() for t in groupes}
+        if not lisible:
+            continue  # l'élément qui manque est peut-être dans un fichier abîmé
+        for fiche in savoir.lister(c, ctx, eid, genre):
+            nom = nom_de_fichier(str(fiche["titre"])).lower()
+            texte = coffre.lire_texte(str(fiche["chemin"]))
+            if nom not in gardes and texte is not None and not modifie_a_la_main(texte):
+                coffre.effacer(str(fiche["chemin"]))
+                savoir.oublier(c, ctx, eid, str(fiche["chemin"]))
+                propositions.perimer_versions(c, ctx, eid, propositions.cle(genre, nom))
+        propositions.perimer_orphelines(c, ctx, eid, genre, {propositions.cle(genre, x) for x in gardes})
 
 
 def reporting(

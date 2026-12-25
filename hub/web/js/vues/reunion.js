@@ -144,5 +144,6 @@ async function editer(r) {
     champ(t('projet'), h('input', { name: 'projet', type: 'text', maxlength: '80', value: r.projet }))),
     [[t('annuler'), ''], [t('enregistrer'), 'oui', 'principal']]); // prettier-ignore
   if (!d) return false;
-  return api('PATCH', `/reunions/${r.id}`, { titre: d.titre, date: d.date || null, projet: d.projet });
+  const lu = { titre: r.titre, date: r.date || '', projet: r.projet };
+  return api('PATCH', `/reunions/${r.id}`, { titre: d.titre, date: d.date || null, projet: d.projet, lu });
 }

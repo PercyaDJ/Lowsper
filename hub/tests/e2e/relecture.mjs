@@ -140,6 +140,9 @@ try {
   await p.getByRole('button', { name: 'Rétablir cette décision' }).click();
   await p.getByRole('button', { name: 'Rétablir cette décision' }).waitFor({ state: 'detached' });
   verifier('décision remplacée rétablie', true);
+  await p.getByRole('button', { name: 'En a-t-on reparlé ?' }).click();
+  await p.getByText('Les passages les plus proches').waitFor();
+  verifier('« En a-t-on reparlé ? » mène au passage', await p.locator('main a[href*="?r="]').first().isVisible());
   await aller(p, 'preparer');
 
   // Revenir sur une validation, puis tout effacer

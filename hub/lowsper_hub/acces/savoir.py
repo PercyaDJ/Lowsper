@@ -15,6 +15,8 @@ from .taches import ajouter as ajouter_tache
 _CHAMPS = ("type", "titre", "statut", "responsable", "echeance", "projet", "date", "reunion")
 _LUS = ("chemin", *_CHAMPS, "reunion_id", "rang", "reports", "erreur")
 ELEMENTS = ("decision", "action", "risque", "question")
+# Proposition, phrase avant, phrase après, et ce que le Hub avait lu dans la phrase : champ -> (avant, après)
+Suivie = tuple[str, str, str, dict[str, tuple[str, str]]]
 # Ce qu'une personne corrige dans une fiche déjà validée
 MODIFIABLES = ("titre", "responsable", "echeance", "projet")
 
@@ -40,7 +42,7 @@ def indexer(c: sqlite3.Connection, ctx: Contexte, espace_id: str, f: Fiche) -> b
         c.execute("DELETE FROM fiches WHERE espace_id=? AND chemin=?", (espace_id, f.chemin))
         c.execute(
             "INSERT INTO fiches (espace_id, chemin, type, titre, statut, responsable, echeance, projet, date,"
-            " reunion, reunion_id, rang, reports, empreinte) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            " reunion, reunion_id, rang, reports, ident, empreinte) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (
                 espace_id,
                 f.chemin,
@@ -48,6 +50,7 @@ def indexer(c: sqlite3.Connection, ctx: Contexte, espace_id: str, f: Fiche) -> b
                 _texte(f.meta.get("reunion_id")),
                 _entier(f.meta.get("rang")),
                 _entier(f.meta.get("reports")),
+                _texte(f.meta.get("id")),
                 f.empreinte,
             ),
         )
@@ -90,8 +93,13 @@ def regler_statut(c: sqlite3.Connection, ctx: Contexte, espace_id: str, chemin: 
         noter(c, ctx.acteur, "statut_regle", espace_id, statut=statut)
 
 
-def corriger(c: sqlite3.Connection, ctx: Contexte, espace_id: str, chemin: str, champs: dict[str, str]) -> None:
-    """Une personne corrige une fiche validée. L'index change tout de suite, le travailleur écrit le fichier."""
+def corriger(
+    c: sqlite3.Connection, ctx: Contexte, espace_id: str, chemin: str, champs: dict[str, str], lu: dict[str, str]
+) -> None:
+    """Une personne corrige une fiche validée. L'index change tout de suite, le travailleur écrit le fichier.
+
+    lu : valeurs affichées à cette personne. Un champ changé entre-temps par une autre doit être relu.
+    """
     ctx.exiger(espace_id, Role.MEMBRE)
     ctx.exiger_humain()
     if not champs or not set(champs) <= set(MODIFIABLES) or champs.get("titre") == "":
@@ -99,6 +107,8 @@ def corriger(c: sqlite3.Connection, ctx: Contexte, espace_id: str, chemin: str, 
     with transaction(c):
         f = _ligne(c, espace_id, chemin)
         nouveaux = {k: v for k, v in champs.items() if v != f[k]}
+        if any(k in lu and lu[k] != f[k] for k in nouveaux):
+            raise Conflit("contenu_change")
         if not nouveaux:
             return
         repousse = nouveaux.get("echeance", "") > f["echeance"] > ""
@@ -163,23 +173,39 @@ def suivre(
             (espace_id, rid, json.dumps(ELEMENTS)),
         ).fetchall():
             if f[champ] == avant and (not rangs or f["rang"] in rangs):
-                ajouter_tache(c, "corriger", espace_id, f["chemin"], champs={champ: apres}, n=nouvel_id())
+                # Tout de suite dans l'index : un second changement, avant le travailleur, compare au premier
+                c.execute(
+                    f"UPDATE fiches SET {champ}=? WHERE espace_id=? AND chemin=?",  # noqa: S608
+                    (apres, espace_id, f["chemin"]),
+                )
+                ajouter_tache(
+                    c, "corriger", espace_id, f["chemin"], champs={champ: apres}, avant={champ: avant}, n=nouvel_id()
+                )
 
 
-def suivre_citations(c: sqlite3.Connection, ctx: Contexte, espace_id: str, suivies: list[tuple[str, str, str]]) -> None:
-    """Texte corrigé dans la réunion : la fiche déjà écrite cite la phrase corrigée."""
+def suivre_voix(c: sqlite3.Connection, ctx: Contexte, rid: str, espace_id: str, siens: set[int], nom: str) -> None:
+    """Une voix reçoit un nom : les fiches qui la citent disent qui a parlé."""
     ctx.exiger(espace_id, Role.MEMBRE)
     with transaction(c):
-        for pid, avant, apres in suivies:
-            for f in c.execute(
-                "SELECT DISTINCT f.chemin, f.titre FROM executions x JOIN propositions p ON p.id=x.proposition_id"
-                " JOIN fiches f ON f.chemin=x.chemin AND f.espace_id=p.espace_id AND f.reunion_id=p.reunion_id"
-                " WHERE p.id=? AND p.etat='executee' AND x.sortie='fiche' AND f.espace_id=?",
-                (pid, espace_id),
-            ).fetchall():
+        for f in c.execute(
+            "SELECT chemin, rang FROM fiches WHERE espace_id=? AND reunion_id=? AND ident<>''"
+            " AND type IN (SELECT value FROM json_each(?))",
+            (espace_id, rid, json.dumps(ELEMENTS)),
+        ).fetchall():
+            if f["rang"] in siens:
+                ajouter_tache(c, "corriger", espace_id, f["chemin"], champs={"intervenant": nom}, n=nouvel_id())
+
+
+def suivre_citations(c: sqlite3.Connection, ctx: Contexte, espace_id: str, suivies: list[Suivie]) -> None:
+    """Texte corrigé dans la réunion : la fiche déjà écrite cite la phrase corrigée, et ce qui en était lu."""
+    ctx.exiger(espace_id, Role.MEMBRE)
+    with transaction(c):
+        for pid, avant, apres, lus in suivies:
+            for f in c.execute("SELECT * FROM fiches WHERE espace_id=? AND ident=?", (espace_id, pid)).fetchall():
                 champs = {"citation": apres}
                 if f["titre"] == _texte(texte_sur(avant)):
                     champs["titre"] = apres
+                champs |= {k: v for k, (ancien, v) in lus.items() if f[k] == _texte(texte_sur(ancien))}
                 ajouter_tache(c, "corriger", espace_id, f["chemin"], champs=champs, id=pid, n=nouvel_id())
 
 
@@ -193,11 +219,13 @@ def retirer(
     ctx.exiger(espace_id, Role.MEMBRE)
     ctx.exiger_humain()
     with transaction(c):
-        rid = _ligne(c, espace_id, chemin)["reunion_id"]
+        f = _ligne(c, espace_id, chemin)
         texte = coffre.lire_texte(chemin)
         if not retouchee and texte is not None and modifie_a_la_main(texte):
             raise Conflit("fiche_retouchee")
-        ajouter_tache(c, "retirer", espace_id, chemin, retouchee=retouchee, de=rid, n=nouvel_id())
+        ajouter_tache(
+            c, "retirer", espace_id, chemin, retouchee=retouchee, de=f["reunion_id"], id=f["ident"], n=nouvel_id()
+        )
         noter(c, ctx.acteur, "fiche_retiree", espace_id)
 
 
@@ -218,6 +246,29 @@ def signaler(
             if k in avant:
                 c.execute(f"UPDATE fiches SET {k}=? WHERE espace_id=? AND chemin=?", (avant[k], espace_id, chemin))  # noqa: S608
         c.execute("UPDATE fiches SET erreur=? WHERE espace_id=? AND chemin=?", (code, espace_id, chemin))
+
+
+def retablir_remplacees(c: sqlite3.Connection, ctx: Contexte, espace_id: str, chemin: str, coffre: Coffre) -> None:
+    """Une décision retirée ne remplace plus rien : celles qu'elle remplaçait redeviennent valables."""
+    ctx.exiger(espace_id, Role.MEMBRE)
+    nom = chemin.rsplit("/", 1)[-1].removesuffix(".md")
+    with transaction(c):
+        for r in c.execute(
+            "SELECT chemin, statut FROM fiches WHERE espace_id=? AND statut='remplacee'", (espace_id,)
+        ).fetchall():
+            f = coffre.lire(r["chemin"])
+            if f and f.meta.get("remplacee_par") == f"[[{nom}]]":
+                champs = {"statut": "", "remplacee_par": ""}
+                c.execute("UPDATE fiches SET statut='' WHERE espace_id=? AND chemin=?", (espace_id, r["chemin"]))
+                avant = {"statut": r["statut"]}
+                ajouter_tache(c, "corriger", espace_id, r["chemin"], champs=champs, avant=avant, n=nouvel_id())
+
+
+def chemin_de(c: sqlite3.Connection, ctx: Contexte, espace_id: str, ident: str) -> str | None:
+    """Où est aujourd'hui la fiche tirée de cette proposition."""
+    ctx.exiger(espace_id)
+    r = c.execute("SELECT chemin FROM fiches WHERE espace_id=? AND ident=? LIMIT 1", (espace_id, ident)).fetchone()
+    return str(r[0]) if r else None
 
 
 def oublier(c: sqlite3.Connection, ctx: Contexte, espace_id: str, chemin: str) -> None:

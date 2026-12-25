@@ -28,8 +28,19 @@ export async function corriger(f) {
     champ(t('projet'), texte('projet', '80'))),
     [[t('annuler'), ''], [t('enregistrer'), 'oui', 'principal']]); // prettier-ignore
   if (!d) return false;
-  const { titre, responsable, echeance, projet } = d;
-  await api('PATCH', ici('/fiche'), { chemin: f.chemin, titre, projet, ...(action ? { responsable, echeance } : {}) });
+  // Seuls les champs changés partent, avec leur valeur affichée : une autre personne a pu modifier la fiche
+  const changes = ['titre', 'projet', ...(action ? ['responsable', 'echeance'] : [])].filter(
+    (k) => d[k].trim() !== f[k]
+  );
+  if (!changes.length) return false;
+  const de = (x) => Object.fromEntries(changes.map((k) => [k, x[k]]));
+  try {
+    await api('PATCH', ici('/fiche'), { chemin: f.chemin, ...de(d), lu: de(f) });
+  } catch (e) {
+    if (e.code !== 'contenu_change') throw e;
+    annoncer(t('err.contenu_change'));
+    return true;
+  }
   annoncer(t('enregistre'));
   return true;
 }

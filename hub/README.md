@@ -7,8 +7,8 @@
 Le Hub reçoit un enregistrement, une note [Lowsper](../README.fr.md) ou un export Meetily. Il
 propose des décisions, des actions, des risques et des questions ouvertes, chacun avec **la phrase
 exacte** dont il vient. Une personne valide. Alors seulement, le Hub écrit des fiches Markdown, un
-compte rendu, un brouillon d'e-mail et un suivi. De réunion en réunion, il demande si une décision en
-remplace une autre et si une promesse a été tenue.
+compte rendu, un brouillon d'e-mail et un suivi. De réunion en réunion, il aide à retrouver ce qui a été
+dit de chaque décision et de chaque promesse.
 
 ![Relire une réunion sur une page : garder, décider plus tard ou rejeter chaque élément](../docs/images/hub/relecture.png)
 
@@ -33,8 +33,9 @@ Le guide complet, avec l'accès depuis un téléphone : [installation](../docs/h
 
 - **Relire sur une seule page.** Un choix par ligne, un bouton, un compte rendu à copier. Les phrases
   peut-être oubliées sont montrées, le texte se corrige, une validation se retire.
-- **Une mémoire entre les réunions**, sans IA : décision remplacée, promesse tenue, sujet qui revient. Il
-  pose la question, vous répondez.
+- **« En a-t-on reparlé ? »** : depuis une fiche, les trois passages les plus proches des réunions suivantes,
+  sans IA. Le bon passage y est un peu plus d'une fois sur deux ([mesures](../docs/hub/mesures.md)). Quand
+  les mots se répètent, le Hub demande de lui-même si une décision est remplacée ou une promesse tenue.
 - **Préparer la suivante** : ce qui est en retard, ce qui attend une réponse, à copier en ordre du jour.
 - **Pas de citation, pas d'affirmation.** Du code vérifie que chaque phrase citée existe, au
   caractère près. L'IA désigne des passages ; elle ne les réécrit pas.

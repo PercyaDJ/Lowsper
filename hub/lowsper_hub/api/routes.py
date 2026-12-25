@@ -37,6 +37,7 @@ from ..ingestion import audio, depot
 from ..journal import chaine as journal
 from ..savoir.fichiers import Coffre, lien
 from ..savoir.memoire import memoire as calculer_memoire
+from ..savoir.memoire import suite as chercher_suite
 from . import contrats as k
 
 routeur = APIRouter()
@@ -403,7 +404,7 @@ def modifier_reunion(rid: Id, corps: k.ReunionModifiee, c: Base, moi: Moi) -> No
     with base.transaction(c):
         avant = reunions.lire(c, moi, rid)
         nom = chaine.titre_de(c, moi, avant)
-        reunions.modifier(c, moi, rid, corps.titre, corps.date, corps.projet)
+        reunions.modifier(c, moi, rid, corps.titre, corps.date, corps.projet, corps.lu)
         r, eid = reunions.lire(c, moi, rid), str(avant["espace_id"])
         for champ in ("projet", "date"):
             savoir.suivre(c, moi, rid, eid, champ, str(avant[champ] or ""), str(r[champ] or ""))
@@ -414,8 +415,10 @@ def modifier_reunion(rid: Id, corps: k.ReunionModifiee, c: Base, moi: Moi) -> No
 @routeur.put("/reunions/{rid}/intervenants", tags=["réunions"], status_code=204)
 def renommer_intervenant(rid: Id, corps: k.Intervenant, c: Base, moi: Moi) -> None:
     with base.transaction(c):
-        avant, apres, rangs = reunions.renommer(c, moi, rid, corps.cle, corps.nom)
-        savoir.suivre(c, moi, rid, str(reunions.lire(c, moi, rid)["espace_id"]), "responsable", avant, apres, rangs)
+        avant, apres, siens, partage = reunions.renommer(c, moi, rid, corps.cle, corps.nom)
+        eid = str(reunions.lire(c, moi, rid)["espace_id"])
+        savoir.suivre(c, moi, rid, eid, "responsable", avant, apres, siens if partage else None)
+        savoir.suivre_voix(c, moi, rid, eid, siens, apres)
         _refaire(c, moi, rid)
 
 
@@ -438,6 +441,8 @@ def supprimer_reunion(rid: Id, c: Base, cfg: Cfg, moi: Moi, fiches: bool = False
         eid, fichiers = str(reunions.lire(c, moi, rid)["espace_id"]), propositions.fichiers_de(c, moi, rid)
         emails = {p["id"]: p for p in propositions.lister(c, moi, eid, ("executee",), rid, perimees=True)}
         brouillons = {i: sorties.empreinte_brouillon(p["contenu"]) for i, p in emails.items() if p["type"] == "email"}
+        if fiches:
+            propositions.oublier_versions(c, moi, rid)
         reunions.supprimer(c, moi, rid)
         for pid, chemin in fichiers if fiches else []:
             taches.ajouter(c, "retirer", eid, chemin, reunion=rid, id=pid, brouillon=brouillons.get(pid, ""))
@@ -576,8 +581,8 @@ def regler_statut(eid: Id, corps: k.Statut, c: Base, moi: Moi) -> None:
 
 @routeur.patch("/espaces/{eid}/fiche", tags=["suivi"], status_code=204)
 def corriger_fiche(eid: Id, corps: k.FicheCorrigee, c: Base, moi: Moi) -> None:
-    champs = {x: v for x, v in corps.model_dump(exclude={"chemin"}).items() if v is not None}
-    savoir.corriger(c, moi, eid, corps.chemin, champs)
+    champs = {x: v for x, v in corps.model_dump(exclude={"chemin", "lu"}).items() if v is not None}
+    savoir.corriger(c, moi, eid, corps.chemin, champs, corps.lu)
 
 
 @routeur.delete("/espaces/{eid}/fiche", tags=["suivi"], status_code=204)
@@ -592,6 +597,12 @@ def retirer_fiche(
 def memoire(eid: Id, c: Base, moi: Moi) -> dict[str, Any]:
     """Rapprochements entre réunions, à confirmer ou à écarter. Calculés à la demande."""
     return calculer_memoire(c, moi, eid)
+
+
+@routeur.get("/espaces/{eid}/suite", tags=["suivi"])
+def suite_fiche(eid: Id, chemin: Annotated[str, Query(max_length=400)], c: Base, moi: Moi) -> list[dict[str, Any]]:
+    """En a-t-on reparlé ? Passages des réunions suivantes les plus proches de cette fiche."""
+    return chercher_suite(c, moi, eid, chemin)
 
 
 @routeur.post("/espaces/{eid}/memoire/remplacer", tags=["suivi"], status_code=204)
