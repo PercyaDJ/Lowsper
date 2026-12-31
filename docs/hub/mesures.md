@@ -80,6 +80,18 @@ Hub (gain automatique, Opus à 48 kbit/s), puis lue par sherpa-onnx, qui n'est p
 6,7 % sur « Entretien, micro », de 19,7 à 18,2 % sur « Réunion courte ». À 35 dB de moins, aucun gain. Du bruit seul,
 remonté de la même façon, n'est jamais pris pour de la parole (neuf essais de deux minutes).
 
+**Voix brève dans un long silence** (31 décembre 2026, `small`, moteur du Hub sans relecture). Les huit phrases de « Réunion
+courte », une par une dans cinq minutes de bruit de fond, 132 mots. La première règle prenait ces blocs pour muets :
+
+| Voix, bruit de fond | Sans correction de niveau | Première règle | Règle actuelle |
+|---|---|---|---|
+| Normale, 0,0003 | 18,9 % | 34,1 % | 18,9 % |
+| Cinq fois plus faible, 0,001 | 18,9 % | 29,5 % | 18,9 % |
+| Cent fois plus faible, 0,000005 | 18,9 % | non mesuré | 18,9 % |
+
+Le gain sur un micro presque muet demeure : « Entretien, micro », 50 dB plus bas, rend 99 mots au lieu de 56, pour 99 sur
+le son d'origine. Les chiffres du paragraphe précédent datent de la première règle.
+
 **Passages sautés.** « Entretien, micro » dans une pièce qui résonne (calculée), `turbo`, moteur du Hub, 98 mots. Sur sept
 tirages, trois ont perdu du texte. Chaque passage parlé sans texte est maintenant relu :
 

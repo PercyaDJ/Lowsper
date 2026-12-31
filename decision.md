@@ -4133,3 +4133,30 @@ finalisation : la réunion, marquée terminée, n'était jamais proposée. Dossi
 
 **Limites.** Une seule réunion précédente est gardée : enchaîner trois réunions en quelques secondes en perdrait la
 sauvegarde de secours, pas la note. Le son, lui, n'est jamais gardé : ce qui n'était pas transcrit est perdu.
+
+## 76. Lowsper Hub : relecture hostile du partage et du son (décembre 2026)
+
+**Contexte.** Un agent chargé de trouver les défauts des §71 à §73 en a reproduit huit, et lu trois autres dans le code.
+Le plus grave : une voix normale qui parle peu passait pour un son muet, était amplifiée jusqu'à cent fois et saturée.
+
+**Choix.**
+
+- **Niveau mesuré sur la seconde et demie la plus forte** du bloc (99,5e centile, au lieu du 95e), et un gain qui n'écrête
+  jamais. Une phrase isolée dans cinq minutes de fond : 18,9 % de mots faux comme sans correction, contre 34 % avant.
+- **Un passage retrouvé reste à sa place**, même au milieu d'un segment : le segment est coupé au saut. Un bloc de cinq
+  minutes sans aucun texte est relu aussi, et la fenêtre de vingt-cinq secondes vaut pour une parole continue.
+- **Un son partagé n'est effacé que s'il est vraiment dans la file d'envoi.** Tant qu'il attend, il est visible sur
+  l'accueil, avec « Supprimer », même pour un lecteur. Session expirée pendant la question : elle revient.
+- **La date est demandée** : un partage ne la transporte pas. Elle est proposée d'après le nom du fichier.
+- **Réseau ou copie gardée : un seul choix par ouverture de page.** Décider fichier par fichier mêlait deux versions après une
+  mise à jour, et laissait un écran blanc.
+- **`POST /partage` côté serveur** : le son n'est pas lu, la page dit de recommencer. Il affichait une erreur brute.
+
+**Écarté.** Effacer un son partagé après 24 heures : la personne perdrait un son qu'elle croit en attente. Il est montré.
+
+**Mesures.** `docs/hub/mesures.md`. `node tests/e2e/partage.mjs` : 36 vérifications ; celle de la mise à jour échoue avec
+l'ancien service worker.
+
+**Limites.** Si le réseau tombe pendant le chargement d'une mise à jour, deux versions peuvent encore se croiser : recharger
+répare. L'ordre des passages retrouvés est vérifié sur des segments construits, le défaut n'ayant jamais été vu avec un
+vrai modèle. `turbo` n'a pas été rejoué. Vrai Android : non vérifié.

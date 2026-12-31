@@ -1,5 +1,9 @@
 // « Partager » depuis une autre application du téléphone : rangé, demandé, puis envoyé. Même sans réseau, VPN éteint
 // ou session fermée. Le geste du système n'est pas simulable : on envoie la même requête que lui.
+import { existsSync, readFileSync } from 'node:fs';
+import http from 'node:http';
+import { extname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { aller, BASE, bilan, ecran, locaux, MOT, navigateur, NAVIGATEUR, page, premierCompte, serveur, texteAffiche, verifier } from './outils.mjs'; // prettier-ignore
 
 if (NAVIGATEUR !== 'chromium') {
@@ -42,6 +46,37 @@ async function partager(p, nom) {
   await p.waitForLoadState('load');
 }
 
+/** Un petit serveur livre l'application, puis une version où app.js attend d'api.js, lent, une fonction de plus. */
+async function miseAJourLente() {
+  const WEB = fileURLToPath(new URL('../../web', import.meta.url));
+  const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.html': 'text/html' };
+  let neuve = false;
+  const petit = http.createServer((q, r) => {
+    const u = new URL(q.url, 'http://x').pathname;
+    const fichier = join(WEB, u === '/' ? 'index.html' : u);
+    if (u.startsWith('/api/') || !existsSync(fichier)) return r.writeHead(401).end('{"erreur":"non_connecte"}');
+    let corps = readFileSync(fichier);
+    if (neuve && u === '/js/api.js') corps += '\nexport const nouveau = 1;\n';
+    if (neuve && u === '/js/app.js')
+      corps = `import { nouveau } from './api.js';\nglobalThis.neuve = nouveau;\n${corps}`;
+    const envoyer = () => r.writeHead(200, { 'content-type': TYPES[extname(u || '')] || 'text/html', 'cache-control': 'no-cache' }).end(corps); // prettier-ignore
+    setTimeout(envoyer, neuve && u === '/js/api.js' ? 6000 : 0);
+  });
+  await new Promise((ok) => petit.listen(0, 'localhost', ok));
+  const q = await (await nav.newContext()).newPage();
+  try {
+    await q.goto(`http://localhost:${petit.address().port}/`);
+    await q.waitForFunction(() => navigator.serviceWorker.controller);
+    neuve = true;
+    await q.reload();
+    return await q.waitForFunction(() => globalThis.neuve === 1, null, { timeout: 20000 }).then(() => true, () => false); // prettier-ignore
+  } finally {
+    await q.context().close();
+    petit.closeAllConnections();
+    petit.close();
+  }
+}
+
 const s = await serveur();
 const nav = await navigateur();
 let code = 1;
@@ -65,6 +100,7 @@ try {
   verifier('rien ne part sans accord', (await locaux(p)) === 0 && (await ranges(p)) === 1);
   await ecran(p, 'question du partage');
   await question(p).getByRole('button', { name: 'Plus tard' }).tap();
+  verifier('« Plus tard » : le son reste visible', await vu(p.getByText('Partagé, pas encore envoyé')));
   await p.reload();
   verifier('« Plus tard » : la question revient', await vu(question(p)));
   await question(p).getByRole('button', { name: 'Envoyer', exact: true }).tap();
@@ -76,6 +112,52 @@ try {
   await question(p).getByRole('button', { name: 'Ne pas envoyer' }).tap();
   await p.waitForTimeout(500);
   verifier('« Ne pas envoyer » : effacé, rien envoyé', (await ranges(p)) === 0 && (await locaux(p)) === 0);
+
+  // Format refusé : jamais envoyé, dit, et rien ne traîne
+  await partager(p, 'Memo.amr');
+  await question(p).getByRole('button', { name: 'Envoyer', exact: true }).tap();
+  verifier('format refusé : dit', await vu(p.getByText(/format/i).last()));
+  verifier('format refusé : rien ne reste', (await ranges(p)) === 0);
+
+  // Appareil plein au moment d'envoyer : le son partagé n'est pas effacé, et on peut réessayer
+  await partager(p, 'Appareil plein.wav');
+  await vu(question(p));
+  await p.evaluate(() => {
+    window.poser = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = () => {
+      throw new DOMException('plein', 'QuotaExceededError');
+    };
+  });
+  await question(p).getByRole('button', { name: 'Envoyer', exact: true }).tap();
+  verifier('envoi local raté : le son est gardé et visible', await vu(p.getByText('Partagé, pas encore envoyé')));
+  verifier('envoi local raté : toujours rangé', (await ranges(p)) === 1);
+  await p.evaluate(() => (IDBObjectStore.prototype.put = window.poser));
+  await p.getByRole('button', { name: 'Supprimer' }).tap();
+  await p.getByText('Partagé, pas encore envoyé').waitFor({ state: 'detached' });
+  verifier("« Supprimer » : plus rien sur l'appareil", (await ranges(p)) === 0);
+
+  // La date d'un fichier ne voyage pas avec un partage : lue dans son nom, sinon demandée
+  await partager(p, 'Reunion_20260302_1015.wav');
+  const date = p.getByLabel('Date de « Reunion_20260302_1015.wav »');
+  verifier('date proposée depuis le nom', (await date.inputValue()) === '2026-03-02');
+  await question(p).getByRole('button', { name: 'Ne pas envoyer' }).tap();
+  await question(p).waitFor({ state: 'detached' });
+
+  // Rôle « lecteur » : pas de question, mais le son est montré et s'efface
+  await cx.route('**/api/session', async (r) => {
+    const rep = await r.fetch();
+    const d = await rep.json();
+    for (const e of d.espaces || []) e.role = 'lecteur';
+    await r.fulfill({ response: rep, json: { ...d, admin: false } });
+  });
+  await partager(p, 'Lecteur.wav');
+  verifier('lecteur : le son est montré', await vu(p.getByText('Votre rôle dans cet espace ne permet pas')));
+  verifier('lecteur : aucune question', !(await question(p).isVisible()));
+  await p.getByRole('button', { name: 'Supprimer' }).tap();
+  await p.getByText('Votre rôle dans cet espace').waitFor({ state: 'detached' });
+  verifier('lecteur : effacé', (await ranges(p)) === 0);
+  await cx.unroute('**/api/session');
+  await p.reload();
 
   // Sans réseau : le partage est rangé, puis part tout seul au retour
   await cx.setOffline(true);
@@ -124,6 +206,28 @@ try {
   await p.getByLabel('Mot de passe').fill(MOT);
   await p.getByRole('button', { name: 'Se connecter' }).tap();
   verifier('connecté : la question est posée', await vu(question(p)));
+
+  // Session expirée pendant la question : rien ne se perd, la question revient à la connexion
+  await cx.request.post(`${BASE}/api/deconnexion`, {
+    headers: { 'X-CSRF': await p.evaluate(async () => (await (await fetch('/api/session')).json()).csrf) },
+  });
+  await p.waitForTimeout(16000); // l'accueil redemande la liste, et apprend que la session est fermée
+  await p.getByRole('dialog').getByRole('button', { name: 'Envoyer', exact: true }).tap({ timeout: 3000 }).catch(() => {}); // prettier-ignore
+  await p.getByLabel('Identifiant').fill('camille');
+  await p.getByLabel('Mot de passe').fill(MOT);
+  await p.getByRole('button', { name: 'Se connecter' }).tap();
+  verifier('session expirée : la question revient', await vu(question(p)));
+  verifier('session expirée : le son est gardé', (await ranges(p)) === 1);
+  await question(p).getByRole('button', { name: 'Ne pas envoyer' }).tap();
+
+  // Application pas encore prête sur l'appareil : le serveur ne lit pas le son, et la page explique
+  const nu = await page(nav, { locale: 'fr-FR', serviceWorkers: 'block' });
+  await nu.goto(BASE);
+  const rep = await nu.request.post(`${BASE}/partage`, { data: 'x'.repeat(200000), maxRedirects: 0 });
+  verifier('sans service worker : renvoyé vers une explication', rep.status() === 303 && rep.headers().location === '/#/partage/absent'); // prettier-ignore
+
+  // Mise à jour sur un réseau lent : un fichier long à venir n'est pas remplacé, seul, par son ancienne version
+  verifier('mise à jour lente : jamais deux versions mêlées', await miseAJourLente());
 
   verifier('aucune erreur, aucun refus de la CSP', !p.releve.erreurs.length, p.releve.erreurs.slice(0, 3).join(' ; '));
   verifier('aucune adresse extérieure', !p.releve.dehors.length, p.releve.dehors.slice(0, 3).join(' '));

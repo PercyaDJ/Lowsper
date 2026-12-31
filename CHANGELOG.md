@@ -64,6 +64,9 @@ Le compte rendu se relit et se corrige sur l'écran de fin. Rien à faire en pas
 - Modèle de note sans `{{compte_rendu}}` : un compte rendu relu est ajouté à la fin, il n'est plus perdu.
 - Réunion ou import interrompu : l'écran et la note disent que la fin manque ; durée d'un import juste.
 - « Vous » compte dans le nombre de personnes ; « Enregistrer une copie » lève l'alerte des retouches.
+- Hub : une voix normale qui parle peu n'est plus saturée ; un passage retrouvé reste à sa place dans le texte.
+- Hub : un son partagé n'est plus effacé si l'envoi échoue, il reste visible tant qu'il attend, et sa date est demandée.
+- Hub : plus d'écran blanc quand une mise à jour arrive sur un réseau lent (decision.md §76).
 - README du paquet : liens et images mènent à la version publiée, plus à des fichiers absents. Guide corrigé.
 
 ### Sécurité

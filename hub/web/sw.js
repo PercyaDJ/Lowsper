@@ -47,20 +47,22 @@ const partage = async (requete) => {
   try {
     const d = await requete.formData();
     await ranger(d.getAll('fichiers').filter((f) => f instanceof File && f.name));
-  } catch {
-    suite += '/refuse';
+  } catch (x) {
+    suite += x?.name === 'QuotaExceededError' ? '/plein' : '/refuse';
   }
   return Response.redirect(suite, 303);
 };
 
 // VPN éteint : une demande peut rester sans réponse très longtemps. Passé ce délai, la copie gardée s'ouvre, et sert
-// aussitôt pour les fichiers suivants de la page, sinon chacun attendrait à son tour.
+// aussitôt pour les fichiers suivants de la page, sinon chacun attendrait à son tour. Le choix se fait une fois, à
+// l'ouverture : un fichier lent n'est jamais remplacé seul, sinon une mise à jour mêlerait deux versions.
 const PATIENCE = 4000;
 let muetJusqua = 0;
 async function patienter(requete, demander) {
   const copie = await secours(requete, null);
   if (!copie) return demander();
   if (Date.now() < muetJusqua) return copie;
+  if (requete.mode !== 'navigate') return demander();
   // Abandonnée, la demande rend sa connexion : le navigateur n'en ouvre que quelques-unes par serveur
   const fin = new AbortController();
   let delai;
