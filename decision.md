@@ -4167,3 +4167,8 @@ script injecté de Playwright (`addInitScript`). Dans Chromium 159, tout ce que 
 0 sur 300 sans. Avec Lowsper : 17 sur 78 avant, 0 sur 48 après avoir posé le réglage une fois la page ouverte. Aucune
 personne n'est concernée : le défaut vient du montage du test. Règle : ne jamais toucher au stockage dans `addInitScript`
 quand le test recharge la page.
+
+**Correction effacée sur un réseau lent.** Un parcours Firefox en échec dans la CI a montré un défaut antérieur à ce lot :
+après V, taper M avant l'arrivée de la proposition suivante ouvrait un formulaire que cette arrivée effaçait, texte compris.
+« Modifier » et « Rejeter » attendent maintenant que la bonne proposition soit affichée. Un test ralentit le réseau de
+1,5 seconde pour le reproduire à chaque fois. De même, la question d'un son partagé attend que l'accueil soit affiché.

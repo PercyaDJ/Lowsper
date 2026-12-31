@@ -27,6 +27,13 @@ export async function montrer(zone, { suite }) {
   let relire;
   let modification = false; // pendant une modification, ni raccourci ni balayage
   let fini = false;
+  // Décision ou lecture en cours : modifier ou rejeter attend que la bonne proposition soit affichée
+  let travail = Promise.resolve();
+  const calme = async () => {
+    let vu;
+    do await (vu = travail).catch(() => {});
+    while (vu !== travail);
+  };
   const veiller = () => {
     clearTimeout(relire);
     if (!fini) relire = setTimeout(() => attendre().catch(veiller), 3000);
@@ -55,20 +62,22 @@ export async function montrer(zone, { suite }) {
     dessinerListe();
     compteur.textContent = t('valider.position', { i: rang + 1, n: props.length });
     try {
-      const p = await get(`/propositions/${props[rang].id}`);
+      const p = await (travail = get(`/propositions/${props[rang].id}`));
       if (moi !== demande) return;
       detaillee = p;
       modification = false;
       detail.replaceChildren(...carte(p, decider, modifier));
       if (focus) detail.focus({ preventScroll: true });
     } catch (e) {
-      if (moi === demande) detail.replaceChildren(h('div', { class: 'vide', role: 'alert' }, h('p', {}, erreurLisible(e.code)), h('button', { class: 'btn', type: 'button', onclick: () => aller(rang) }, t('reessayer')))); // prettier-ignore
+      if (moi !== demande) return;
+      detaillee = null;
+      detail.replaceChildren(h('div', { class: 'vide', role: 'alert' }, h('p', {}, erreurLisible(e.code)), h('button', { class: 'btn', type: 'button', onclick: () => aller(rang) }, t('reessayer')))); // prettier-ignore
     }
   }
 
   let occupe = false;
-  async function decider(corps) {
-    if (occupe || !detaillee) return;
+  const decider = (corps) => (occupe || !detaillee ? travail : (travail = enregistrer(corps)));
+  async function enregistrer(corps) {
     occupe = true;
     const p = detaillee;
     try {
@@ -110,8 +119,10 @@ export async function montrer(zone, { suite }) {
     }
   }
 
-  function modifier() {
+  async function modifier() {
+    await calme();
     const p = detaillee;
+    if (!p || modification || !modifiable(p) || !zone.contains(detail)) return;
     modification = true;
     detail.replaceChildren(
       formulaire(
@@ -124,6 +135,8 @@ export async function montrer(zone, { suite }) {
   }
 
   async function rejeter() {
+    await calme();
+    if (!detaillee || modification || !zone.contains(detail) || document.querySelector('dialog[open]')) return;
     const r = await demanderMotif();
     if (r) await decider({ decision: 'rejeter', motif: r.motif, commentaire: r.commentaire || '' });
   }
@@ -140,7 +153,7 @@ export async function montrer(zone, { suite }) {
       /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)
     )
       return;
-    const f = { v: () => peut('membre') && decider({ decision: 'valider' }), m: () => peut('membre') && modifiable(detaillee) && modifier(), r: () => peut('membre') && rejeter(), ArrowRight: () => aller(rang + 1, true), ArrowLeft: () => aller(rang - 1, true), n: () => aller(rang + 1, true), p: () => aller(rang - 1, true) }[e.key]; // prettier-ignore
+    const f = { v: () => peut('membre') && decider({ decision: 'valider' }), m: () => peut('membre') && modifier(), r: () => peut('membre') && rejeter(), ArrowRight: () => aller(rang + 1, true), ArrowLeft: () => aller(rang - 1, true), n: () => aller(rang + 1, true), p: () => aller(rang - 1, true) }[e.key]; // prettier-ignore
     if (!f) return;
     e.preventDefault();
     void f();

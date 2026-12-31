@@ -67,6 +67,7 @@ Le compte rendu se relit et se corrige sur l'écran de fin. Rien à faire en pas
 - Hub : une voix normale qui parle peu n'est plus saturée ; un passage retrouvé reste à sa place dans le texte.
 - Hub : un son partagé n'est plus effacé si l'envoi échoue, il reste visible tant qu'il attend, et sa date est demandée.
 - Hub : plus d'écran blanc quand une mise à jour arrive sur un réseau lent (decision.md §76).
+- Hub, « À valider » : sur un réseau lent, la proposition suivante n'efface plus une correction en cours de frappe.
 - Test du son de la réunion : échec intermittent expliqué (montage du test, pas l'application) et supprimé.
 - README du paquet : liens et images mènent à la version publiée, plus à des fichiers absents. Guide corrigé.
 

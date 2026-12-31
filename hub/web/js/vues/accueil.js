@@ -30,7 +30,6 @@ export async function montrer(zone, { route, suite }) {
   zone.append(h('h1', {}, t('accueil.titre')));
   if (peut('membre')) zone.append(actions());
   zone.append(attente, jour, liste);
-  if (peut('membre')) void proposerPartages().catch(() => {}); // stockage interdit : rien n'a pu être partagé
 
   let minuteur;
   const file = async () => attente.replaceChildren(...(await fileLocale()));
@@ -62,6 +61,8 @@ export async function montrer(zone, { route, suite }) {
     if (e.code !== 'hors_ligne') throw e;
     liste.replaceChildren(h('div', { class: 'vide', role: 'status' }, h('p', {}, t('accueil.horsLigne'))));
   }
+  // Une fois l'écran prêt : posée avant, la question surgissait sur un fond vide. Stockage interdit : rien à proposer
+  if (peut('membre')) void proposerPartages().catch(() => {});
   return () => {
     fini = true;
     clearTimeout(minuteur);
