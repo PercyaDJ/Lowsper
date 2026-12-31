@@ -548,6 +548,54 @@ await test('sauvegarde et récupération d’une session interrompue', () => {
   t.meta.endedAt = Date.now();
   t.save();
   assert.equal(L.Transcript.loadUnfinished(), null, 'une session terminée ne déclenche pas la récupération');
+  // Terminée, mais navigateur fermé pendant la finalisation : la note n'existe pas encore
+  t.markUnsaved();
+  assert.equal(L.Transcript.loadUnfinished().meta.title, 'Crash');
+  t.markSaved();
+  assert.equal(L.Transcript.loadUnfinished(), null, 'note enregistrée');
+});
+
+await test('réunions enchaînées : la précédente reste proposée tant que sa note n’est pas enregistrée (§75)', () => {
+  store.clear();
+  const line = { chunks: [{ from: 0, to: 3, text: 'Texte à ne pas perdre.' }] };
+  const a = new L.Transcript({ title: 'Première', sources: ['me'], startedAt: 1000 });
+  L.Transcript.current = a;
+  a.addSegment('me', seg(1, 4), line);
+  a.meta.endedAt = 5000;
+  const b = new L.Transcript({ title: 'Seconde', sources: ['me'], startedAt: 5000 });
+  L.Transcript.current = b;
+  a.markUnsaved();
+  assert.equal(L.Transcript.loadUnfinished().meta.title, 'Première', 'la seconde n’a encore aucun texte');
+  b.addSegment('me', seg(1, 4), line);
+  assert.equal(L.Transcript.loadUnfinished().meta.title, 'Seconde');
+  b.meta.endedAt = 9000;
+  b.markUnsaved();
+  b.markSaved();
+  assert.equal(L.Transcript.loadUnfinished().meta.title, 'Première', 'l’autre attend toujours');
+  L.Transcript.clearSaved(a);
+  assert.equal(L.Transcript.loadUnfinished(), null);
+  L.Transcript.current = null;
+});
+
+await test('note : compte rendu relu jamais perdu, interruption et passages manquants dits justement (§75)', () => {
+  const t = new L.Transcript({ title: 'Essai', sources: ['me'], startedAt: Date.UTC(2026, 0, 5, 9), noteLang: 'fr' });
+  t.markQueued('me', seg(0, 60));
+  t.addSegment('me', seg(1, 4), { chunks: [{ from: 0, to: 3, text: 'On garde le tarif actuel.' }] });
+  const profile = { id: 'x', name: 'X', format: 'modele', template: '# Note\n\n{{transcript}}' };
+  assert.doesNotMatch(L.Notes.note(t, profile).content, /Compte rendu/, 'sans relecture, le modèle fait foi');
+  t.dropHighlight(t.highlights()[0]);
+  t.keepHighlight(t.sentencesOf(t.paragraphs()[0])[0], 'action');
+  const relu = L.Notes.note(t, profile).content;
+  assert.match(relu, /### Actions\n\n.*On garde le tarif actuel/);
+  assert.doesNotMatch(relu, /est dessous/);
+  const md = t.toMarkdown();
+  assert.match(md, /\*\*Couverture\*\* : .*n'ont pas pu l'être\n/, 'rien n’est signalé dessous');
+  t.markGap('me', seg(20, 30));
+  assert.match(t.toMarkdown(), /passages signalés ci-dessous/);
+  t.meta.interrupted = true;
+  t.meta.coverage = undefined;
+  assert.match(t.toMarkdown(), /\*\*Interruption\*\*/);
+  assert.doesNotMatch(t.toMarkdown(), /toute la parole détectée/);
 });
 
 // --- Cas réels relevés dans le transcript d'un entretien (one-to-one, cybersécurité) ---

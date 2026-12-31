@@ -841,6 +841,7 @@
         item.status = 'done';
         done.push(t);
         await exportNote(t);
+        t.markSaved();
       } catch (e) {
         item.status = e && e.code === 'ABORT' ? 'cancelled' : 'failed';
         item.error = (e && e.message) || String(e);
@@ -932,6 +933,7 @@
       await segmenter.flush();
       t.meta.file.duration = item.decoded;
       t.meta.endedAt = Date.now();
+      t.markUnsaved();
       item.ratio = 1;
       // Fin de la transcription, annulable à tout moment (la finalisation n'attend plus rien ensuite)
       await new Promise((resolve, reject) => {
@@ -1051,6 +1053,7 @@
       old.meta.endedAt = Date.now();
       old.meta.endAbs = cut;
       app.transcript = createTranscript('', NaN, cut);
+      old.markUnsaved(); // proposée au prochain lancement si le navigateur se ferme avant sa note
       $('meet-title').value = '';
       resetQuickNote();
       for (const id of Object.keys(app.capture.sources))
@@ -1063,15 +1066,16 @@
           // Le son brut de la réunion terminée n'est plus utile : mémoire libérée
           for (const rec of Object.values(app.recorders || {})) rec.trim(old.meta.endAbs);
           app.finished.push(old);
-          return exportNote(old).then((ex) =>
+          return exportNote(old).then((ex) => {
+            old.markSaved();
             toast(
               tr('rec.chainedSaved', {
                 title: old.meta.title,
                 where: ex.where === 'dossier' ? tr('where.folder', { folder: ex.folder }) : tr('where.downloads'),
               }),
               7000
-            )
-          );
+            );
+          });
         })
         .catch((e) => console.error('Finalisation de la réunion précédente', e));
     } finally {
@@ -1677,6 +1681,7 @@
     }
     app.transcript.meta.endedAt = Date.now();
     app.transcript.meta.endAbs = app.capture.now();
+    app.transcript.markUnsaved(); // jusqu'à l'enregistrement de la note (§75)
     clearInterval(app.timer);
     // Rien ne doit empêcher de terminer : chaque étape est protégée
     try {
@@ -1717,6 +1722,7 @@
     setState('done');
     renderDrafts();
     await exportNote(t);
+    if (t.export.where) t.markSaved();
     if (app.transcript === t) renderExport(t);
   }
 
@@ -1727,7 +1733,15 @@
     renderDoneHead(t);
     const paras = t.paragraphs().length;
     const cov = t.coverageSummary();
-    const covered = cov.missing < 1 ? tr('done.allCovered') : '';
+    // Réunion retrouvée après une fermeture : la fin manque, et on ne sait pas toujours combien
+    const covered = t.meta.interrupted
+      ? tr(t.meta.file ? 'done.fileInterrupted' : 'done.interrupted', {
+          at: L.formatTime(t.meta.file ? t.meta.file.duration : 0),
+          missing: cov.missing >= 1 ? Math.round(cov.missing) : 0,
+        })
+      : cov.missing < 1
+        ? tr('done.allCovered')
+        : '';
     if (t.meta.file) {
       const failures = app.doneFailures || [];
       $('done-info').textContent =
@@ -1772,7 +1786,7 @@
     const paras = t.paragraphs();
     const others = paras.some((p) => p.source === 'others');
     if (!others || t.hasVoices()) {
-      const n = (paras.some((p) => p.source === 'mic') ? 1 : 0) + t.voiceOrder().length;
+      const n = (paras.some((p) => p.source === 'me') ? 1 : 0) + t.voiceOrder().length;
       if (n) parts.push(tr('done.people', { n }));
     }
     $('done-sub').textContent = parts.join(tr('done.subSep'));
@@ -2127,7 +2141,9 @@
     app.improvedPending = false;
     app.draftsDone = false;
     app.editingVoice = null;
-    setState('idle');
+    // Note relue avant même l'installation du modèle : retour à l'installation
+    if (app.needsInstall) showInstall();
+    else setState('idle');
   }
 
   // ---------------------------------------------------------------------------
@@ -2178,6 +2194,7 @@
     const profile = profileOf(t);
     const n = L.Notes.note(t, profile);
     const ex = (t.export = t.export || {});
+    const rev = ex.rev; // une retouche faite pendant l'écriture n'est pas dans ce fichier
     ex.profile = profile.name;
     let acc = { state: 'aucun' };
     try {
@@ -2197,7 +2214,7 @@
           at: Date.now(),
           error: null,
           pending: null,
-          stale: false,
+          stale: ex.rev !== rev,
         });
         journal('note', { où: acc.kind === 'lowsper' ? 'lowsper-notes' : 'dossier', profil: profile.format });
         return ex;
@@ -2227,10 +2244,12 @@
     if (!t) return;
     app.finalMarkdown = noteOf(t).content;
     if (t === app.transcript && !(o && o.text === false)) renderDoneText();
-    if (t.export && t.export.where === 'telechargements') {
-      // Un fichier téléchargé ne se réécrit pas : l'écran le dit et propose une copie à jour
+    if (t.export && t.export.where) {
+      // Pas encore dans un fichier. Dans un dossier, la note est réécrite juste après ; un fichier
+      // téléchargé ne se réécrit pas : l'écran le dit et propose une copie à jour
       t.export.stale = true;
-      if (t === app.transcript) renderExport(t);
+      t.export.rev = (t.export.rev || 0) + 1;
+      if (t === app.transcript && t.export.where === 'telechargements') renderExport(t);
     }
     if (!t.export || t.export.where !== 'dossier') return;
     clearTimeout(t.export.timer);
@@ -2254,7 +2273,7 @@
     const profile = profileOf(t);
     btn.hidden = true;
     if (ex.where === 'dossier') {
-      box.textContent = tr('export.folder', {
+      box.textContent = tr(ex.stale && ex.error ? 'export.folderStale' : 'export.folder', {
         folder: ex.folder,
         profile: profile.name,
         file: ex.savedAs,
@@ -2274,7 +2293,8 @@
             : tr('export.ask', { profile: profile.name });
       }
     } else box.textContent = '';
-    const stale = ex.where === 'telechargements' && ex.stale;
+    // Dossier : seulement si l'écriture a échoué, sinon l'alerte clignoterait à chaque retouche
+    const stale = ex.stale && (ex.where === 'telechargements' || !!ex.error);
     $('export-copy').hidden = !stale;
     if (stale) box.textContent += tr('export.stale');
     if (ex.error) box.textContent += tr('export.writeError', { error: ex.error });
@@ -2286,8 +2306,8 @@
     );
   }
 
-  /** Retouches faites après le téléchargement, pas encore dans un fichier. */
-  const isStale = (t) => !!(t && t.export && t.export.where === 'telechargements' && t.export.stale);
+  /** Retouches pas encore dans un fichier. */
+  const isStale = (t) => !!(t && t.export && t.export.where && t.export.stale);
 
   async function saveCopy() {
     const t = app.transcript;
@@ -2644,16 +2664,18 @@
     $('recover').hidden = false;
     const close = () => {
       saved.settleDrafts();
-      saved.meta.endedAt = saved.meta.startedAt + Math.round((last ? last.end : 0) * 1000);
+      saved.meta.interrupted = true;
+      if (saved.meta.file && !saved.meta.file.duration) saved.meta.file.duration = last.end;
+      if (!saved.meta.endedAt) saved.meta.endedAt = saved.meta.startedAt + Math.round(last.end * 1000);
     };
     $('recover-open').addEventListener('click', async () => {
-      if (app.state !== 'idle') return;
+      const installing = app.state === 'install';
+      if ((app.state !== 'idle' && !installing) || app.installing) return;
+      app.needsInstall = installing;
       close();
       app.transcript = saved;
       $('recover').hidden = true;
       await showDone(saved);
-      // Note enregistrée : la réunion n'est plus à reprendre au prochain lancement
-      if (saved.export && saved.export.where) saved.save();
     });
     $('recover-download').addEventListener('click', () => {
       close();
@@ -2661,7 +2683,7 @@
       download(n.content, n.name);
     });
     $('recover-dismiss').addEventListener('click', () => {
-      L.Transcript.clearSaved();
+      L.Transcript.clearSaved(saved);
       $('recover').hidden = true;
     });
   }
@@ -3902,8 +3924,14 @@
   });
   // Écran de fin : « Et maintenant ? »
   $('download').addEventListener('click', () => {
-    const n = noteOf(app.transcript);
+    const t = app.transcript;
+    const n = noteOf(t);
     download(n.content, n.name);
+    // Cette copie contient les retouches : plus rien à signaler
+    if (t.export && t.export.where === 'telechargements') {
+      Object.assign(t.export, { savedAs: n.name, stale: false });
+      renderExport(t);
+    }
   });
   $('copy').addEventListener('click', () => copy(app.finalMarkdown));
   // « Obtenir un résumé » : consigne choisie (celle du profil par défaut) + note, à coller dans

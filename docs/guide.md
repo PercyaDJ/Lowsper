@@ -69,7 +69,7 @@ réunion qui travaille hors ligne.
 
    ![Écran de bienvenue : détection du PC, modèle recommandé, dossier, un seul bouton](images/bienvenue.png)
 4. Dans les **paramètres** (roue crantée en haut à droite), onglet **Transcription** : ouvrez
-   **« Langues parlées dans mes réunions »** et cochez chaque langue de vos réunions, puis
+   **« Langues parlées »** et cochez chaque langue de vos réunions, puis
    **« Vocabulaire métier »** et cochez votre domaine (santé, juridique, finance, informatique...),
    puis **« Mots à reconnaître »** et entrez une fois pour toutes les sigles et noms de vos réunions
    (ex. `Ombrelune, projet Atlas, Mme Durand`). Tout est mémorisé, et copié dans le dossier Lowsper
@@ -178,8 +178,10 @@ Conseils :
   casque, Lowsper reconnaît votre voix et retire à la fin les phrases du micro qui sont l'écho des
   haut-parleurs.
 - Gardez l'onglet Lowsper ouvert pendant la réunion (il peut être en arrière-plan).
-- Si le navigateur se ferme pendant une réunion, le texte déjà transcrit est proposé au lancement suivant :
-  « Relire et enregistrer la note » ouvre l'écran de fin. Les dernières secondes, pas encore transcrites, sont perdues.
+- Si le navigateur se ferme pendant une réunion, ou pendant sa finalisation, le texte déjà transcrit est
+  proposé au lancement suivant : « Relire et enregistrer la note » ouvre l'écran de fin. Ce qui n'était pas
+  encore transcrit est perdu : quelques secondes d'ordinaire, plusieurs minutes si le PC avait pris du retard.
+  L'écran et la note le disent.
 
 ### Transcrire un enregistrement fait ailleurs
 
@@ -303,7 +305,7 @@ Déploiement sur un parc (DSI, RSSI) : voir [docs/deploiement.md](deploiement.md
 
 ### Langues parlées dans vos réunions
 
-Paramètres, onglet **Transcription**, **« Langues parlées dans mes réunions »** : cochez chaque
+Paramètres, onglet **Transcription**, **« Langues parlées »** : cochez chaque
 langue parlée. Si plusieurs sont cochées, Lowsper reconnaît la langue de chaque passage et la
 transcrit dans cette langue (une réunion qui passe du français à l'anglais reste juste). Une seule
 langue cochée donne le résultat le plus sûr : ne cochez que celles qui sont vraiment parlées.
@@ -413,14 +415,14 @@ _Notes tapées pendant la réunion, recopiées telles quelles, avec l’heure o�
 **Lowsper s'affiche en anglais alors que je le veux en français (ou l'inverse).**
 Lowsper prend la langue du navigateur. Ouvrez les paramètres (roue crantée), onglet
 « Transcription », et choisissez la langue de l'interface. Les langues des réunions, elles, se
-règlent à part : « Langues parlées dans mes réunions ».
+règlent à part : « Langues parlées ».
 
 **Ma réunion en anglais a été transcrite en français (version 4.0.0).**
 C'était un défaut de la 4.0.0 : la langue parlée choisie n'était plus prise en compte, et la note
 indiquait « Langue : undefined ». Corrigé en 4.1.0 ; votre réglage est relu tel quel.
 
 **Plusieurs langues dans la même réunion ?**
-Cochez-les toutes dans « Langues parlées dans mes réunions » : Lowsper reconnaît la langue de
+Cochez-les toutes dans « Langues parlées » : Lowsper reconnaît la langue de
 chaque passage. Sur des phrases de 3 à 8 secondes, il ne s'est jamais trompé dans notre mesure,
 même en choisissant parmi douze langues ; sur un passage très court (« oui »), ce n'est pas mesuré.
 
@@ -570,9 +572,15 @@ cliquez sur « Autoriser maintenant » sur l'écran d'accueil avant la réunion.
 effacé ses données (fréquent sur un poste d'entreprise), il faut désigner le dossier à nouveau.
 
 **Comment obtenir un compte rendu ?**
-Sur l'écran de fin, cliquez sur « Obtenir un résumé », puis collez dans l'assistant d'IA autorisé
-par votre entreprise. Trois consignes sont fournies (compte rendu de réunion, synthèse d'appel,
-liste d'actions), écrites comme un prompt système : rôle, contexte, tâche, règles, puis le
+Sans IA : l'écran de fin montre un compte rendu fait des phrases de la réunion (décisions, actions,
+questions ouvertes). Relisez-le, retirez ou ajoutez une phrase, puis « Copier le compte rendu ».
+Il en manque, surtout dans une conversation naturelle : sur des réunions fictives très orales, jamais vues
+pendant le réglage, 41 éléments sur 88 ont été repérés, et une phrase retenue sur trois l'était à tort
+(`decision.md` §74).
+
+Avec une IA : cliquez sur « Obtenir un résumé », puis collez dans l'assistant d'IA autorisé
+par votre entreprise. Quatre consignes sont fournies (compte rendu de réunion, synthèse d'appel,
+liste d'actions, e-mail de suivi), écrites comme un prompt système : rôle, contexte, tâche, règles, puis le
 transcript. Elles demandent de répondre dans la langue principale du transcript, de ne rien
 inventer (ni nom, ni chiffre, ni date) et de signaler un passage douteux. « Voir ce qui est copié »
 montre le texte exact avant de le coller. Modifiez-les ou créez les vôtres dans les paramètres,
@@ -607,9 +615,10 @@ seulement si le navigateur sait le lire : convertissez-le en MP3 ou M4A, ou déc
 fichier abîmé (enregistrement interrompu) est lu jusqu'à l'endroit où il est intact.
 
 **J'enchaîne plusieurs réunions.**
-Bouton « Réunion suivante » (icône lecture-fin, aussi dans la mini-fenêtre) : la réunion en cours
+Bouton « Commencer une nouvelle réunion sans arrêter », sur la page principale : la réunion en cours
 se termine et la suivante commence aussitôt, sans repartager l'écran. La réunion terminée est
-enregistrée dans vos Téléchargements dès qu'elle est prête, chacune dans son propre fichier.
+enregistrée dès qu'elle est prête, dans son propre fichier : dans le dossier de l'emplacement si
+l'accès est donné, sinon dans vos Téléchargements.
 
 **Il manque des passages dans le transcript.**
 Regardez la ligne « Couverture » en haut du transcript : elle dit si toute la parole détectée a
@@ -621,7 +630,7 @@ et transmettez-le. Si le moteur échoue sur un passage, Lowsper le relance sur u
 sur l'écran de fin. Rien n'est perdu en silence.
 
 **Les boutons de la mini-fenêtre ne répondent pas.**
-Utilisez le bouton « Terminer la réunion » de la page principale de Lowsper : il fonctionne même si
+Utilisez le bouton « Terminer » de la page principale de Lowsper : il fonctionne même si
 la mini-fenêtre est bloquée. Le texte déjà transcrit n'est jamais perdu (il est proposé au
 lancement suivant si le navigateur se ferme).
 
@@ -638,7 +647,7 @@ quand même le texte en direct (en italique), puis le retranscrit précisément 
 Réglable dans paramètres : Économe, Équilibrée, Maximale.
 
 **Lowsper trouve trop ou pas assez d'intervenants.**
-Indiquez le nombre de personnes (vous compris) sur l'écran d'accueil, à côté du nom de la réunion :
+Indiquez le nombre de personnes (vous compris) dans les paramètres, onglet « Transcription » :
 c'est le réglage le plus fiable (2 pour un entretien en tête-à-tête). Sans indication, Lowsper estime lui-même le nombre de voix (12 au
 maximum). Deux voix très proches peuvent être regroupées : renommez-les à la fin de la réunion.
 

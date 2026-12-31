@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 import assert from 'node:assert/strict';
-import { entryName, selectFiles, zip } from '../release.mjs';
+import { entryName, packaged, selectFiles, zip } from '../release.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..');
@@ -92,6 +92,20 @@ await test('fichiers à la racine du zip, sans dossier en double après « Extra
     [],
     'aucun dossier Lowsper-X.Y.Z autour des fichiers'
   );
+});
+
+await test('README du paquet : aucun lien vers un fichier absent du zip', async () => {
+  for (const f of files.filter((x) => /^README.*\.md$/.test(x))) {
+    const text = packaged(f, await readFile(join(root, f)), files, 'v0.0.0').toString('utf8');
+    const links = [...text.matchAll(/\]\(([^)\s]+)\)/g)].map((m) => m[1]);
+    assert.deepEqual(
+      links.filter((l) => !/^https:|^#/.test(l) && !files.includes(l.split('#')[0])),
+      [],
+      f
+    );
+    assert.ok(links.includes('https://github.com/PercyaDJ/Lowsper/blob/v0.0.0/docs/guide.md'), f);
+    assert.ok(links.includes('SECURITY.md'), 'un fichier livré garde son lien local');
+  }
 });
 
 await test('le zip se relit à l’identique', async () => {

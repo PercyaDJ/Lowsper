@@ -35,8 +35,8 @@ Seule la dernière version publiée (voir `CHANGELOG.md`) reçoit des correctifs
   est une décision de l'utilisateur.
 - **Le stockage du navigateur.** La sauvegarde de secours du transcript et les empreintes vocales
   mémorisées y sont lisibles par toute personne ayant accès à la session.
-- **Ce que l'utilisateur fait du texte.** Le bouton « Obtenir un résumé » met le transcript dans
-  le presse-papiers. S'il est collé dans un service en ligne, il quitte le poste, par choix de
+- **Ce que l'utilisateur fait du texte.** « Obtenir un résumé » et « Copier le texte » mettent le
+  transcript dans le presse-papiers, « Copier le compte rendu » les phrases retenues. S'il est collé dans un service en ligne, il quitte le poste, par choix de
   l'utilisateur.
 - **Le modèle de langage du navigateur.** La sonde « IA intégrée » (expérimental) ne lit qu'une
   réunion fictive. Si l'utilisateur lance l'essai, le navigateur peut télécharger son propre

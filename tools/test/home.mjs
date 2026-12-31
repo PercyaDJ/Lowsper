@@ -209,6 +209,109 @@ await test('réunion interrompue : rouverte sur l’écran de fin, compte rendu 
   assert.equal(await page.isHidden('#recover'), true, 'déjà enregistrée : plus proposée');
 });
 
+// Une réunion courte, telle que la laisse le navigateur (meta : ce qui change d'un cas à l'autre)
+const leave = (meta) =>
+  page.evaluate((extra) => {
+    const L = window.Lowsper;
+    const startedAt = Date.UTC(2026, 9, 6, 9);
+    const t = new L.Transcript({ title: 'Point fictif', sources: ['me', 'others'], startedAt, ...extra });
+    const say = (source, start, text) =>
+      t.addSegment(source, { start, end: start + 5, speech: 5 }, { chunks: [{ from: 0, to: 5, text }] });
+    say('others', 5, 'Bon, on garde le tarif actuel.');
+    for (const l of t.lines) l.voice = 1;
+    say('me', 3000, 'Je relance le sponsor par écrit cette semaine.');
+    t.save();
+  }, meta);
+
+await test('navigateur fermé pendant la finalisation : la réunion est proposée, l’écran dit que la fin manque', async () => {
+  await leave({ endedAt: Date.UTC(2026, 9, 6, 10) });
+  await load();
+  assert.equal(await page.isHidden('#recover'), true, 'réunion terminée d’une ancienne version : déjà enregistrée');
+  await leave({ endedAt: Date.UTC(2026, 9, 6, 10), unsaved: true });
+  await load();
+  const file = page.waitForEvent('download');
+  await page.click('#recover-open');
+  await file;
+  await page.waitForSelector('#view-done:not([hidden])');
+  assert.match(await page.textContent('#done-info'), /60 min de réunion.*la fin peut manquer/);
+  assert.match(await page.textContent('#done-sub'), /60 minutes · 2 personnes/);
+  await page.waitForFunction(() => !window.LowsperApp.transcript.meta.unsaved);
+  await load();
+  assert.equal(await page.isHidden('#recover'), true);
+});
+
+await test('import interrompu : durée réelle et conseil de relancer le fichier', async () => {
+  await leave({ file: { name: 'dictaphone.mp3', size: 1, duration: 0 }, sources: ['others'] });
+  await load();
+  const file = page.waitForEvent('download');
+  await page.click('#recover-open');
+  const note = fs.readFileSync(await (await file).path(), 'utf8');
+  assert.match(note, /Durée\*\* : 50 min/);
+  assert.match(await page.textContent('#done-info'), /Import interrompu à 00:50:05 : relancez/);
+});
+
+await test('dossier de notes : retouche refusée signalée, jamais annoncée comme enregistrée', async () => {
+  await page.evaluate(() => {
+    const N = window.Lowsper.Notes;
+    window.__access = N.access;
+    N.access = async () => ({ state: 'accorde', kind: 'dossier', dir: {} });
+    window.__written = [];
+    N.writeNote = async (dir, name, content) => {
+      if (window.__refuse) throw new Error('disque plein');
+      window.__written.push(content);
+      return name;
+    };
+    Object.assign(window.LowsperApp.transcript.export, { where: 'dossier', folder: 'Notes', stale: false });
+  });
+  const leaving = () =>
+    page.evaluate(() => {
+      const e = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(e);
+      return e.defaultPrevented;
+    });
+  assert.equal(await leaving(), false);
+  await page.click('#done-cr-list li:first-child .linkish');
+  assert.equal(await leaving(), true, 'écriture encore en attente');
+  await page.waitForFunction(() => window.__written.length === 1);
+  await page.waitForFunction(() => !window.LowsperApp.transcript.export.stale);
+  assert.equal(await page.textContent('#saved-title'), 'Note enregistrée');
+  await page.evaluate(() => (window.__refuse = true));
+  await page.click('#cr-undo');
+  await page.waitForFunction(() => /disque plein/.test(document.getElementById('export-info').textContent));
+  assert.equal(await page.textContent('#saved-title'), 'Retouches pas encore enregistrées');
+  assert.doesNotMatch(await page.textContent('#export-info'), /Vos modifications y sont ajoutées/);
+  assert.equal(await leaving(), true);
+  // « Enregistrer une copie » : la version à jour, et plus rien à signaler
+  const copy = page.waitForEvent('download');
+  await page.click('#export-copy');
+  await copy;
+  await page.waitForFunction(() => document.getElementById('saved-title').textContent === 'Note enregistrée');
+  await page.click('#done-cr-list li:first-child .linkish');
+  assert.equal(await page.textContent('#saved-title'), 'Retouches pas encore enregistrées');
+  const again = page.waitForEvent('download');
+  await page.evaluate(() => document.getElementById('download').click());
+  await again;
+  assert.equal(await page.textContent('#saved-title'), 'Note enregistrée');
+  assert.equal(await leaving(), false);
+});
+
+await test('nouvelle version sans modèle : la réunion interrompue se relit, puis retour à l’installation', async () => {
+  await leave({});
+  const bare = await context.newPage();
+  bare.on('pageerror', (e) => errors.push(e.message));
+  await bare.goto(url);
+  await bare.waitForSelector('#view-install:not([hidden])');
+  const file = bare.waitForEvent('download');
+  await bare.click('#recover-open');
+  await file;
+  await bare.waitForSelector('#view-done:not([hidden])');
+  await bare.click('#again');
+  await bare.waitForSelector('#view-install:not([hidden])');
+  assert.equal(await bare.isHidden('#view-idle'), true);
+  await bare.close();
+  await load();
+});
+
 await test('« Nouvel emplacement… » : un nouvel emplacement, sa page ouverte dans les paramètres', async () => {
   await page.click('#place-btn');
   await page.click('#place-list [role="menuitem"]');

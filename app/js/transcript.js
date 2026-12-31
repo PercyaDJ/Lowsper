@@ -14,6 +14,8 @@
 
   const Lowsper = (window.Lowsper = window.Lowsper || {});
   const STORAGE_KEY = 'lowsper.session.v1';
+  // Réunion précédente, encore en finalisation pendant que la suivante est enregistrée (§75)
+  const PREVIOUS_KEY = 'lowsper.session.precedente.v1';
 
   // Libellés des deux sources, dans la langue de la note (i18n.js)
   const SPEAKER_KEYS = { me: 'note.me', others: 'note.others' };
@@ -771,11 +773,15 @@
       out.push(tl('note.language', { lang: spoken }));
       out.push(tl('note.model', { model: m.model || 'Whisper' }));
       const cov = this.coverageSummary();
-      if (cov.speech > 0) {
+      if (m.interrupted) out.push(tl('note.interrupted'));
+      if (cov.speech > 0 && !(m.interrupted && cov.missing < 1)) {
         out.push(
           cov.missing < 1
             ? tl('note.coverageAll')
-            : tl('note.coverage', { pct: Math.round(cov.ratio * 100), missing: fmtDur(cov.missing) })
+            : tl((m.gaps || []).length ? 'note.coverage' : 'note.coverageUnmarked', {
+                pct: Math.round(cov.ratio * 100),
+                missing: fmtDur(cov.missing),
+              })
         );
       }
       if (m.recovered >= 1) out.push(tl('note.recovered', { dur: fmtDur(m.recovered) }));
@@ -981,26 +987,60 @@
     // --- Sauvegarde locale (survit à un plantage ou une fermeture accidentelle) ---
 
     save() {
-      // Deux réunions enchaînées : seule la réunion en cours est gardée pour la récupération
-      if (Transcript.current && Transcript.current !== this) return;
+      // Deux réunions enchaînées : la réunion en cours, et la précédente tant que sa note n'est pas
+      // enregistrée
+      const other = Transcript.current && Transcript.current !== this;
+      if (other && !this.meta.unsaved) return;
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ meta: this.meta, lines: this.lines }));
+        localStorage.setItem(
+          other ? PREVIOUS_KEY : STORAGE_KEY,
+          JSON.stringify({ meta: this.meta, lines: this.lines })
+        );
       } catch {}
     }
 
-    static clearSaved() {
+    /** Réunion terminée, note pas encore enregistrée : à proposer si le navigateur se ferme d'ici là. */
+    markUnsaved() {
+      this.meta.unsaved = true;
+      this.save();
+    }
+
+    /** Note enregistrée : la réunion n'est plus à reprendre au prochain lancement. */
+    markSaved() {
+      delete this.meta.unsaved;
+      this.save();
+      Transcript.forget(PREVIOUS_KEY, this);
+    }
+
+    /** Efface la sauvegarde de la réunion en cours, ou celle du transcript donné. */
+    static clearSaved(t) {
+      if (t) for (const key of [STORAGE_KEY, PREVIOUS_KEY]) Transcript.forget(key, t);
+      else Transcript.forget(STORAGE_KEY);
+    }
+
+    static forget(key, t) {
       try {
-        localStorage.removeItem(STORAGE_KEY);
+        if (t && JSON.parse(localStorage.getItem(key)).meta.startedAt !== t.meta.startedAt) return;
+        localStorage.removeItem(key);
       } catch {}
     }
 
-    /** Session non terminée (endedAt vide) trouvée au démarrage, sinon null. */
+    /**
+     * Session trouvée au démarrage dont la note n'a pas été enregistrée, sinon null : réunion non
+     * terminée (endedAt vide), ou terminée mais fermée avant la note (unsaved). Une sauvegarde
+     * terminée d'une version antérieure à la 4.11 n'a pas ce marqueur : elle n'est pas reproposée.
+     */
     static loadUnfinished() {
+      return Transcript.loadFrom(STORAGE_KEY) || Transcript.loadFrom(PREVIOUS_KEY);
+    }
+
+    static loadFrom(key) {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(key);
         if (!raw) return null;
         const data = JSON.parse(raw);
-        if (!data || !data.meta || data.meta.endedAt || !data.lines || !data.lines.length) return null;
+        if (!data || !data.meta || !data.lines || !data.lines.length) return null;
+        if (data.meta.endedAt && !data.meta.unsaved) return null;
         // Session sauvegardée par une version sans langue de note : elle était en français
         if (!data.meta.noteLang) data.meta.noteLang = 'fr';
         const t = new Transcript(data.meta);

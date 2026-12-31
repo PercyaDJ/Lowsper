@@ -35,6 +35,20 @@ export function selectFiles(tracked) {
     .sort();
 }
 
+// Les README renvoient à des fichiers absents du paquet (docs/, hub/, AGENTS.md) : dans le zip, ces
+// liens mènent à la version publiée, sur GitHub. Les autres fichiers sont copiés tels quels.
+const REPO = 'https://github.com/PercyaDJ/Lowsper';
+export function packaged(file, data, files, tag) {
+  if (!/^README.*\.md$/.test(file)) return data;
+  return Buffer.from(
+    data.toString('utf8').replace(/(!?)\[([^\]]*)\]\((?!https?:|#)([^)\s]+)\)/g, (all, image, text, target) => {
+      if (files.includes(target.split('#')[0])) return all;
+      return `${image}[${text}](${REPO}/${image ? 'raw' : 'blob'}/${tag}/${target})`;
+    }),
+    'utf8'
+  );
+}
+
 // Nom de chaque fichier dans le zip : à la racine, sans dossier « Lowsper-X.Y.Z/ » autour.
 // « Extraire tout » de Windows crée déjà un dossier du nom du zip : avec un dossier de plus dans
 // le zip, on obtenait Lowsper-X.Y.Z\Lowsper-X.Y.Z\Lowsper.html (decision.md §45).
@@ -96,7 +110,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const files = selectFiles(tracked);
   const base = `Lowsper-${version}`;
   const entries = [];
-  for (const f of files) entries.push({ name: entryName(f), data: await readFile(join(root, f)) });
+  for (const f of files)
+    entries.push({ name: entryName(f), data: packaged(f, await readFile(join(root, f)), files, 'v' + version) });
   const archive = zip(entries);
   const dist = join(here, 'dist');
   await mkdir(dist, { recursive: true });

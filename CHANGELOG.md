@@ -13,6 +13,11 @@ Les détails techniques et les mesures sont dans `decision.md`.
 
 ## [Non publié]
 
+## [4.11.0] - 2026-12-31
+
+Le compte rendu se relit et se corrige sur l'écran de fin. Rien à faire en passant à cette version : copiez
+`app\models`, `app\reglages.txt` et `Notes` comme d'habitude. Le Hub, dans `hub/`, ne fait pas partie du paquet.
+
 ### Ajouté
 - **Lowsper Hub**, dans `hub/` : un service auto-hébergé, séparé de la page, qui transforme une
   réunion (son, note Lowsper, export Meetily) en décisions, actions, risques et questions à valider,
@@ -30,6 +35,10 @@ Les détails techniques et les mesures sont dans `decision.md`.
   Téléchargements, l'écran dit quand elle n'a pas vos dernières retouches et en propose une copie à jour.
 - **Une réunion interrompue se rouvre sur l'écran de fin** (« Relire et enregistrer la note ») ; les passages restés en
   version rapide sont comptés à l'écran et dans la note.
+- **Compte rendu : plus de phrases repérées dans une conversation naturelle** (« il faut que je les rappelle », « tant pis
+  pour le parking », « je les monte la semaine du 12 »). Sur des réunions
+  fictives jamais vues : 41 éléments sur 88 au lieu de 35, mais une phrase retenue sur trois l'est à tort (moins de
+  trois sur dix avant). Relire reste nécessaire (decision.md §74).
 - Hub : **relecture en une page**, passages peut-être oubliés, texte corrigeable (l'original est gardé),
   fiches modifiables, reportables et retirables, réunion supprimée avec ses fiches (sauf celles retouchées à
   la main), export d'une réunion (texte, notes, texte d'origine) ou d'un espace, import de sous-titres (.vtt, .srt) et de texte, moments marqués pendant
@@ -50,8 +59,6 @@ Les détails techniques et les mesures sont dans `decision.md`.
 - Agent Lysbor mis à jour par son éditeur (version du 3 décembre 2026) : le suivi des
   vulnérabilités s'arrêtait sur l'empreinte figée. Nouveau script relu en entier, empreinte
   remplacée après accord du mainteneur (decision.md §59). Rien ne change pour l'utilisateur.
-
-### Sécurité
 - Outils de développement : `semver` 7.8.5 vers 7.8.6 (CVE-2026-137201, déni de service par
   expression régulière, plan de correction Lysbor). Dépendance indirecte de `sharp` et
   `global-agent`, utilisés seulement pour construire et tester : rien ne change pour l'utilisateur.

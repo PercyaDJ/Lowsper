@@ -719,7 +719,7 @@
     'import.cancel': 'Annuler',
     'import.cancelling': 'Annulation…',
     'import.privacy':
-      "Chaque transcript est enregistré dans vos Téléchargements dès que son fichier est terminé. Le son n'est jamais écrit sur le disque : il est lu par morceaux depuis votre fichier, puis oublié.",
+      "Chaque transcript est enregistré dès que son fichier est terminé, dans le dossier de l'emplacement choisi ou, à défaut, dans vos Téléchargements. Le son n'est jamais écrit sur le disque : il est lu par morceaux depuis votre fichier, puis oublié.",
     'import.status.waiting': 'en attente',
     'import.status.cancelled': 'annulé',
     'import.status.running': 'en cours',
@@ -799,7 +799,7 @@
     'done.saveCopySub': 'Dans votre dossier Téléchargements.',
     'done.fixOpen': 'Corriger un mot mal reconnu',
     'done.copied': 'Copié dans le presse-papiers.',
-    'done.finished': 'Réunions précédentes de cette session (déjà dans vos Téléchargements) :',
+    'done.finished': 'Réunions précédentes de cette session (note déjà enregistrée) :',
     'done.downloadAgain': 'Télécharger à nouveau',
     'done.retry': 'Réessayer ces passages',
     'done.fixer': 'Corriger un mot mal reconnu, partout et pour les prochaines réunions',
@@ -818,6 +818,10 @@
     'done.meeting': (v) => `${v.min} min de réunion, ${v.n} intervention${s(v.n)}.`,
     'done.file': (v) => `Fichier « ${v.name} » : ${v.dur} d'enregistrement, ${v.n} intervention${s(v.n)}.`,
     'done.allCovered': ' Toute la parole détectée a été transcrite.',
+    'done.interrupted': (v) =>
+      ' Réunion interrompue : la fin peut manquer' +
+      (v.missing ? `, et ${v.missing} s de parole n’ont pas été transcrites.` : '.'),
+    'done.fileInterrupted': ' Import interrompu à {at} : relancez ce fichier pour avoir la suite.',
     'done.recovered': ' (dont {s} s rattrapées en fin de réunion).',
     'done.echo': (v) => ` ${v.n} phrase${s(v.n)} du micro retirée${s(v.n)} : écho des haut-parleurs, pas votre voix.`,
     'done.filesFailed': (v) => ` ${v.n} fichier${s(v.n)} non transcrit${s(v.n)} : ${v.list}`,
@@ -844,6 +848,7 @@
         : 'Mot absent de ce transcript. ') + 'Correction retenue pour les prochaines réunions.',
     'export.folder':
       'Dans le dossier « {folder} » (emplacement « {profile} ») : {file}. Vos modifications y sont ajoutées (dernière : {at}).',
+    'export.folderStale': 'Dans le dossier « {folder} » : {file}.',
     'export.downloads': 'Dans vos Téléchargements : {file}.',
     'export.stale': ' Ce fichier ne contient pas vos dernières retouches.',
     'export.copy': 'Enregistrer une copie à jour',
@@ -888,6 +893,9 @@
     'note.coverageAll': '- **Couverture** : toute la parole détectée a été transcrite',
     'note.coverage':
       "- **Couverture** : {pct} % de la parole détectée transcrite ; {missing} de parole n'ont pas pu l'être (passages signalés ci-dessous)",
+    'note.coverageUnmarked':
+      "- **Couverture** : {pct} % de la parole détectée transcrite ; {missing} de parole n'ont pas pu l'être",
+    'note.interrupted': '- **Interruption** : le navigateur a été fermé avant la note, la fin peut manquer',
     'note.quick':
       '- **Version rapide** : {n} passage(s) transcrit(s) en mode rapide, moins précis (réunion interrompue)',
     'note.recovered': '- **Rattrapage** : {dur} de parole manquée en direct, retrouvée et transcrite en fin de réunion',
@@ -1638,7 +1646,7 @@
     'import.cancel': 'Cancel',
     'import.cancelling': 'Cancelling…',
     'import.privacy':
-      'Each transcript is saved to your Downloads as soon as its file is done. The sound is never written to the disk: it is read in pieces from your file, then forgotten.',
+      'Each transcript is saved as soon as its file is done, in the folder of the chosen place or, failing that, in your Downloads. The sound is never written to the disk: it is read in pieces from your file, then forgotten.',
     'import.status.waiting': 'waiting',
     'import.status.cancelled': 'cancelled',
     'import.status.running': 'in progress',
@@ -1716,7 +1724,7 @@
     'done.saveCopySub': 'In your Downloads folder.',
     'done.fixOpen': 'Fix a misheard word',
     'done.copied': 'Copied to the clipboard.',
-    'done.finished': 'Earlier meetings of this session (already in your Downloads):',
+    'done.finished': 'Earlier meetings of this session (note already saved):',
     'done.downloadAgain': 'Download again',
     'done.retry': 'Try these passages again',
     'done.fixer': 'Fix a misheard word, everywhere and for the next meetings',
@@ -1733,6 +1741,10 @@
     'done.meeting': (v) => `${v.min} min meeting, ${v.n} turn${sEn(v.n)}.`,
     'done.file': (v) => `File “${v.name}”: ${v.dur} of recording, ${v.n} turn${sEn(v.n)}.`,
     'done.allCovered': ' All detected speech was transcribed.',
+    'done.interrupted': (v) =>
+      ' Interrupted meeting: the end may be missing' +
+      (v.missing ? `, and ${v.missing} s of speech were not transcribed.` : '.'),
+    'done.fileInterrupted': ' Import interrupted at {at}: import this file again to get the rest.',
     'done.recovered': ' (including {s} s caught up at the end of the meeting).',
     'done.echo': (v) => ` ${v.n} microphone sentence${sEn(v.n)} removed: echo from the speakers, not your voice.`,
     'done.filesFailed': (v) => ` ${v.n} file${sEn(v.n)} not transcribed: ${v.list}`,
@@ -1756,6 +1768,7 @@
         ? `${v.n} replacement${sEn(v.n)} in this transcript (download the file again). `
         : 'Word not found in this transcript. ') + 'Fix kept for the next meetings.',
     'export.folder': 'In the folder “{folder}” (place “{profile}”): {file}. Your changes are added to it (last: {at}).',
+    'export.folderStale': 'In the folder “{folder}”: {file}.',
     'export.downloads': 'In your Downloads: {file}.',
     'export.stale': ' This file does not contain your latest changes.',
     'export.copy': 'Save an up-to-date copy',
@@ -1799,6 +1812,8 @@
     'note.coverageAll': '- **Coverage**: all detected speech was transcribed',
     'note.coverage':
       '- **Coverage**: {pct}% of detected speech transcribed; {missing} of speech could not be (passages marked below)',
+    'note.coverageUnmarked': '- **Coverage**: {pct}% of detected speech transcribed; {missing} of speech could not be',
+    'note.interrupted': '- **Interruption**: the browser was closed before the note, the end may be missing',
     'note.quick': '- **Quick version**: {n} passage(s) transcribed in quick mode, less accurate (interrupted meeting)',
     'note.recovered': '- **Catch-up**: {dur} of speech missed live, found and transcribed at the end of the meeting',
     'note.glossary': '- **Reference vocabulary** (expected acronyms and names): {glossary}',
