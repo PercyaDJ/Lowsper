@@ -1,0 +1,897 @@
+{
+ "about": "Réunions entièrement fictives, écrites et étiquetées sans connaître l'outil évalué. Jeu : reglage.",
+ "meetings": [
+  {
+   "id": "r-fr-1",
+   "lang": "fr",
+   "title": "Coopérative de livraison à vélo, point du lundi",
+   "lines": [
+    {
+     "who": "Maëlou",
+     "text": "Bon, tout le monde est là ? Il manque Tibère mais il a crevé, il arrive."
+    },
+    {
+     "who": "Osmin",
+     "text": "Il a crevé, le comble pour un mécano."
+    },
+    {
+     "who": "Maëlou",
+     "text": "Oui bon. Euh, je commence par les vélos cargo parce que c'est le plus chaud. On en a deux sur cinq à l'arrêt, là."
+    },
+    {
+     "who": "Solveig",
+     "text": "Trois. Le vert, depuis samedi, il freine plus de l'arrière."
+    },
+    {
+     "who": "Maëlou",
+     "text": "Ah. Trois, d'accord."
+    },
+    {
+     "who": "Osmin",
+     "text": "Moi je l'ai pris vendredi, il allait encore, enfin, il couinait."
+    },
+    {
+     "who": "Solveig",
+     "text": "Ouais ben il couine plus, il freine plus. Franchement, avec la descente du marché, si quelqu'un le prend sans savoir, on va au carton."
+    },
+    {
+     "who": "Maëlou",
+     "text": "Bon, le vert, personne n'y touche tant que Tibère l'a pas vu. Voilà."
+    },
+    {
+     "who": "Osmin",
+     "text": "On met un mot dessus ?"
+    },
+    {
+     "who": "Solveig",
+     "text": "J'irai accrocher une étiquette en sortant."
+    },
+    {
+     "who": "Maëlou",
+     "text": "Parfait. Et du coup pour les tournées du matin, à deux cargos, comment on s'en sort ?"
+    },
+    {
+     "who": "Osmin",
+     "text": "L'an dernier on avait loué, tu te rappelles, on avait décidé ça en catastrophe et ça nous avait coûté un bras."
+    },
+    {
+     "who": "Maëlou",
+     "text": "Oui, non, on va pas refaire ça."
+    },
+    {
+     "who": "Tibère",
+     "text": "Salut, désolé. J'ai les mains dégueulasses, je serre pas."
+    },
+    {
+     "who": "Maëlou",
+     "text": "Tibère, le vert, t'en as pour combien de temps ?"
+    },
+    {
+     "who": "Tibère",
+     "text": "Si c'est les plaquettes, une heure. Si c'est l'étrier, ben, faut la pièce, et là c'est, je sais pas, dix jours ? Je le démonte cet après-midi, je vous dirai."
+    },
+    {
+     "who": "Solveig",
+     "text": "On pourrait décaler les paniers de légumes au mardi, sinon, non ?"
+    },
+    {
+     "who": "Osmin",
+     "text": "Les gens vont râler. Et puis la salade du mardi, bof."
+    },
+    {
+     "who": "Solveig",
+     "text": "Je disais ça comme ça."
+    },
+    {
+     "who": "Maëlou",
+     "text": "Non, moi je préférerais qu'on fasse deux départs, sept heures et neuf heures, avec les mêmes vélos."
+    },
+    {
+     "who": "Osmin",
+     "text": "Neuf heures ça me va. Sept, c'est pas moi, je dépose le petit."
+    },
+    {
+     "who": "Solveig",
+     "text": "Je peux faire sept."
+    },
+    {
+     "who": "Maëlou",
+     "text": "Eh ben on part là-dessus, deux départs jusqu'à ce que les cargos reviennent. Osmin, tu peux prévenir la boulangerie que ça passera plus tard ?"
+    },
+    {
+     "who": "Osmin",
+     "text": "Ouais, je les vois demain de toute façon."
+    },
+    {
+     "who": "Tibère",
+     "text": "Au fait, on a encore le chargeur qui chauffe, là, celui du fond."
+    },
+    {
+     "who": "Maëlou",
+     "text": "Encore ? Je croyais que c'était réglé."
+    },
+    {
+     "who": "Tibère",
+     "text": "J'avais changé la prise en octobre. Mais il chauffe quand même. Moi ça me plaît pas de laisser ça branché la nuit à côté des cartons, hein."
+    },
+    {
+     "who": "Solveig",
+     "text": "Ah ouais, non, moi non plus."
+    },
+    {
+     "who": "Maëlou",
+     "text": "Ben, on charge plus la nuit sur celui-là, point. Le jour seulement, quand y a quelqu'un."
+    },
+    {
+     "who": "Osmin",
+     "text": "Et l'assurance, elle couvre, si jamais ça crame ?"
+    },
+    {
+     "who": "Maëlou",
+     "text": "Alors ça… aucune idée. Bref, autre chose, le nouveau, Anselme, il commence jeudi."
+    },
+    {
+     "who": "Tibère",
+     "text": "Il sait rouler avec un cargo, au moins ?"
+    },
+    {
+     "who": "Maëlou",
+     "text": "Il a dit que oui. Enfin moi aussi au début j'avais dit que oui, et j'ai fini dans une haie."
+    },
+    {
+     "who": "Solveig",
+     "text": "J'ai la photo !"
+    },
+    {
+     "who": "Osmin",
+     "text": "Je le prends avec moi les deux premiers jours, si tu veux."
+    },
+    {
+     "who": "Maëlou",
+     "text": "Je veux bien, oui. Et son casque, on lui en fournit un, ou il vient avec le sien ?"
+    },
+    {
+     "who": "Tibère",
+     "text": "Y en a un au local mais il est de l'époque de Vercingétorix. Faudrait que quelqu'un en rachète un avant jeudi, allez, je m'y colle."
+    },
+    {
+     "who": "Maëlou",
+     "text": "Super. Ah et dernière chose, la prime de pluie, on la garde l'hiver prochain ou pas ?"
+    },
+    {
+     "who": "Solveig",
+     "text": "Aïe. Ça, à dix heures du matin…"
+    },
+    {
+     "who": "Maëlou",
+     "text": "Ouais, on en reparlera quand j'aurai les comptes. Allez, au boulot."
+    }
+   ],
+   "items": [
+    {
+     "line": 6,
+     "text": "Franchement, avec la descente du marché, si quelqu'un le prend sans savoir, on va au carton.",
+     "type": "risk"
+    },
+    {
+     "line": 7,
+     "text": "Bon, le vert, personne n'y touche tant que Tibère l'a pas vu.",
+     "type": "decision"
+    },
+    {
+     "line": 9,
+     "text": "J'irai accrocher une étiquette en sortant.",
+     "type": "action"
+    },
+    {
+     "line": 15,
+     "text": "Je le démonte cet après-midi, je vous dirai.",
+     "type": "action"
+    },
+    {
+     "line": 21,
+     "text": "Je peux faire sept.",
+     "type": "action"
+    },
+    {
+     "line": 22,
+     "text": "Eh ben on part là-dessus, deux départs jusqu'à ce que les cargos reviennent.",
+     "type": "decision"
+    },
+    {
+     "line": 22,
+     "text": "Osmin, tu peux prévenir la boulangerie que ça passera plus tard ?",
+     "type": "action"
+    },
+    {
+     "line": 26,
+     "text": "Moi ça me plaît pas de laisser ça branché la nuit à côté des cartons, hein.",
+     "type": "risk"
+    },
+    {
+     "line": 28,
+     "text": "Ben, on charge plus la nuit sur celui-là, point.",
+     "type": "decision"
+    },
+    {
+     "line": 29,
+     "text": "Et l'assurance, elle couvre, si jamais ça crame ?",
+     "type": "question"
+    },
+    {
+     "line": 34,
+     "text": "Je le prends avec moi les deux premiers jours, si tu veux.",
+     "type": "action"
+    },
+    {
+     "line": 36,
+     "text": "Faudrait que quelqu'un en rachète un avant jeudi, allez, je m'y colle.",
+     "type": "action"
+    },
+    {
+     "line": 37,
+     "text": "Ah et dernière chose, la prime de pluie, on la garde l'hiver prochain ou pas ?",
+     "type": "question"
+    }
+   ]
+  },
+  {
+   "id": "r-fr-2",
+   "lang": "fr",
+   "title": "Cabinet comptable, changement du logiciel de paie",
+   "lines": [
+    {
+     "who": "Hermance",
+     "text": "Alors, je partage pas mon écran parce que la dernière fois vous avez vu ma liste de courses. Bref. La bascule du logiciel de paie. On en est où, Philomène ?"
+    },
+    {
+     "who": "Philomène",
+     "text": "Ben j'ai repris quarante-deux dossiers sur soixante. Euh, les dix-huit qui restent, c'est les pénibles. Les restaurants, surtout."
+    },
+    {
+     "who": "Lubin",
+     "text": "Les extras, les coupures, tout ça."
+    },
+    {
+     "who": "Philomène",
+     "text": "Voilà. Et puis y a les compteurs de congés, l'export les arrondit. J'ai trouvé un écart d'une demi-journée sur trois salariés."
+    },
+    {
+     "who": "Hermance",
+     "text": "Ah, c'est embêtant."
+    },
+    {
+     "who": "Philomène",
+     "text": "C'est pas énorme, mais si on s'en rend compte après les bulletins de janvier, on va passer le mois à faire des rectificatifs."
+    },
+    {
+     "who": "Lubin",
+     "text": "On avait eu le même coup en 2019 avec l'ancien outil. J'avais refait tous les bulletins à la main, je vous raconte pas le week-end."
+    },
+    {
+     "who": "Hermance",
+     "text": "Est-ce qu'on repousse la bascule ? Je pose la question."
+    },
+    {
+     "who": "Philomène",
+     "text": "D'un mois ? Moi ça me soulagerait. Mais on repaie l'ancien."
+    },
+    {
+     "who": "Lubin",
+     "text": "Combien ?"
+    },
+    {
+     "who": "Hermance",
+     "text": "Dans les quatre cents, je crois. C'est rien à côté des rectificatifs."
+    },
+    {
+     "who": "Lubin",
+     "text": "Sinon on bascule les simples en janvier et les restaurants plus tard."
+    },
+    {
+     "who": "Philomène",
+     "text": "Ah oui, ça, ça m'irait bien."
+    },
+    {
+     "who": "Hermance",
+     "text": "Mmh. Deux outils en parallèle, ça vous fait pas peur ?"
+    },
+    {
+     "who": "Lubin",
+     "text": "Un mois, non."
+    },
+    {
+     "who": "Hermance",
+     "text": "Bon, allez, les simples en janvier, les restaurants en février. Je vois avec l'éditeur pour prolonger la licence."
+    },
+    {
+     "who": "Philomène",
+     "text": "Et moi, pour les congés, je vais pointer tous les compteurs un par un d'ici le quinze. J'ai pas mieux."
+    },
+    {
+     "who": "Lubin",
+     "text": "Tout seule ? Tu veux un coup de main ?"
+    },
+    {
+     "who": "Philomène",
+     "text": "Je dis pas non."
+    },
+    {
+     "who": "Lubin",
+     "text": "File-moi les lettres A à H, je les ferai entre midi et deux."
+    },
+    {
+     "who": "Hermance",
+     "text": "Vous êtes des amours. Ensuite, euh, les accès. Qui a les droits d'administrateur, là, aujourd'hui ?"
+    },
+    {
+     "who": "Philomène",
+     "text": "Toi, moi, et… le stagiaire."
+    },
+    {
+     "who": "Hermance",
+     "text": "Comment ça, le stagiaire ?"
+    },
+    {
+     "who": "Philomène",
+     "text": "C'était pour l'import, il avait fallu lui ouvrir, et puis après, ben, on a oublié."
+    },
+    {
+     "who": "Hermance",
+     "text": "Ah non non non. L'admin c'est nous deux et personne d'autre."
+    },
+    {
+     "who": "Philomène",
+     "text": "Je lui retire ça tout à l'heure."
+    },
+    {
+     "who": "Lubin",
+     "text": "Il a vu les salaires, du coup ?"
+    },
+    {
+     "who": "Hermance",
+     "text": "J'en sais rien. J'espère pas. Il est gentil, mais bon."
+    },
+    {
+     "who": "Lubin",
+     "text": "Et est-ce qu'il faut le déclarer à quelqu'un, ce genre de truc ?"
+    },
+    {
+     "who": "Hermance",
+     "text": "Pff. Bonne question. Franchement je sais pas."
+    },
+    {
+     "who": "Philomène",
+     "text": "Et pour les clients, on leur dit quoi ? Le bulletin va changer de tête, ils vont appeler."
+    },
+    {
+     "who": "Lubin",
+     "text": "On pourrait faire une petite vidéo."
+    },
+    {
+     "who": "Hermance",
+     "text": "Une vidéo, avec quel temps ? Non, un courrier d'une page, ça suffira largement."
+    },
+    {
+     "who": "Lubin",
+     "text": "Je peux l'écrire, enfin, si Philomène relit, parce que moi l'orthographe…"
+    },
+    {
+     "who": "Philomène",
+     "text": "Vendu."
+    },
+    {
+     "who": "Hermance",
+     "text": "Reste le coffre-fort numérique. On le propose à tous les clients ou juste à ceux qui demandent ? Je suis partagée."
+    },
+    {
+     "who": "Lubin",
+     "text": "Moi j'attendrais de voir si ça plante."
+    },
+    {
+     "who": "Hermance",
+     "text": "Oui, on verra. Ce qui m'inquiète plus, c'est que Philomène est la seule à savoir faire tourner l'import, et elle part en congé le vingt."
+    }
+   ],
+   "items": [
+    {
+     "line": 5,
+     "text": "C'est pas énorme, mais si on s'en rend compte après les bulletins de janvier, on va passer le mois à faire des rectificatifs.",
+     "type": "risk"
+    },
+    {
+     "line": 15,
+     "text": "Bon, allez, les simples en janvier, les restaurants en février.",
+     "type": "decision"
+    },
+    {
+     "line": 15,
+     "text": "Je vois avec l'éditeur pour prolonger la licence.",
+     "type": "action"
+    },
+    {
+     "line": 16,
+     "text": "Et moi, pour les congés, je vais pointer tous les compteurs un par un d'ici le quinze.",
+     "type": "action"
+    },
+    {
+     "line": 19,
+     "text": "File-moi les lettres A à H, je les ferai entre midi et deux.",
+     "type": "action"
+    },
+    {
+     "line": 24,
+     "text": "L'admin c'est nous deux et personne d'autre.",
+     "type": "decision"
+    },
+    {
+     "line": 25,
+     "text": "Je lui retire ça tout à l'heure.",
+     "type": "action"
+    },
+    {
+     "line": 26,
+     "text": "Il a vu les salaires, du coup ?",
+     "type": "question"
+    },
+    {
+     "line": 28,
+     "text": "Et est-ce qu'il faut le déclarer à quelqu'un, ce genre de truc ?",
+     "type": "question"
+    },
+    {
+     "line": 32,
+     "text": "Non, un courrier d'une page, ça suffira largement.",
+     "type": "decision"
+    },
+    {
+     "line": 33,
+     "text": "Je peux l'écrire, enfin, si Philomène relit, parce que moi l'orthographe…",
+     "type": "action"
+    },
+    {
+     "line": 35,
+     "text": "On le propose à tous les clients ou juste à ceux qui demandent ?",
+     "type": "question"
+    },
+    {
+     "line": 37,
+     "text": "Ce qui m'inquiète plus, c'est que Philomène est la seule à savoir faire tourner l'import, et elle part en congé le vingt.",
+     "type": "risk"
+    }
+   ]
+  },
+  {
+   "id": "r-en-1",
+   "lang": "en",
+   "title": "Community radio station, programme meeting",
+   "lines": [
+    {
+     "who": "Quillon",
+     "text": "Okay, is this thing recording? Red light. Good. Right, who's got the schedule?"
+    },
+    {
+     "who": "Isaura",
+     "text": "Me, but it's the old one. The new one's on the laptop that won't start."
+    },
+    {
+     "who": "Quillon",
+     "text": "Okay so, the Sunday slot. Orrin's stepping down, he's told me, he's told everyone basically."
+    },
+    {
+     "who": "Bexley",
+     "text": "He told my mum at the shop."
+    },
+    {
+     "who": "Quillon",
+     "text": "Right. So we've got two hours from ten. Any ideas?"
+    },
+    {
+     "who": "Isaura",
+     "text": "We could do a phone-in. Or like, gardening?"
+    },
+    {
+     "who": "Bexley",
+     "text": "We tried gardening. We had, what, four listeners and one of them was the host."
+    },
+    {
+     "who": "Isaura",
+     "text": "Fair."
+    },
+    {
+     "who": "Quillon",
+     "text": "What about giving it to the sixth formers? They've been asking since spring."
+    },
+    {
+     "who": "Bexley",
+     "text": "Live? On a Sunday? Hmm. If one of them swears on air we could get a complaint, and we've already had one this year."
+    },
+    {
+     "who": "Quillon",
+     "text": "That was you, Bexley."
+    },
+    {
+     "who": "Bexley",
+     "text": "That was me, yes."
+    },
+    {
+     "who": "Isaura",
+     "text": "So have them record it, then it goes out Sunday. Somebody listens to it first."
+    },
+    {
+     "who": "Quillon",
+     "text": "Yeah, that, that works for me. Bexley?"
+    },
+    {
+     "who": "Bexley",
+     "text": "Fine by me."
+    },
+    {
+     "who": "Quillon",
+     "text": "Alright, the sixth formers get Sundays, pre-recorded."
+    },
+    {
+     "who": "Isaura",
+     "text": "I'll drop their teacher a line tonight. She'll be over the moon."
+    },
+    {
+     "who": "Quillon",
+     "text": "Lovely. Who's gonna listen to it beforehand, though?"
+    },
+    {
+     "who": "Bexley",
+     "text": "Oh go on, I can sit through it on Saturdays, I'm here anyway."
+    },
+    {
+     "who": "Quillon",
+     "text": "Cheers. Next, the transmitter. Um. So the engineer came, and he did the sort of whistle, you know, the builder's whistle."
+    },
+    {
+     "who": "Isaura",
+     "text": "Oh no."
+    },
+    {
+     "who": "Quillon",
+     "text": "Yeah. He reckons the cooling fan's on its last legs, and if it goes we're off air till a part turns up. Could be weeks."
+    },
+    {
+     "who": "Bexley",
+     "text": "So replace the fan?"
+    },
+    {
+     "who": "Quillon",
+     "text": "It's three hundred and eighty quid. We've got, Isaura, what have we got?"
+    },
+    {
+     "who": "Isaura",
+     "text": "About eleven hundred. But six of that is the music licence, in March."
+    },
+    {
+     "who": "Bexley",
+     "text": "If we'd bought the spare back when I said, but anyway."
+    },
+    {
+     "who": "Quillon",
+     "text": "You did say. I think we just have to, don't we? I don't love it."
+    },
+    {
+     "who": "Isaura",
+     "text": "No, better that than dead air. Let's get the fan."
+    },
+    {
+     "who": "Quillon",
+     "text": "Okay, I'll ring him back and get it ordered."
+    },
+    {
+     "who": "Bexley",
+     "text": "We could do a sponsored thing. Twenty-four hours non-stop. I'd do the night bit."
+    },
+    {
+     "who": "Isaura",
+     "text": "You'd fall asleep by two."
+    },
+    {
+     "who": "Quillon",
+     "text": "Um, what else. The laptop. Isaura, is everything on there? Like, the jingles, the archive?"
+    },
+    {
+     "who": "Isaura",
+     "text": "The jingles are on the stick. The archive… honestly, did anyone ever back up the archive?"
+    },
+    {
+     "who": "Bexley",
+     "text": "Orrin might have."
+    },
+    {
+     "who": "Quillon",
+     "text": "Orrin might have. Great. Bexley, could you catch him before he disappears off to his caravan?"
+    },
+    {
+     "who": "Bexley",
+     "text": "Yep, will do."
+    },
+    {
+     "who": "Isaura",
+     "text": "And from now on nothing lives only on that laptop, please. Everything goes on the shared drive as well."
+    },
+    {
+     "who": "Quillon",
+     "text": "Agreed, a hundred percent. Last one, do we still want to be at the summer market or is it too much? No? Tumbleweed. Okay, think about it. Tea?"
+    }
+   ],
+   "items": [
+    {
+     "line": 9,
+     "text": "If one of them swears on air we could get a complaint, and we've already had one this year.",
+     "type": "risk"
+    },
+    {
+     "line": 15,
+     "text": "Alright, the sixth formers get Sundays, pre-recorded.",
+     "type": "decision"
+    },
+    {
+     "line": 16,
+     "text": "I'll drop their teacher a line tonight.",
+     "type": "action"
+    },
+    {
+     "line": 18,
+     "text": "Oh go on, I can sit through it on Saturdays, I'm here anyway.",
+     "type": "action"
+    },
+    {
+     "line": 21,
+     "text": "He reckons the cooling fan's on its last legs, and if it goes we're off air till a part turns up.",
+     "type": "risk"
+    },
+    {
+     "line": 27,
+     "text": "Let's get the fan.",
+     "type": "decision"
+    },
+    {
+     "line": 28,
+     "text": "Okay, I'll ring him back and get it ordered.",
+     "type": "action"
+    },
+    {
+     "line": 32,
+     "text": "The archive… honestly, did anyone ever back up the archive?",
+     "type": "question"
+    },
+    {
+     "line": 34,
+     "text": "Bexley, could you catch him before he disappears off to his caravan?",
+     "type": "action"
+    },
+    {
+     "line": 36,
+     "text": "And from now on nothing lives only on that laptop, please.",
+     "type": "decision"
+    },
+    {
+     "line": 37,
+     "text": "Last one, do we still want to be at the summer market or is it too much?",
+     "type": "question"
+    }
+   ]
+  },
+  {
+   "id": "r-en-2",
+   "lang": "en",
+   "title": "Cold store warehouse, shift handover meeting",
+   "lines": [
+    {
+     "who": "Dorrit",
+     "text": "Morning. I've got ten minutes before the lorries, so let's be quick. Chamber three, what happened?"
+    },
+    {
+     "who": "Fenwick",
+     "text": "So the alarm went about two. Minus fourteen instead of minus twenty. I went in, door wasn't shut right, there's ice on the seal."
+    },
+    {
+     "who": "Yusra",
+     "text": "Again."
+    },
+    {
+     "who": "Fenwick",
+     "text": "Again, yeah. I chipped it off, came back down by about four."
+    },
+    {
+     "who": "Dorrit",
+     "text": "And the stock?"
+    },
+    {
+     "who": "Yusra",
+     "text": "The fish is probably okay, it didn't get over minus twelve. The ice cream, I dunno. Can we still ship the ice cream, is what I'd like to know?"
+    },
+    {
+     "who": "Dorrit",
+     "text": "That's for quality to say. Is anybody in from quality today?"
+    },
+    {
+     "who": "Yusra",
+     "text": "Not till Thursday I think."
+    },
+    {
+     "who": "Dorrit",
+     "text": "Right. Then those four pallets stay put until quality's had a look."
+    },
+    {
+     "who": "Yusra",
+     "text": "I'll tape them off now, before somebody loads them."
+    },
+    {
+     "who": "Fenwick",
+     "text": "Someone nearly loaded one last night to be fair. That was, uh, that was me."
+    },
+    {
+     "who": "Dorrit",
+     "text": "Fenwick."
+    },
+    {
+     "who": "Fenwick",
+     "text": "I noticed! I put it back."
+    },
+    {
+     "who": "Dorrit",
+     "text": "The seal though. How long has it been like that?"
+    },
+    {
+     "who": "Fenwick",
+     "text": "Weeks. Kasimir glued it in the summer, and it was good for a bit."
+    },
+    {
+     "who": "Kasimir",
+     "text": "It was good for a month. It's glue. You want a new seal, really."
+    },
+    {
+     "who": "Dorrit",
+     "text": "How much is a new seal?"
+    },
+    {
+     "who": "Kasimir",
+     "text": "Couldn't tell you. Let me get a price off the supplier this morning."
+    },
+    {
+     "who": "Dorrit",
+     "text": "Please. Because if it lets go over the long weekend there's nobody here, and we lose the whole chamber."
+    },
+    {
+     "who": "Yusra",
+     "text": "Shouldn't we just move everything into chamber one?"
+    },
+    {
+     "who": "Kasimir",
+     "text": "One's full."
+    },
+    {
+     "who": "Fenwick",
+     "text": "One's rammed, there's no way."
+    },
+    {
+     "who": "Yusra",
+     "text": "Okay, scrap that."
+    },
+    {
+     "who": "Dorrit",
+     "text": "What I'd do is have someone check the door every two hours at night. Is that a pain?"
+    },
+    {
+     "who": "Fenwick",
+     "text": "Bit of a pain. But we're walking past it anyway."
+    },
+    {
+     "who": "Dorrit",
+     "text": "So every two hours, nights, until the new seal's in. Write it on the board."
+    },
+    {
+     "who": "Fenwick",
+     "text": "Yep, board's on me."
+    },
+    {
+     "who": "Kasimir",
+     "text": "While we're moaning, the forklift. The little one. It's pulling left."
+    },
+    {
+     "who": "Yusra",
+     "text": "Oh my god it so is. I thought it was me."
+    },
+    {
+     "who": "Kasimir",
+     "text": "Might be the tyre, might be the steering. I'd not want anybody on the ramp with it. You could easily end up off the edge."
+    },
+    {
+     "who": "Dorrit",
+     "text": "Then don't use it on the ramp. Actually no, park it up altogether, nobody drives it."
+    },
+    {
+     "who": "Fenwick",
+     "text": "That leaves us one for the whole morning."
+    },
+    {
+     "who": "Dorrit",
+     "text": "I know. We'll be slow. If the big one dies as well I'm going home. Kasimir, have a look at it once the lorries are gone, yeah?"
+    },
+    {
+     "who": "Kasimir",
+     "text": "Sure."
+    },
+    {
+     "who": "Yusra",
+     "text": "Oh and gloves, we're nearly out of the thick ones. We ordered some in, what, September?"
+    },
+    {
+     "who": "Dorrit",
+     "text": "Those came, they were the wrong size. Who actually does the ordering now that Perpetua's left?"
+    },
+    {
+     "who": "Fenwick",
+     "text": "Not a clue."
+    },
+    {
+     "who": "Dorrit",
+     "text": "Great. There's the first lorry. Go, go."
+    }
+   ],
+   "items": [
+    {
+     "line": 5,
+     "text": "Can we still ship the ice cream, is what I'd like to know?",
+     "type": "question"
+    },
+    {
+     "line": 8,
+     "text": "Then those four pallets stay put until quality's had a look.",
+     "type": "decision"
+    },
+    {
+     "line": 9,
+     "text": "I'll tape them off now, before somebody loads them.",
+     "type": "action"
+    },
+    {
+     "line": 17,
+     "text": "Let me get a price off the supplier this morning.",
+     "type": "action"
+    },
+    {
+     "line": 18,
+     "text": "Because if it lets go over the long weekend there's nobody here, and we lose the whole chamber.",
+     "type": "risk"
+    },
+    {
+     "line": 25,
+     "text": "So every two hours, nights, until the new seal's in.",
+     "type": "decision"
+    },
+    {
+     "line": 26,
+     "text": "Yep, board's on me.",
+     "type": "action"
+    },
+    {
+     "line": 29,
+     "text": "You could easily end up off the edge.",
+     "type": "risk"
+    },
+    {
+     "line": 30,
+     "text": "Actually no, park it up altogether, nobody drives it.",
+     "type": "decision"
+    },
+    {
+     "line": 32,
+     "text": "Kasimir, have a look at it once the lorries are gone, yeah?",
+     "type": "action"
+    },
+    {
+     "line": 35,
+     "text": "Who actually does the ordering now that Perpetua's left?",
+     "type": "question"
+    }
+   ]
+  }
+ ]
+}

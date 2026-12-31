@@ -82,9 +82,24 @@ def test_ce_qui_revient():
     assert not liens.recurrences([{**q[0], "statut": "faite"}, q[1]])
 
 
-def test_oublis_au_plus_cinq_et_jamais_ce_qui_est_retenu():
-    phrases = [f"Il faut prévenir le voisin numéro {i} avant lundi." for i in range(9)]
+@pytest.mark.parametrize(
+    "phrase",
+    [
+        "Le chauffe-eau ne tient plus la journée entière.",
+        "If the pump goes over the weekend, we lose the whole batch.",
+        "On rend plus les clés après vingt heures, point.",
+        "Et la salle du fond, elle ferme à quelle heure ?",
+        "Il faut que j'y retourne, la voisine avait dit de repasser au printemps.",
+    ],
+)
+def test_oubli_montre_quand_la_langue_est_orale(phrase):
+    r = [(0.0, "Noé", phrase), (4.0, "Inès", "Il fait beau ce matin sur le port.")]
+    assert [x["texte"] for x in oublis.chercher(r, [])] == [phrase]
+
+
+def test_oublis_au_plus_huit_et_jamais_ce_qui_est_retenu():
+    phrases = [f"Il faut prévenir le voisin numéro {i} avant lundi." for i in range(12)]
     r = [(0.0, "Noé", " ".join(phrases)), (5.0, "Inès", "Il fait beau. On avait décidé de repeindre l'an dernier.")]
     trouves = oublis.chercher(r, [phrases[0]])
-    assert len(trouves) == 5 and phrases[0] not in [x["texte"] for x in trouves]
+    assert len(trouves) == 8 and phrases[0] not in [x["texte"] for x in trouves]
     assert all(x["rang"] == 0 and x["texte"] in r[0][2] for x in trouves)

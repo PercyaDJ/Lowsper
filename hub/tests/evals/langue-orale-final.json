@@ -1,0 +1,919 @@
+{
+ "about": "Réunions entièrement fictives, écrites et étiquetées sans connaître l'outil évalué. Jeu : final.",
+ "meetings": [
+  {
+   "id": "f-fr-1",
+   "lang": "fr",
+   "title": "Refuge pour animaux, réunion des bénévoles",
+   "lines": [
+    {
+     "who": "Ondine",
+     "text": "On s'installe, on s'installe. Poussez le chat, Gaspardine, il va pas vous manger."
+    },
+    {
+     "who": "Gaspardine",
+     "text": "Il m'a déjà mordue deux fois, celui-là."
+    },
+    {
+     "who": "Ondine",
+     "text": "C'est affectueux. Bon, on est à cinquante-trois chats pour quarante places. Voilà, je pose ça là."
+    },
+    {
+     "who": "Evariste",
+     "text": "Cinquante-quatre, y en a un qui est arrivé hier soir dans un carton de bananes."
+    },
+    {
+     "who": "Ondine",
+     "text": "Super."
+    },
+    {
+     "who": "Zélie",
+     "text": "Et y a le coryza dans la pièce du bas, hein. J'ai vu deux nez qui coulent. Si ça monte à l'étage, avec les chatons, ça va être l'hécatombe."
+    },
+    {
+     "who": "Evariste",
+     "text": "Comme il y a trois ans. On en avait perdu six, je m'en remets pas."
+    },
+    {
+     "who": "Ondine",
+     "text": "Oui, bon. Donc on sépare. Celui qui s'occupe du bas, il monte pas après."
+    },
+    {
+     "who": "Gaspardine",
+     "text": "Ça veut dire deux personnes par matin, alors."
+    },
+    {
+     "who": "Ondine",
+     "text": "Ben oui."
+    },
+    {
+     "who": "Zélie",
+     "text": "C'est jouable en semaine. Le dimanche, moi, je vois pas qui."
+    },
+    {
+     "who": "Ondine",
+     "text": "On fera avec. À partir de demain, une équipe en bas, une équipe en haut, et on se mélange pas."
+    },
+    {
+     "who": "Evariste",
+     "text": "D'accord. Et le véto, il est au courant ?"
+    },
+    {
+     "who": "Zélie",
+     "text": "Je l'appelle dès qu'on sort de là. J'ai son portable."
+    },
+    {
+     "who": "Gaspardine",
+     "text": "Tu as son portable, toi ?"
+    },
+    {
+     "who": "Zélie",
+     "text": "Quoi ? C'est pour les chats."
+    },
+    {
+     "who": "Ondine",
+     "text": "On ne juge pas. Euh, les entrées. Est-ce qu'on continue à prendre ? Moi, honnêtement, je sais plus où les mettre."
+    },
+    {
+     "who": "Evariste",
+     "text": "On peut pas laisser un carton sur le trottoir, quand même."
+    },
+    {
+     "who": "Ondine",
+     "text": "Non, les cartons, non. Je parle des gens qui déménagent, qui appellent."
+    },
+    {
+     "who": "Gaspardine",
+     "text": "Une liste d'attente, comme à la crèche."
+    },
+    {
+     "who": "Ondine",
+     "text": "C'est ça. Tout le monde est d'accord ? Je vois des têtes qui bougent. Donc plus d'abandon sur rendez-vous avant qu'on soit redescendus à quarante."
+    },
+    {
+     "who": "Evariste",
+     "text": "Ça me fait mal au cœur mais oui."
+    },
+    {
+     "who": "Zélie",
+     "text": "Et on pourrait en envoyer chez des particuliers, en attendant. Enfin, si on avait un contrat qui tienne la route."
+    },
+    {
+     "who": "Ondine",
+     "text": "On l'a, le contrat, il est vieux, c'est tout. Evariste, tu me le dépoussières pour samedi ?"
+    },
+    {
+     "who": "Evariste",
+     "text": "Samedi… dimanche, plutôt. Mais oui."
+    },
+    {
+     "who": "Gaspardine",
+     "text": "Moi j'en prendrais bien deux chez moi. Pas lui, là."
+    },
+    {
+     "who": "Ondine",
+     "text": "Il t'a entendue. Bon, les sous. La facture de véto de novembre, mille neuf cents."
+    },
+    {
+     "who": "Zélie",
+     "text": "Ah la vache."
+    },
+    {
+     "who": "Ondine",
+     "text": "On a de quoi payer, hein. Mais à ce rythme-là, en mars, y a plus rien sur le compte."
+    },
+    {
+     "who": "Evariste",
+     "text": "Je me souviens qu'on avait voté une vente de gâteaux. On l'a jamais faite."
+    },
+    {
+     "who": "Gaspardine",
+     "text": "Moi les gâteaux, je peux plus. Un calendrier ?"
+    },
+    {
+     "who": "Zélie",
+     "text": "En janvier, Gaspardine, un calendrier…"
+    },
+    {
+     "who": "Gaspardine",
+     "text": "Oui, bon, c'est vrai."
+    },
+    {
+     "who": "Ondine",
+     "text": "Y a la subvention de la commune, sinon. Le dossier est à rendre le trente. Je m'y mets ce week-end, mais il me faudra vos heures de présence."
+    },
+    {
+     "who": "Evariste",
+     "text": "On les a pas notées depuis l'été."
+    },
+    {
+     "who": "Ondine",
+     "text": "Je sais. Que chacun m'envoie une estimation, même à la louche."
+    },
+    {
+     "who": "Zélie",
+     "text": "Et la croquette, là, le magasin nous les donne toujours, les sacs abîmés, ou c'est fini ? Parce que j'ai rien vu passer depuis trois semaines."
+    },
+    {
+     "who": "Ondine",
+     "text": "Je n'ai pas de nouvelles non plus."
+    },
+    {
+     "who": "Gaspardine",
+     "text": "J'y passe vendredi, je demanderai à la dame de l'accueil."
+    },
+    {
+     "who": "Ondine",
+     "text": "Merci. Et le gros roux de la cage neuf, on l'opère ou on le laisse tranquille, à son âge ? Non, me répondez pas maintenant, je vais pleurer. Allez, café."
+    }
+   ],
+   "items": [
+    {
+     "line": 5,
+     "text": "Si ça monte à l'étage, avec les chatons, ça va être l'hécatombe.",
+     "type": "risk"
+    },
+    {
+     "line": 11,
+     "text": "À partir de demain, une équipe en bas, une équipe en haut, et on se mélange pas.",
+     "type": "decision"
+    },
+    {
+     "line": 13,
+     "text": "Je l'appelle dès qu'on sort de là.",
+     "type": "action"
+    },
+    {
+     "line": 20,
+     "text": "Donc plus d'abandon sur rendez-vous avant qu'on soit redescendus à quarante.",
+     "type": "decision"
+    },
+    {
+     "line": 23,
+     "text": "Evariste, tu me le dépoussières pour samedi ?",
+     "type": "action"
+    },
+    {
+     "line": 28,
+     "text": "Mais à ce rythme-là, en mars, y a plus rien sur le compte.",
+     "type": "risk"
+    },
+    {
+     "line": 33,
+     "text": "Je m'y mets ce week-end, mais il me faudra vos heures de présence.",
+     "type": "action"
+    },
+    {
+     "line": 35,
+     "text": "Que chacun m'envoie une estimation, même à la louche.",
+     "type": "action"
+    },
+    {
+     "line": 36,
+     "text": "Et la croquette, là, le magasin nous les donne toujours, les sacs abîmés, ou c'est fini ?",
+     "type": "question"
+    },
+    {
+     "line": 38,
+     "text": "J'y passe vendredi, je demanderai à la dame de l'accueil.",
+     "type": "action"
+    },
+    {
+     "line": 39,
+     "text": "Et le gros roux de la cage neuf, on l'opère ou on le laisse tranquille, à son âge ?",
+     "type": "question"
+    }
+   ]
+  },
+  {
+   "id": "f-fr-2",
+   "lang": "fr",
+   "title": "Atelier d'imprimerie, commande urgente et machine en panne",
+   "lines": [
+    {
+     "who": "Corentine",
+     "text": "Vas-y ferme la porte, on s'entend pas avec la plieuse."
+    },
+    {
+     "who": "Balthus",
+     "text": "Elle est à l'arrêt, la plieuse. Ce que t'entends c'est le compresseur."
+    },
+    {
+     "who": "Corentine",
+     "text": "Ah. C'est pas mieux. Donc, les brochures du musée, huit mille, pour le douze."
+    },
+    {
+     "who": "Nolwen",
+     "text": "Le douze, livrées ou le douze, parties ?"
+    },
+    {
+     "who": "Corentine",
+     "text": "Livrées."
+    },
+    {
+     "who": "Nolwen",
+     "text": "Aïe aïe aïe."
+    },
+    {
+     "who": "Balthus",
+     "text": "Moi si la plieuse repart pas avant mercredi, c'est mort, je vous le dis tout de suite. Le technicien, il a dit peut-être mardi. Peut-être."
+    },
+    {
+     "who": "Corentine",
+     "text": "Et à la main ?"
+    },
+    {
+     "who": "Balthus",
+     "text": "Huit mille à la main ? T'as des cousins ?"
+    },
+    {
+     "who": "Nolwen",
+     "text": "On l'avait fait une fois, pour les faire-part, tu te souviens ? On avait dit plus jamais."
+    },
+    {
+     "who": "Corentine",
+     "text": "Oui, bon, huit mille, non. On sous-traite le pliage, alors ? L'atelier de l'autre côté de la rivière, là, ils sont corrects."
+    },
+    {
+     "who": "Balthus",
+     "text": "Corrects, mais ils sont chers. Et puis ils nous avaient rayé un tirage."
+    },
+    {
+     "who": "Nolwen",
+     "text": "Moi j'aimerais autant qu'on attende mardi, et si mardi soir ça tourne pas, là on envoie chez eux."
+    },
+    {
+     "who": "Balthus",
+     "text": "Ouais. Ça se tient."
+    },
+    {
+     "who": "Corentine",
+     "text": "OK, on fait comme dit Nolwen, mardi soir dernier carat. Mais faut quand même les avertir qu'on risque de débarquer."
+    },
+    {
+     "who": "Nolwen",
+     "text": "Je leur passe un coup de fil aujourd'hui, histoire qu'ils nous gardent une place."
+    },
+    {
+     "who": "Corentine",
+     "text": "Impec. Balthus, le papier, on l'a ?"
+    },
+    {
+     "who": "Balthus",
+     "text": "On a de quoi faire six mille. J'ai commandé le reste jeudi, ça devait être là hier."
+    },
+    {
+     "who": "Corentine",
+     "text": "Et c'est pas là."
+    },
+    {
+     "who": "Balthus",
+     "text": "Ben non. Je vais les relancer, qu'est-ce que tu veux."
+    },
+    {
+     "who": "Nolwen",
+     "text": "Y a le stock de couché mat, au fond, sinon. C'est presque la même main."
+    },
+    {
+     "who": "Balthus",
+     "text": "Presque. Le client va voir la différence d'un paquet à l'autre, et il va nous renvoyer le tout."
+    },
+    {
+     "who": "Corentine",
+     "text": "Non, on mélange pas. Un seul papier du début à la fin. Le musée, ils regardent à la loupe, ces gens-là. Et les couleurs, le bon à tirer, il est signé ?"
+    },
+    {
+     "who": "Nolwen",
+     "text": "Pas encore. La dame trouve le bleu trop triste."
+    },
+    {
+     "who": "Balthus",
+     "text": "C'est un bleu, c'est triste, un bleu."
+    },
+    {
+     "who": "Nolwen",
+     "text": "J'ai fait deux variantes. Si elle choisit pas, je tire l'ancienne et puis voilà. Je rigole."
+    },
+    {
+     "who": "Corentine",
+     "text": "Tu rigoles mais on lance rien sans sa signature, on est bien d'accord."
+    },
+    {
+     "who": "Balthus",
+     "text": "Ah ça oui."
+    },
+    {
+     "who": "Nolwen",
+     "text": "Oui, oui. Je lui porte les épreuves en main propre demain matin."
+    },
+    {
+     "who": "Corentine",
+     "text": "Bien. Balthus, tu voulais parler des heures."
+    },
+    {
+     "who": "Balthus",
+     "text": "Ben oui. Si on imprime samedi, faut du monde. Et moi samedi j'ai le baptême de ma nièce."
+    },
+    {
+     "who": "Corentine",
+     "text": "Ah mince. Je peux tenir la machine, moi. Je l'ai fait pendant dix ans, hein, avant la paperasse."
+    },
+    {
+     "who": "Balthus",
+     "text": "Sur l'ancienne ! Bon, je te montrerai la nouvelle jeudi soir, une petite heure."
+    },
+    {
+     "who": "Corentine",
+     "text": "Ça marche. Nolwen, tu serais là ?"
+    },
+    {
+     "who": "Nolwen",
+     "text": "Samedi matin oui. Après, faut voir, les enfants… C'est payé en heures sup ou c'est récupéré, d'ailleurs ?"
+    },
+    {
+     "who": "Corentine",
+     "text": "Euh. Attends que je regarde ce qui reste comme budget, je veux pas te dire de bêtise."
+    },
+    {
+     "who": "Balthus",
+     "text": "Et pour la suite, moi je le redis, cette plieuse elle a vingt-deux ans, elle nous lâchera encore en pleine saison."
+    },
+    {
+     "who": "Corentine",
+     "text": "Je sais. On en rachète une d'occasion ou on continue à rafistoler ? J'ai pas la réponse ce matin, et la banque non plus. Allez, au travail."
+    }
+   ],
+   "items": [
+    {
+     "line": 6,
+     "text": "Moi si la plieuse repart pas avant mercredi, c'est mort, je vous le dis tout de suite.",
+     "type": "risk"
+    },
+    {
+     "line": 14,
+     "text": "OK, on fait comme dit Nolwen, mardi soir dernier carat.",
+     "type": "decision"
+    },
+    {
+     "line": 15,
+     "text": "Je leur passe un coup de fil aujourd'hui, histoire qu'ils nous gardent une place.",
+     "type": "action"
+    },
+    {
+     "line": 19,
+     "text": "Je vais les relancer, qu'est-ce que tu veux.",
+     "type": "action"
+    },
+    {
+     "line": 21,
+     "text": "Le client va voir la différence d'un paquet à l'autre, et il va nous renvoyer le tout.",
+     "type": "risk"
+    },
+    {
+     "line": 22,
+     "text": "Un seul papier du début à la fin.",
+     "type": "decision"
+    },
+    {
+     "line": 26,
+     "text": "Tu rigoles mais on lance rien sans sa signature, on est bien d'accord.",
+     "type": "decision"
+    },
+    {
+     "line": 28,
+     "text": "Je lui porte les épreuves en main propre demain matin.",
+     "type": "action"
+    },
+    {
+     "line": 31,
+     "text": "Je peux tenir la machine, moi.",
+     "type": "action"
+    },
+    {
+     "line": 32,
+     "text": "Bon, je te montrerai la nouvelle jeudi soir, une petite heure.",
+     "type": "action"
+    },
+    {
+     "line": 34,
+     "text": "C'est payé en heures sup ou c'est récupéré, d'ailleurs ?",
+     "type": "question"
+    },
+    {
+     "line": 35,
+     "text": "Attends que je regarde ce qui reste comme budget, je veux pas te dire de bêtise.",
+     "type": "action"
+    },
+    {
+     "line": 36,
+     "text": "Et pour la suite, moi je le redis, cette plieuse elle a vingt-deux ans, elle nous lâchera encore en pleine saison.",
+     "type": "risk"
+    },
+    {
+     "line": 37,
+     "text": "On en rachète une d'occasion ou on continue à rafistoler ?",
+     "type": "question"
+    }
+   ]
+  },
+  {
+   "id": "f-en-1",
+   "lang": "en",
+   "title": "Coastal rowing club, committee evening",
+   "lines": [
+    {
+     "who": "Merrin",
+     "text": "Shall we? It's freezing in here. Did nobody put the heater on?"
+    },
+    {
+     "who": "Tobiah",
+     "text": "Heater's broken."
+    },
+    {
+     "who": "Merrin",
+     "text": "Course it is. Okay. So, the Petrel. The big boat. Jocasta, you looked at her."
+    },
+    {
+     "who": "Jocasta",
+     "text": "I did, and, um, it's not great. There's a crack along the keel, about so long. Like a hand and a half."
+    },
+    {
+     "who": "Tobiah",
+     "text": "Is that from the rocks in August?"
+    },
+    {
+     "who": "Jocasta",
+     "text": "Probably. We said at the time we'd look at it properly, and then, you know. Regatta."
+    },
+    {
+     "who": "Merrin",
+     "text": "Is it safe to row?"
+    },
+    {
+     "who": "Jocasta",
+     "text": "On a flat day, probably. But with any swell that crack could open right up, and there's six people in her."
+    },
+    {
+     "who": "Tobiah",
+     "text": "Then she doesn't go out."
+    },
+    {
+     "who": "Merrin",
+     "text": "No. She stays on the trailer till she's mended. No arguments, not even for Leopold."
+    },
+    {
+     "who": "Jocasta",
+     "text": "The chap at the yard could do it, he did the oars. He was talking about two thousand, but that was sort of off the top of his head."
+    },
+    {
+     "who": "Tobiah",
+     "text": "Two thousand! For that I could learn to do it myself."
+    },
+    {
+     "who": "Merrin",
+     "text": "Can we get it in writing? Before anyone panics."
+    },
+    {
+     "who": "Jocasta",
+     "text": "Sure, I'll swing by the yard on Friday and get a proper quote."
+    },
+    {
+     "who": "Merrin",
+     "text": "Ta. So that leaves us one boat for, how many now?"
+    },
+    {
+     "who": "Tobiah",
+     "text": "Thirty-one paid up. Plus the ones who say they've paid."
+    },
+    {
+     "who": "Merrin",
+     "text": "One boat, thirty-one people. We could hire one."
+    },
+    {
+     "who": "Tobiah",
+     "text": "From who, though? The club up the coast want theirs."
+    },
+    {
+     "who": "Jocasta",
+     "text": "What if we did shorter sessions? Forty-five minutes instead of an hour and a half. Everyone gets a go."
+    },
+    {
+     "who": "Tobiah",
+     "text": "Hm. It's a faff, but yeah, okay."
+    },
+    {
+     "who": "Merrin",
+     "text": "I'm happy with that. Forty-five minutes a crew, starting this Saturday. Tobiah, will you redo the rota?"
+    },
+    {
+     "who": "Tobiah",
+     "text": "I suppose I will, won't I."
+    },
+    {
+     "who": "Merrin",
+     "text": "You're a star. Now, beginners. We'd said April for the taster day."
+    },
+    {
+     "who": "Jocasta",
+     "text": "With one boat? I wouldn't. We'll have twenty people turn up, and they'll stand about in the cold and never come back."
+    },
+    {
+     "who": "Merrin",
+     "text": "Okay, so not April. Let's push the taster day back to June."
+    },
+    {
+     "who": "Jocasta",
+     "text": "Much better."
+    },
+    {
+     "who": "Merrin",
+     "text": "The poster's already up in the café, though. I'd better go and take that down."
+    },
+    {
+     "who": "Tobiah",
+     "text": "I could just draw a six on it."
+    },
+    {
+     "who": "Merrin",
+     "text": "Tobiah. Right, the life jackets. When were they last checked?"
+    },
+    {
+     "who": "Tobiah",
+     "text": "There's a sticker. It says, well, it's faded."
+    },
+    {
+     "who": "Jocasta",
+     "text": "That's not reassuring. If it was up to me I'd bin the lot and buy new."
+    },
+    {
+     "who": "Merrin",
+     "text": "With what money? No, one of us needs to go through them this week, every single one. Tobiah and me, Wednesday?"
+    },
+    {
+     "who": "Tobiah",
+     "text": "Wednesday's fine."
+    },
+    {
+     "who": "Jocasta",
+     "text": "And what about juniors, are they even covered by our insurance? Because Leopold's grandson was in the boat last week and he's twelve."
+    },
+    {
+     "who": "Merrin",
+     "text": "Was he? Oh, for heaven's sake. I don't know. I genuinely don't know."
+    },
+    {
+     "who": "Tobiah",
+     "text": "Used to be fourteen and up, I think. Or that was the old policy."
+    },
+    {
+     "who": "Merrin",
+     "text": "Well, nobody under sixteen in the boat for now, then. And yes, I'll tell Leopold. Same conversation, two birds."
+    },
+    {
+     "who": "Jocasta",
+     "text": "Rather you than me. Oh, does anybody know who's got the second shed key?"
+    },
+    {
+     "who": "Tobiah",
+     "text": "Not me. I had it at Easter."
+    },
+    {
+     "who": "Merrin",
+     "text": "Right, I can't feel my feet. Pub."
+    }
+   ],
+   "items": [
+    {
+     "line": 7,
+     "text": "But with any swell that crack could open right up, and there's six people in her.",
+     "type": "risk"
+    },
+    {
+     "line": 9,
+     "text": "She stays on the trailer till she's mended.",
+     "type": "decision"
+    },
+    {
+     "line": 13,
+     "text": "Sure, I'll swing by the yard on Friday and get a proper quote.",
+     "type": "action"
+    },
+    {
+     "line": 20,
+     "text": "Forty-five minutes a crew, starting this Saturday.",
+     "type": "decision"
+    },
+    {
+     "line": 20,
+     "text": "Tobiah, will you redo the rota?",
+     "type": "action"
+    },
+    {
+     "line": 23,
+     "text": "We'll have twenty people turn up, and they'll stand about in the cold and never come back.",
+     "type": "risk"
+    },
+    {
+     "line": 24,
+     "text": "Let's push the taster day back to June.",
+     "type": "decision"
+    },
+    {
+     "line": 26,
+     "text": "I'd better go and take that down.",
+     "type": "action"
+    },
+    {
+     "line": 31,
+     "text": "No, one of us needs to go through them this week, every single one.",
+     "type": "action"
+    },
+    {
+     "line": 33,
+     "text": "And what about juniors, are they even covered by our insurance?",
+     "type": "question"
+    },
+    {
+     "line": 36,
+     "text": "Well, nobody under sixteen in the boat for now, then.",
+     "type": "decision"
+    },
+    {
+     "line": 36,
+     "text": "And yes, I'll tell Leopold.",
+     "type": "action"
+    },
+    {
+     "line": 37,
+     "text": "Oh, does anybody know who's got the second shed key?",
+     "type": "question"
+    }
+   ]
+  },
+  {
+   "id": "f-en-2",
+   "lang": "en",
+   "title": "Translation agency, weekly desk meeting",
+   "lines": [
+    {
+     "who": "Ambrosine",
+     "text": "Can everyone hear me? Lysander, you're a black square."
+    },
+    {
+     "who": "Lysander",
+     "text": "I'm a black square by choice. I've got a cold."
+    },
+    {
+     "who": "Ambrosine",
+     "text": "Fair enough. So, the pump manuals. Nine languages, end of the month. Talk to me."
+    },
+    {
+     "who": "Wilhelmo",
+     "text": "Seven are fine. Finnish is late, and Greek is, um, Greek is a mystery."
+    },
+    {
+     "who": "Ambrosine",
+     "text": "What does that mean, a mystery?"
+    },
+    {
+     "who": "Wilhelmo",
+     "text": "He's not answering. Since last Tuesday. He did the first two chapters, they were lovely, and then nothing."
+    },
+    {
+     "who": "Lysander",
+     "text": "He did this on the lift job too. Turned out he was on a boat."
+    },
+    {
+     "who": "Ambrosine",
+     "text": "Okay but we can't sit around waiting for a boat. Have we got anybody else for Greek?"
+    },
+    {
+     "who": "Wilhelmo",
+     "text": "There's Kalliste. She's pricier. She's good though."
+    },
+    {
+     "who": "Ambrosine",
+     "text": "How much pricier?"
+    },
+    {
+     "who": "Wilhelmo",
+     "text": "Like, four cents a word? It hurts but it's not the end of the world."
+    },
+    {
+     "who": "Ambrosine",
+     "text": "Yeah. No, let's go with Kalliste. If he comes back, he comes back."
+    },
+    {
+     "who": "Wilhelmo",
+     "text": "Okay, I'll get the files over to her by lunch."
+    },
+    {
+     "who": "Lysander",
+     "text": "She'll need the glossary. The old one's got mistakes in it, by the way. \"Valve\" is wrong in about three languages."
+    },
+    {
+     "who": "Ambrosine",
+     "text": "Wrong how?"
+    },
+    {
+     "who": "Lysander",
+     "text": "Wrong like it's a heart valve. Somebody out there's going to follow that and open the wrong thing under pressure."
+    },
+    {
+     "who": "Ambrosine",
+     "text": "Okay, that's, yeah. Did any of that go out already?"
+    },
+    {
+     "who": "Lysander",
+     "text": "That's what I can't work out, whether the March version had it or not."
+    },
+    {
+     "who": "Ambrosine",
+     "text": "Hm. And who fixes the glossary?"
+    },
+    {
+     "who": "Lysander",
+     "text": "Well, I found it, so. Give me till Wednesday and it'll be clean."
+    },
+    {
+     "who": "Ambrosine",
+     "text": "Thank you. Go to bed after."
+    },
+    {
+     "who": "Wilhelmo",
+     "text": "Should we tell the client?"
+    },
+    {
+     "who": "Ambrosine",
+     "text": "Not until we know what we're telling them. If it was in March then obviously we'd have to. Next thing, this machine translation business. The client's asked if we could use it to go faster. I said I'd bring it to you."
+    },
+    {
+     "who": "Lysander",
+     "text": "For safety manuals? I mean, we tried it on the brochure, and it called the chairman a piece of furniture."
+    },
+    {
+     "who": "Wilhelmo",
+     "text": "He was thrilled."
+    },
+    {
+     "who": "Ambrosine",
+     "text": "So that's a no?"
+    },
+    {
+     "who": "Lysander",
+     "text": "For the manuals it's a no from me."
+    },
+    {
+     "who": "Wilhelmo",
+     "text": "Same."
+    },
+    {
+     "who": "Ambrosine",
+     "text": "Good, me too. We keep humans on anything with a warning triangle in it. For the marketing stuff, maybe one day, I'm not closing the door."
+    },
+    {
+     "who": "Lysander",
+     "text": "You should tell them why, though, not just no."
+    },
+    {
+     "who": "Ambrosine",
+     "text": "I will, I've got them on the phone at four."
+    },
+    {
+     "who": "Wilhelmo",
+     "text": "Can I bring up invoices? Because three of our freelancers haven't been paid since October."
+    },
+    {
+     "who": "Ambrosine",
+     "text": "What? I thought that went through."
+    },
+    {
+     "who": "Wilhelmo",
+     "text": "Two did. The other three bounced, wrong bank details or something. They're not going to pick up the phone next time we're in a rush."
+    },
+    {
+     "who": "Ambrosine",
+     "text": "No, and I wouldn't either. Okay, can you send me the three names, and I'll do the transfers myself today."
+    },
+    {
+     "who": "Wilhelmo",
+     "text": "Yep."
+    },
+    {
+     "who": "Ambrosine",
+     "text": "And from January we pay at thirty days, no matter what the client's doing. I'm sick of this."
+    },
+    {
+     "who": "Lysander",
+     "text": "Hear, hear. Um, one more, are we doing anything about the office lease or are we just pretending it's not happening?"
+    },
+    {
+     "who": "Ambrosine",
+     "text": "Pretending, for this week. Bye, everyone. Drink something hot."
+    }
+   ],
+   "items": [
+    {
+     "line": 11,
+     "text": "No, let's go with Kalliste.",
+     "type": "decision"
+    },
+    {
+     "line": 12,
+     "text": "Okay, I'll get the files over to her by lunch.",
+     "type": "action"
+    },
+    {
+     "line": 15,
+     "text": "Somebody out there's going to follow that and open the wrong thing under pressure.",
+     "type": "risk"
+    },
+    {
+     "line": 17,
+     "text": "That's what I can't work out, whether the March version had it or not.",
+     "type": "question"
+    },
+    {
+     "line": 19,
+     "text": "Give me till Wednesday and it'll be clean.",
+     "type": "action"
+    },
+    {
+     "line": 22,
+     "text": "Not until we know what we're telling them.",
+     "type": "decision"
+    },
+    {
+     "line": 28,
+     "text": "We keep humans on anything with a warning triangle in it.",
+     "type": "decision"
+    },
+    {
+     "line": 30,
+     "text": "I will, I've got them on the phone at four.",
+     "type": "action"
+    },
+    {
+     "line": 33,
+     "text": "They're not going to pick up the phone next time we're in a rush.",
+     "type": "risk"
+    },
+    {
+     "line": 34,
+     "text": "Okay, can you send me the three names, and I'll do the transfers myself today.",
+     "type": "action"
+    },
+    {
+     "line": 36,
+     "text": "And from January we pay at thirty days, no matter what the client's doing.",
+     "type": "decision"
+    },
+    {
+     "line": 37,
+     "text": "Um, one more, are we doing anything about the office lease or are we just pretending it's not happening?",
+     "type": "question"
+    }
+   ]
+  }
+ ]
+}

@@ -2415,6 +2415,30 @@ await test('compte rendu : phrases recopiées telles quelles, rangées par caté
   assert.equal(found[0].text, "Alors c'est décidé, la mise en ligne est fixée au quinze décembre.");
 });
 
+await test('compte rendu : engagements et choix dits à l’oral (§74)', () => {
+  const c = L.Extract.classify;
+  for (const [text, kind] of [
+    ['Il faut que je les rappelle avant de partir.', 'action'],
+    ["J'irai chercher les clés en sortant.", 'action'],
+    ['Les étagères, je les monte la semaine du 12.', 'action'],
+    ["Bon, je m'y remets après la pause.", 'action'],
+    ['I need to order new filters.', 'action'],
+    ["Don't worry, the badges are on me, I mean the printing is on me.", 'action'],
+    ['Tant pis pour le parking, tout le monde viendra à pied.', 'decision'],
+    ["Le vieux classeur, personne n'y touche.", 'decision'],
+    ["D'accord pour le gris clair et les poignées noires.", 'decision'],
+    ['The spare key, nobody uses it.', 'decision'],
+    // Ce qui y ressemble sans rien engager
+    ['Il faut que je dise que le repas était très bon.', null],
+    ['Je partage pas mon écran cette fois, désolé.', null],
+    ['Je serai ravi de vous revoir lundi.', null],
+    ['Je pense à la réunion de demain.', null],
+    ["Yeah, that's on me, I forgot.", null],
+    ['Il faut que le fournisseur réponde vite.', null],
+  ])
+    assert.equal(c(text), kind, text);
+});
+
 await test('compte rendu : hypothèses, rappels du passé et propositions écartés', () => {
   const c = L.Extract.classify;
   assert.equal(c("L'an dernier, on avait décidé de tout sortir en même temps."), null);
