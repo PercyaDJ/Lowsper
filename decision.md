@@ -4160,3 +4160,10 @@ l'ancien service worker.
 **Limites.** Si le réseau tombe pendant le chargement d'une mise à jour, deux versions peuvent encore se croiser : recharger
 répare. L'ordre des passages retrouvés est vérifié sur des segments construits, le défaut n'ayant jamais été vu avec un
 vrai modèle. `turbo` n'a pas été rejoué. Vrai Android : non vérifié.
+
+**Échec intermittent du §56 : expliqué et corrigé.** Le test du son de la page posait un réglage avant la page, par le
+script injecté de Playwright (`addInitScript`). Dans Chromium 159, tout ce que la page enregistre ensuite dans
+`localStorage` est alors parfois perdu. Mesuré sur une page vide, sans Lowsper : 42 pertes sur 300 avec le script injecté,
+0 sur 300 sans. Avec Lowsper : 17 sur 78 avant, 0 sur 48 après avoir posé le réglage une fois la page ouverte. Aucune
+personne n'est concernée : le défaut vient du montage du test. Règle : ne jamais toucher au stockage dans `addInitScript`
+quand le test recharge la page.
