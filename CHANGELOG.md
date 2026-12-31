@@ -54,6 +54,17 @@ Le compte rendu se relit et se corrige sur l'écran de fin. Rien à faire en pas
   remonté ; alerte pendant la réunion si le micro n'entend presque rien (decision.md §72). Un passage parlé que
   Whisper a sauté est relu (decision.md §73).
 - Hub : **IA à la demande** pour une seule réunion ; la mémoire du modèle est rendue ensuite.
+- Hub : passages « peut-être oubliés » plus parlants (ennuis, conséquences, refus), huit au plus.
+
+### Corrigé
+- **Navigateur fermé pendant la finalisation** : la réunion est proposée au lancement suivant. Elle restait invisible, puis
+  était effacée. Vaut aussi pour la réunion précédente quand on enchaîne (decision.md §75).
+- **Dossier de notes qui refuse l'écriture** : l'écran le dit et propose une copie. Il affichait « Note enregistrée ».
+- Nouvelle version ouverte sans le modèle : « Relire et enregistrer la note » fonctionne. Il ne faisait rien.
+- Modèle de note sans `{{compte_rendu}}` : un compte rendu relu est ajouté à la fin, il n'est plus perdu.
+- Réunion ou import interrompu : l'écran et la note disent que la fin manque ; durée d'un import juste.
+- « Vous » compte dans le nombre de personnes ; « Enregistrer une copie » lève l'alerte des retouches.
+- README du paquet : liens et images mènent à la version publiée, plus à des fichiers absents. Guide corrigé.
 
 ### Sécurité
 - Agent Lysbor mis à jour par son éditeur (version du 3 décembre 2026) : le suivi des
@@ -648,7 +659,18 @@ antérieures n'ont pas été taguées (la numérotation reprend la « version 3 
   journal technique.
 - Réglages copiés dans le dossier (`app/reglages.txt`), restaurés après un nettoyage du navigateur.
 
-[Non publié]: https://github.com/PercyaDJ/Lowsper/compare/v4.4.0...HEAD
+[Non publié]: https://github.com/PercyaDJ/Lowsper/compare/v4.11.0...HEAD
+[4.11.0]: https://github.com/PercyaDJ/Lowsper/compare/v4.10.1...v4.11.0
+[4.10.1]: https://github.com/PercyaDJ/Lowsper/compare/v4.10.0...v4.10.1
+[4.10.0]: https://github.com/PercyaDJ/Lowsper/compare/v4.9.1...v4.10.0
+[4.9.1]: https://github.com/PercyaDJ/Lowsper/compare/v4.9.0...v4.9.1
+[4.9.0]: https://github.com/PercyaDJ/Lowsper/compare/v4.8.0...v4.9.0
+[4.8.0]: https://github.com/PercyaDJ/Lowsper/compare/v4.7.0...v4.8.0
+[4.7.0]: https://github.com/PercyaDJ/Lowsper/compare/v4.6.0...v4.7.0
+[4.6.0]: https://github.com/PercyaDJ/Lowsper/compare/v4.5.2...v4.6.0
+[4.5.2]: https://github.com/PercyaDJ/Lowsper/compare/v4.5.1...v4.5.2
+[4.5.1]: https://github.com/PercyaDJ/Lowsper/compare/v4.5.0...v4.5.1
+[4.5.0]: https://github.com/PercyaDJ/Lowsper/compare/v4.4.0...v4.5.0
 [4.4.0]: https://github.com/PercyaDJ/Lowsper/compare/v4.3.0...v4.4.0
 [4.3.0]: https://github.com/PercyaDJ/Lowsper/compare/v4.2.2...v4.3.0
 [4.2.2]: https://github.com/PercyaDJ/Lowsper/compare/v4.2.1...v4.2.2

@@ -46,7 +46,8 @@ to an AI for the minutes. Neither the sound nor the text leaves the computer.
 - **Summary at the top of the note**: the spoken sentences that carry a decision, an action or an
   open question, copied word for word with their time and speaker; nothing is rewritten. On
   fictional meetings never used for tuning, transcribed by Lowsper itself, half of these sentences
-  are found in French and seven in ten in English; eight in ten of those copied are right.
+  are found in French and seven in ten in English; eight in ten of those copied are right
+  (rules before 4.11). In very informal talk, just under half are found, and two in three are right.
   The end screen shows them: one click finds the passage, removes a mistake or adds what was missed.
 - **A written summary, if you want one**: « Get a summary » copies ready-made instructions and the
   note for the AI assistant of your choice.

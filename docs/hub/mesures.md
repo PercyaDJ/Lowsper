@@ -4,8 +4,8 @@ Un chiffre de cette page a été obtenu sur la machine décrite ci-dessous, avec
 Ce qui n'a pas été mesuré est listé à la fin, sans estimation.
 
 **À retenir.** Les règles, sans IA générative, retrouvent plus de neuf phrases importantes sur dix sur
-un jeu qui a servi à les régler, et six à sept sur dix sur un jeu neuf : c'est le second chiffre qui
-compte. L'IA locale aide à répondre aux questions. Pour extraire, elle retrouve bien
+un jeu qui a servi à les régler, six à sept sur dix sur un jeu neuf, et quatre sur dix dans une conversation
+très orale : les deux derniers chiffres comptent. L'IA locale aide à répondre aux questions. Pour extraire, elle retrouve bien
 plus de phrases sur le jeu neuf, mais perd en précision en anglais et laisse entrer plus de pièges.
 
 ## Machine et modèles
@@ -252,20 +252,32 @@ Commandes : `.venv/bin/python tests/evals/eval_memoire.py`, puis `--moitie final
 
 | | Moitié de réglage | Moitié finale |
 |---|---|---|
-| Éléments de la référence retrouvés par les règles | 21 sur 63 | 19 sur 61 |
-| Oubliés, puis montrés comme « peut-être oubliés » | 8 sur 42, parmi 32 passages | 6 sur 42, parmi 23 passages |
 | Questions posées d'elles-mêmes à l'accueil | 1, fausse | 3, dont 2 justes |
 | Vrais liens ainsi trouvés | 0 sur 25 | 2 sur 22 |
 | « En a-t-on reparlé ? » : bon passage parmi les trois montrés | 16 sur 29 | 15 sur 26 |
 
-- **Les règles seules retrouvent un élément sur trois** dans une conversation naturelle, contre 61 % sur le jeu
-  d'extraction plus haut, plus proche d'un compte rendu. Ici, la référence compte aussi l'implicite (« j'ai
-  compris, je m'y remets »). Relire et ajouter reste donc nécessaire.
 - **Les rappels automatiques sont presque muets** : on ne redit pas les mêmes mots d'une réunion à l'autre.
   Baisser leur seuil ne sert à rien : sur la moitié de réglage, le score qui garde 20 vrais liens sur 22
   laisse aussi passer 66 fausses paires sur 79.
 - **Chercher à la demande marche mieux qu'affirmer** : la personne lit trois passages et juge.
 - Un seul auteur, un modèle de langue, a écrit les réunions et leurs réponses : ce n'est pas une vraie équipe.
+
+## Repérage dans la langue parlée, sans IA
+
+Mesuré le 31 décembre 2026 : `.venv/bin/python tests/evals/eval_reperage.py`, puis `--final`, une seule fois, les règles
+étant figées (decision.md §74). « Avant » : mêmes jeux, règles précédentes. La moitié finale n'a jamais été lue.
+
+| Moitié finale | Retrouvés avant | Retrouvés après | Oublis montrés, utiles avant | Utiles après |
+|---|---|---|---|---|
+| Réunions suivies, français (61) | 19, sur 31 proposés | 24, sur 43 | 6 sur 23 | 11 sur 47 |
+| Langue orale, français (25) | 9, sur 12 | 12, sur 16 | 2 sur 5 | 1 sur 7 |
+| Langue orale, anglais (25) | 7, sur 7 | 7, sur 7 | 2 sur 7 | 4 sur 13 |
+
+- **Quatre éléments sur dix d'emblée, un peu plus de cinq sur dix avec les passages « peut-être oubliés »** (59 sur 111,
+  contre 45). Relire et ajouter reste donc nécessaire : la référence compte aussi l'implicite.
+- **Plus de propositions fausses** : 23 sur 66, contre 15 sur 50. **En anglais, aucun gain d'emblée.**
+- Sur la moitié de réglage, le gain paraissait double (36 sur 63, contre 21) : seule la moitié finale compte.
+- Le tableau d'extraction plus haut a été mesuré avec les règles d'avant. Son jeu neuf n'a pas été rejoué.
 
 ## Pas mesuré
 

@@ -48,7 +48,8 @@ confiée à une IA pour le compte rendu. Ni le son ni le texte ne quittent l'ord
   ou une question ouverte, recopiées mot pour mot avec l'heure et la personne ; rien n'est réécrit.
   Sur des réunions fictives jamais utilisées pour le réglage, transcrites par Lowsper lui-même,
   la moitié de ces phrases sont retrouvées en français, sept sur dix en anglais ; huit sur dix des
-  phrases recopiées sont justes. L'écran de fin les montre : un clic retrouve le passage, retire
+  phrases recopiées sont justes (règles d'avant la 4.11). Dans des conversations très orales, un peu
+  moins de la moitié, et deux sur trois sont justes. L'écran de fin les montre : un clic retrouve le passage, retire
   une erreur ou ajoute un oubli.
 - **Résumé rédigé, si vous le voulez** : « Obtenir un résumé » copie une consigne prête et la note
   pour l'assistant d'IA de votre choix.

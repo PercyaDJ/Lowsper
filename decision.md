@@ -4080,3 +4080,56 @@ secondes au plus. Un mot daté sur plus d'une seconde et demie ne couvre pas la 
 
 **Limites.** Jusqu'à 1,7 fois plus de calcul quand des voix se chevauchent. Une seule relecture : un passage sauté deux fois
 reste absent. Le défaut a été vu sur une voix de synthèse ; sa fréquence sur de vraies réunions n'est pas connue.
+
+## 74. Des règles qui entendent mieux la langue parlée (décembre 2026)
+
+**Contexte.** Sans IA, les règles ne retrouvaient qu'un élément sur trois dans une conversation naturelle. C'est la
+première faiblesse de l'outil, et l'IA locale n'a pas sa place sur un petit serveur.
+
+**Options.** (a) Allumer un modèle de langue : 4 Go de mémoire, exclu. (b) Des règles très larges : tout serait retrouvé, et
+la relecture deviendrait une corvée. (c) Des tournures parlées précises, et une liste « peut-être oubliés » plus longue.
+
+**Choix : (c)**, dans les deux langages (page et Hub), la parité étant vérifiée par le test existant.
+
+- **Engagements** : « il faut que je les rappelle », « je m'y remets », « laisse-moi faire », « I need to… », et la première
+  personne au présent avec une échéance (« je les monte la semaine du 12 »).
+- **Choix** : « tant pis pour », « on n'y revient plus », « d'accord pour », « personne n'y touche », « let's stay with… ».
+- **Passages peut-être oubliés** (Hub) : ennuis, conséquences, refus et questions restées ouvertes ; huit au plus au lieu de cinq.
+
+**Mesures.** `.venv/bin/python tests/evals/eval_reperage.py` puis `--final`, une seule fois, règles figées. Réunions
+fictives écrites par des agents qui n'avaient pas lu les règles ; la moitié finale n'a jamais été ouverte.
+
+| Moitié finale | Retrouvés avant | Retrouvés après | Oublis montrés, utiles avant | Utiles après |
+|---|---|---|---|---|
+| Réunions suivies, français (61) | 19, sur 31 proposés | 24, sur 43 | 6 sur 23 | 11 sur 47 |
+| Langue orale, français (25) | 9, sur 12 | 12, sur 16 | 2 sur 5 | 1 sur 7 |
+| Langue orale, anglais (25) | 7, sur 7 | 7, sur 7 | 2 sur 7 | 4 sur 13 |
+
+- **Retrouvés d'emblée : 43 sur 111, contre 35.** Proposés ou montrés comme peut-être oubliés : 59, contre 45.
+- **Le prix : 23 propositions fausses sur 66, contre 15 sur 50**, et deux fois plus de passages montrés pour rien (51, contre 25).
+  Une fausse se retire d'un clic ; une décision absente ne se voit pas.
+- **Aucun gain d'emblée en anglais.** Le gain de réglage y était de deux phrases, il ne s'est pas confirmé.
+- Pour la page, qui ne cherche pas les risques : 41 éléments sur 88, contre 35.
+
+**Limites.** Le gain mesuré est bien plus faible que sur la moitié de réglage (36 sur 63, contre 21) : c'est le second
+chiffre qui compte. Un seul auteur par réunion, un modèle de langue. Les chiffres du jeu `compte-rendu-aveugle-2`
+(61 et 73 %) valent pour les règles d'avant ; ce jeu n'a pas été rejoué avec les nouvelles.
+
+## 75. Une réunion n'est « finie » que lorsque sa note est enregistrée (décembre 2026)
+
+**Contexte.** Une relecture à neuf de la page a trouvé deux pertes de texte silencieuses. Navigateur fermé pendant la
+finalisation : la réunion, marquée terminée, n'était jamais proposée. Dossier refusant l'écriture : l'écran affichait
+« Note enregistrée » alors que la retouche n'y était pas.
+
+**Choix.**
+
+- **Un marqueur `unsaved`**, posé à la fin de la réunion et levé quand la note existe. Une sauvegarde d'une ancienne version
+  n'a pas ce marqueur : elle n'est pas reproposée. Une réunion enchaînée a sa propre sauvegarde (`lowsper.session.precedente.v1`).
+- **Une retouche est « pas encore enregistrée » jusqu'à la fin de l'écriture**, dossier compris. L'alerte ne s'affiche pour un
+  dossier qu'en cas d'échec, mais la fermeture demande confirmation dès la retouche.
+- **Une réunion retrouvée dit ce qui lui manque**, à l'écran et dans la note, et n'affirme jamais que tout a été transcrit.
+- **Un modèle de note sans `{{compte_rendu}}`** reçoit le compte rendu à la fin, seulement s'il a été relu.
+- **README du paquet** : ses liens vers des fichiers absents du zip mènent à la version publiée sur GitHub.
+
+**Limites.** Une seule réunion précédente est gardée : enchaîner trois réunions en quelques secondes en perdrait la
+sauvegarde de secours, pas la note. Le son, lui, n'est jamais gardé : ce qui n'était pas transcrit est perdu.

@@ -727,7 +727,9 @@ Lowsper reconnaît Brave et affiche ces explications au bon moment.
   manquent en français et trois sur dix en anglais, surtout les décisions dites sans formule et,
   en français, les questions dont Whisper perd le point d'interrogation ; huit phrases recopiées
   sur dix sont justes. Mesuré sur des réunions fictives à voix de synthèse, en français et en anglais
-  seulement, pas sur de vraies réunions (`decision.md` §40).
+  seulement, pas sur de vraies réunions (`decision.md` §40), avec les règles d'avant la 4.11. Dans des
+  conversations très orales, 41 éléments sur 88 sont repérés et deux phrases retenues sur trois sont
+  justes (§74).
 - **Notes rapides** : elles se tapent dans la fenêtre de Lowsper, pas dans la mini-fenêtre (trop
   petite). Leur heure est celle de la première frappe : si vous commencez une note puis attendez
   avant de l'écrire, l'heure est celle du début. Elles n'apparaissent pas sur l'écran de fin, seulement
