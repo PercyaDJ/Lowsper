@@ -4172,3 +4172,17 @@ quand le test recharge la page.
 après V, taper M avant l'arrivée de la proposition suivante ouvrait un formulaire que cette arrivée effaçait, texte compris.
 « Modifier » et « Rejeter » attendent maintenant que la bonne proposition soit affichée. Un test ralentit le réseau de
 1,5 seconde pour le reproduire à chaque fois. De même, la question d'un son partagé attend que l'accueil soit affiché.
+
+## 77. Agent Lysbor : version du 29 décembre relue, empreinte remplacée (janvier 2027)
+
+**Contexte.** Le workflow Lysbor échoue sur `main` le 1er janvier 2027, au passage mensuel puis à la
+fusion de la mise à jour de js-yaml : `sha256sum: WARNING: 1 computed checksum did NOT match`. Le
+script servi par l'instance a changé. Comme aux §54 et §59, le refus est le comportement voulu.
+
+**Relecture.** Cette fois la comparaison ligne à ligne a été possible, dans le dépôt de Lysbor, entre
+la version figée (`86745059...e773`) et celle servie (`c790487c...400f`, identique dans le dépôt, sur
+l'instance et par Internet). Une seule instruction change : le comptage des composants npm de
+développement ne fait plus échouer le script quand il n'y en a aucun. Aucun hôte, aucune commande et
+aucune donnée envoyée en plus.
+
+**Décision.** Empreinte remplacée, contrôle conservé.
