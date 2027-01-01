@@ -5,7 +5,7 @@
 //   3. réunion simulée (micro = extrait français, participants = extrait anglais) ;
 //   4. vérification du transcript Markdown et de l'absence de requête réseau hors installation.
 //
-// Usage : node test/e2e.mjs [durée_en_secondes]
+// Usage : node test/e2e.mjs [durée_en_secondes] [modèle]   (whisper-small, ou tinyasr-fr)
 import { chromium } from 'playwright-core';
 import http from 'node:http';
 import { cp, mkdir, readFile, readdir, rm, writeFile, stat } from 'node:fs/promises';
@@ -17,9 +17,13 @@ const root = join(here, '..', '..');
 const out = join(here, 'output');
 await mkdir(out, { recursive: true });
 const meetingSeconds = Number(process.argv[2] || 45);
+const model = process.argv[3] || 'whisper-small';
+const tiny = model === 'tinyasr-fr';
+const shots = join(out, model);
+await mkdir(shots, { recursive: true });
 
 // Copie du dossier Lowsper sans aucun modèle installé
-const site = join(out, 'site');
+const site = join(out, tiny ? 'site-tinyasr' : 'site');
 await rm(site, { recursive: true, force: true });
 await mkdir(join(site, 'app', 'models'), { recursive: true });
 await cp(join(root, 'Lowsper.html'), join(site, 'Lowsper.html'));
@@ -235,15 +239,15 @@ if (!welcome.chips.some((c) => /processeurs? logiques?/.test(c))) throw new Erro
 if (welcome.checked.length !== 1 || welcome.checked[0] !== welcome.best[0])
   throw new Error('le modèle recommandé doit être le seul coché : ' + JSON.stringify(welcome));
 if (!welcome.folder) throw new Error('dossier détecté non affiché');
-// Le test porte sur Whisper small (qualité attendue ci-dessous), quel que soit le recommandé ici
-await page.check('input[name="model-choice"][value="whisper-small"]');
+// Le test porte sur un modèle précis (qualité attendue ci-dessous), quel que soit le recommandé ici
+await page.check(`input[name="model-choice"][value="${model}"]`);
 const installLabel = await page.textContent('#install');
 console.log(`Bouton d'installation : ${installLabel}`);
-await page.screenshot({ path: join(out, '0-installation.png') });
+await page.screenshot({ path: join(shots, '0-installation.png') });
 await page.click('#install');
 await page.waitForSelector('#install-progress:not([hidden])');
 await page.waitForTimeout(1500);
-await page.screenshot({ path: join(out, '0b-installation-en-cours.png') });
+await page.screenshot({ path: join(shots, '0b-installation-en-cours.png') });
 await Promise.race([
   page.waitForEvent('load', { timeout: 900000 }), // rechargement automatique après installation
   page.waitForSelector('#install-error:not([hidden])', { timeout: 900000 }).then(async () => {
@@ -256,7 +260,7 @@ installing = false;
 t0 = Date.now();
 await page.waitForSelector('#engine[data-state="ready"]', { timeout: 180000 });
 console.log(`Moteur prêt en ${((Date.now() - t0) / 1000).toFixed(1)} s (modèle relu depuis le dossier)`);
-await page.screenshot({ path: join(out, '2-accueil.png') });
+await page.screenshot({ path: join(shots, '2-accueil.png') });
 
 await page.fill('#title', 'Test automatique');
 await page.click('#settings-open'); // roue crantée
@@ -269,7 +273,7 @@ await page.click('#page-language [data-back]');
 await page.click('[data-open="glossary"]');
 await page.fill('#glossary', corpusInfo.glossary);
 await page.click('#page-glossary [data-back]');
-await page.screenshot({ path: join(out, '2b-parametres.png') });
+await page.screenshot({ path: join(shots, '2b-parametres.png') });
 await page.click('#settings-close');
 // Sans accord pour le dossier Lowsper : explication avant la fenêtre de choix (§57), « Plus tard »
 if (await page.waitForSelector('#folder-ask[open]', { timeout: 1500 }).catch(() => null))
@@ -376,15 +380,15 @@ if (pipAuto) {
 }
 if (pipAuto) await page.evaluate(() => LowsperApp.closePip());
 await page.waitForTimeout(300);
-await page.screenshot({ path: join(out, '3-enregistrement.png') });
+await page.screenshot({ path: join(shots, '3-enregistrement.png') });
 // Fenêtre réduite : les boutons doivent rester visibles sans défiler
 await page.setViewportSize({ width: 360, height: 460 });
 await page.waitForTimeout(300);
-await page.screenshot({ path: join(out, '3b-fenetre-reduite.png') });
+await page.screenshot({ path: join(shots, '3b-fenetre-reduite.png') });
 // Fenêtre très basse : Lowsper devient une simple barre, comme la mini-fenêtre
 await page.setViewportSize({ width: 360, height: 110 });
 await page.waitForTimeout(300);
-await page.screenshot({ path: join(out, '3c-barre.png') });
+await page.screenshot({ path: join(shots, '3c-barre.png') });
 const barOk = await page.evaluate(() => {
   const r = document.getElementById('mini-stop').getBoundingClientRect();
   return document.body.classList.contains('mini') && r.bottom <= window.innerHeight && r.width > 0;
@@ -419,9 +423,9 @@ const noteName = notes.find((f) => f !== firstName) || firstName;
 const firstMd = await readFile(join(notesDir, firstName), 'utf8');
 console.log(`Transcript final ${((Date.now() - tStop) / 1000).toFixed(1)} s après « Terminer »`);
 const md = await readFile(join(notesDir, noteName), 'utf8');
-await writeFile(join(out, 'premiere-' + firstName), firstMd);
-await writeFile(join(out, noteName), md);
-await page.screenshot({ path: join(out, '4-termine.png'), fullPage: true });
+await writeFile(join(shots, 'premiere-' + firstName), firstMd);
+await writeFile(join(shots, noteName), md);
+await page.screenshot({ path: join(shots, '4-termine.png'), fullPage: true });
 const health = await page.evaluate(() => ({
   ...LowsperApp.health,
   failed: LowsperApp.failed.length,
@@ -458,7 +462,7 @@ const suspects = await page.evaluate(() =>
   [...document.querySelectorAll('#fix-suspects button')].map((b) => b.textContent)
 );
 console.log('Mots à vérifier proposés : ' + suspects.join(', '));
-await page.screenshot({ path: join(out, '4b-corriger.png'), fullPage: true });
+await page.screenshot({ path: join(shots, '4b-corriger.png'), fullPage: true });
 await page.click('#fix-close');
 
 // Renommage sur les répliques : saisir un nom, puis cliquer directement sur une autre voix. Le
@@ -481,17 +485,17 @@ if (twoVoices.length >= 2) {
 // Thème sombre
 await page.emulateMedia({ colorScheme: 'dark' });
 await page.waitForTimeout(500);
-await page.screenshot({ path: join(out, '5-termine-sombre.png'), fullPage: true });
+await page.screenshot({ path: join(shots, '5-termine-sombre.png'), fullPage: true });
 const pickerOptions = JSON.parse(await page.evaluate(() => sessionStorage.getItem('test.picker') || 'null'));
 await browser.close();
 
 const checks = [
-  ['installation du modèle', served > 50e6],
+  ['installation du modèle', served > (tiny ? 30e6 : 50e6)],
   ['choix du dossier : ouvert sur Téléchargements', !!pickerOptions && pickerOptions.startIn === 'downloads'],
   ['titre', firstMd.startsWith('# Transcript de réunion : Test automatique')],
   [
-    'deux langues parlées, détection automatique',
-    md.includes('- **Langue** : français et anglais (détection automatique)'),
+    tiny ? 'langue : la seule que le modèle transcrit' : 'deux langues parlées, détection automatique',
+    md.includes(tiny ? '- **Langue** : français\n' : '- **Langue** : français et anglais (détection automatique)'),
   ],
   ["glossaire dans l'en-tête", md.includes('ServiceNow, P1') && firstMd.includes('ServiceNow, P1')],
   ['horodatage', /\*\*\[00:00:\d\d\] /.test(md)],
@@ -553,5 +557,5 @@ for (const [name, pass] of checks) {
   ok &&= pass;
 }
 if (network.length) console.log('Requêtes réseau détectées :', network);
-await writeFile(join(out, 'resultat.txt'), checks.map(([n, p]) => `${p ? 'OK' : 'ECHEC'} ${n}`).join('\n'));
+await writeFile(join(shots, 'resultat.txt'), checks.map(([n, p]) => `${p ? 'OK' : 'ECHEC'} ${n}`).join('\n'));
 process.exit(ok ? 0 : 1);

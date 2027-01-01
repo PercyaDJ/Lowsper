@@ -22,7 +22,7 @@ menace complet est dans [SECURITY.md](../SECURITY.md), l'architecture dans
 
 | Quand | Destination | Contenu | Volume |
 |---|---|---|---|
-| Premier lancement, sur action de l'utilisateur | `huggingface.co`, `*.huggingface.co`, `*.hf.co` (HTTPS) | Téléchargement (GET) des fichiers du modèle, sans cookie ni identifiant | Whisper small : environ 250 Mo ; base : 80 Mo ; versions carte graphique : 300 à 760 Mo |
+| Premier lancement, sur action de l'utilisateur | `huggingface.co`, `*.huggingface.co`, `*.hf.co` (HTTPS) | Téléchargement (GET) des fichiers du modèle, sans cookie ni identifiant | Whisper small : environ 250 Mo ; base : 80 Mo ; versions carte graphique : 300 à 760 Mo ; tinyasr : 32 Mo |
 | Ensuite | Aucune | Aucun | 0 |
 
 Chaque fichier téléchargé est contrôlé par son empreinte SHA-256, à une révision figée : un

@@ -31,7 +31,7 @@ to an AI for the minutes. Neither the sound nor the text leaves the computer.
 2. Open `Lowsper.html` in Edge or Chrome.
 3. First launch only: Lowsper shows what it found on your PC and ticks the best model for it.
    Click « Download and install » and select the Lowsper folder shown on screen (or the folder
-   that contains it). The model (80 to 330 MB) is downloaded once; then everything works offline.
+   that contains it). The model (32 to 330 MB depending on your choice) is downloaded once; then everything works offline.
 4. On the home screen, name the meeting, choose where to save the note, click « Start ». Share
    your screen **with audio** and allow the microphone.
 5. Click « Stop ». The note is saved in `Notes/<place>` inside the Lowsper folder. The
@@ -64,6 +64,12 @@ to an AI for the minutes. Neither the sound nor the text leaves the computer.
   Portuguese, Dutch, Arabic, Japanese; Mandarin, Italian and Korean less reliable), Lowsper
   recognizes the one used in each passage. **Interface in English or French**, following the
   browser.
+
+## On a phone
+
+For a meeting in a room, Android or iPhone: open **https://percyadj.github.io/Lowsper/telephone/**, add the page to your
+home screen, open it from its icon, then tap « Set up Lowsper » (about 59 MB, once). Everything is computed on the phone, offline. French or German. New: not
+tried on a real phone yet ([guide, in French](docs/guide.md)).
 
 ## Good to know
 
@@ -101,5 +107,5 @@ Rules, commands and repository map: [AGENTS.md](AGENTS.md). How to contribute:
 
 ## Licences
 
-Lowsper code: MIT. Whisper (OpenAI): MIT. transformers.js: Apache 2.0. ONNX Runtime Web: MIT.
+Lowsper code: MIT. Whisper (OpenAI): MIT. tinyasr: Apache 2.0. transformers.js: Apache 2.0. ONNX Runtime Web: MIT.
 Silero VAD: MIT. WeSpeaker ResNet34: CC BY 4.0. Full texts in `app/engine/THIRD_PARTY_LICENSES.txt`.

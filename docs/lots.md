@@ -52,6 +52,12 @@ Après la refonte : correctif 4.2.1 (dossier Lowsper : accès d'une ancienne ver
 de nouveau affiché à l'installation, dossier parent accepté ; `decision.md` §38). Correctif 4.2.2 :
 étude du son de visio, des paroles simultanées et de l'écho, anti-écho corrigé (`decision.md` §39).
 
+### Lot tinyasr et téléphone (janvier 2027, livré)
+
+Second moteur en option sur PC et page pour téléphone, en une seule pull request à la demande du mainteneur
+(`decision.md` §78 et §79). Reste à faire, sur du matériel réel : une réunion en salle avec un téléphone Android, par
+chacun des deux chemins ; un essai sur iPhone ; puis l'étude des répliques perdues.
+
 ### Feuille de route suivante (validée par le mainteneur le 7 novembre 2026)
 
 Cap : faire le travail d'un outil de compte rendu de réunion, mais sur le PC, sans installation et

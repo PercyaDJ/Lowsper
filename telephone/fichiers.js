@@ -1,0 +1,38 @@
+// Généré par tools/telephone.mjs : ne pas modifier à la main.
+self.LOWSPER_TELEPHONE = {
+  "version": "7d39643b61143e41",
+  "files": {
+    "./": "3b18aacaa133f629ec6768d42296499f52726a105bebb2215765252ebf809635",
+    "manifest.webmanifest": "85ee389be08bf1ded56f399789688fddb384124d2d48ccc856b10be6e36d3ce4",
+    "icone-192.png": "1060d1c9c20ad39190eb1583f7b6ee3bb34b5e9834d07d395c22de11695c20e9",
+    "icone-180.png": "d9a75bd93720345c00ed3f64015e9a170acbcc5dd3c4b8b3fba747e8639b8f62",
+    "../app/css/lowsper.css": "c8f00a7ea426bc648106396de820877cbc45a4c241142b44ac2ec5edb1504f1c",
+    "telephone.css": "23006d48be87767f7bf487efe3cfa6107d01681c1896c966073f6961816121a7",
+    "../app/js/theme.js": "b0a4f8128636e035b44c667b9b3bc7ad32b1c668bddc497ed99119f166fbb7c2",
+    "../app/manifest.js": "b58e5caef394acc9b0f9625b8bbcf108f8a2c26efa7d7e8a00ae8ab0e29cb7be",
+    "../app/js/i18n.js": "af6cf3899c13bf23b9cf7605203b4672697e261c8c6f4ca1a7df931587c6aa95",
+    "../app/js/engine.js": "87bd3ae458a3aae3f74b2b3b95c4c8caf78955f9d758dd666bc69857818e7b32",
+    "../app/js/tinyasr.js": "29a15202c08170164ae5ce2d44c23891cadd15e39014febc5e8ae4d0f2913b50",
+    "../app/js/analyzer.js": "ea48b4e82e99047677d5a8eb1e21ddde0e8f7d69bebc5ee8ee47b32842171a17",
+    "../app/js/speakers.js": "ce6d2629f6912e13816c42d1f1a42f09455151aff01e05d7082f61ed5101115f",
+    "../app/js/installer.js": "fef276f9c1a8265c1afb6b6ec18ff0fabf6ea99dc75b722212572dcaf8451df3",
+    "../app/js/capture.js": "6577f0a214c78aeb6901009c8c4f64ed9cf7b77b3732abd9ede3e27860371a0d",
+    "../app/js/audiofile.js": "eb446d2cb090832ab567a2ab68cdd1b1005ef099475c460869ce7a4013640c8a",
+    "../app/js/languages.js": "900169ab2f752e056fdc69bf44a34404286f82be501cf8959e0dfa520d6d9ab8",
+    "../app/js/vocabularies.js": "4c0c6f44b702ac159aa24df1c15fdc30590a2e95c5a50f02f5b87e0630e35070",
+    "../app/js/vocabulary.js": "e0276c8180ca4b72411c1afb6866895e89533cf9862b20190c23bab1d6b25706",
+    "../app/js/extract.js": "d3d79e76cee7b9645cb9f1160bffeffe7f6882f7d44fc18618ba73bb240979b9",
+    "../app/js/transcript.js": "10880d2a7cfb44ead6b196b74d24a150464f4c00c4179c7be571a1f700b74d43",
+    "telephone.js": "69653701adf49611ded3eb131889ef1224278866df90fe400f7645040882f3e8",
+    "icone-512.png": "390fb8db92bad9e1ea974c300afa0b72d8c0a74a2dfd827cacbb6075d8a3e031",
+    "../app/engine/runtime.js": "285d36f125a1bfba97f98fda20ffc5277c7201f09bd31ed12d9b57fc071d01df",
+    "../app/engine/wespeaker-config.js": "0451b52527d064c11060d7058d5e87c789c2fd99320e9b1f30052a3c056a847f",
+    "../app/engine/ort-wasm.part0.js": "99719b9fe3b3b9587ff80058e2fe43fe5394fa7d2c9d93e9b678b4e39b38c951",
+    "../app/engine/silero-vad.part0.js": "329ecacf1788fa83878518c0e93b4cc4c32f03a4bf09816bcb44f41360d66a7d",
+    "../app/engine/wespeaker.part0.js": "041ec10dd85f9f6dfd39ab89780384aee043ee2947477f81a9ecef2d6b4b1185",
+    "../app/engine/tinyasr-relaxed.part0.js": "fdf8dd164621f0df2e962116f4c72b5668d30cc685270aaaa05f20570a4cad2e",
+    "../app/engine/tinyasr.part0.js": "3006a101d7bec843de7b7cccd2c70742648abc841865101b5f0f76622225a019",
+    "../app/engine/tinyasr-vad.part0.js": "ce3dd3ef97bb248abd6c19e6aeebc8a7e336b1a7ed8582bfdc1acbd49de85ef6",
+    "../app/engine/essai-vitesse.part0.js": "fd73338b4756aec9b464f3db4ee8e868d34d8d16440a77816622f6392fff4512"
+  }
+};

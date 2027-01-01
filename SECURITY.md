@@ -18,6 +18,12 @@ Seule la dernière version publiée (voir `CHANGELOG.md`) reçoit des correctifs
 | L'intégrité du code livré | Aucun CDN, aucune police ni ressource distante. Moteur reconstruit à l'identique depuis le verrou. Paquet de chaque version publié avec son empreinte SHA-256, reconstructible à l'identique. | `tools/test/csp.mjs`, `node build.mjs`, `tools/test/release.mjs`. |
 | Les empreintes vocales | Désactivées par défaut. Si activées : des suites de nombres (pas d'audio, cinq au plus par personne), sur le poste, chacune effacée automatiquement après 1, 3 ou 6 mois. | `app/js/speakers.js` (`VoiceMemory`). |
 
+**Page pour téléphone** (`telephone/`, decision.md §79). Mêmes protections : même liste de connexions dans sa politique de
+sécurité, son en mémoire seulement, modèle vérifié par son empreinte. Trois différences :
+- la page vient d'un hébergeur (GitHub Pages), qui voit l'adresse IP comme tout site, et dont dépend l'intégrité du code servi ;
+- un service worker garde les fichiers de la page et ne demande qu'eux, à ce même site (`tools/test/telephone.mjs` lit son code) ;
+- le texte de la dernière réunion reste dans le navigateur du téléphone tant que la note n'est ni partagée, ni copiée, ni effacée (même téléchargée).
+
 ## Ce que Lowsper ne protège pas
 
 - **Un poste compromis.** Un logiciel malveillant sur l'ordinateur, une extension de navigateur

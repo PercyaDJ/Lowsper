@@ -32,7 +32,7 @@ const CHUNK = 24 * 1024 * 1024;
 const args = process.argv.slice(2);
 const embedIds = args[0] === '--embed' ? args.slice(1) : [];
 // Modèles proposés au téléchargement dans l'application
-const CATALOG = ['whisper-small', 'whisper-small-gpu', 'whisper-turbo', 'whisper-base'];
+const CATALOG = ['whisper-small', 'whisper-small-gpu', 'whisper-turbo', 'whisper-base', 'tinyasr-fr'];
 
 const header = '/* Fichier généré par tools/build.mjs : ne pas modifier à la main. */\n';
 const lock = JSON.parse(await readFile(join(here, 'models.lock.json'), 'utf8'));
@@ -59,7 +59,7 @@ const ortDist = join(here, 'node_modules', 'onnxruntime-web', 'dist');
 await access(ortDist).catch(() => {
   throw new Error("Dépendances absentes. Lancez d'abord : npm ci --ignore-scripts");
 });
-for (const id of ['silero-vad', 'wespeaker', ...embedIds]) await checkCache(id);
+for (const id of ['silero-vad', 'wespeaker', 'tinyasr-engine', 'tinyasr-vad', ...embedIds]) await checkCache(id);
 const register = (key, payload) =>
   `${header}(self.LOWSPER_ASSETS=self.LOWSPER_ASSETS||{})[${JSON.stringify(key)}]=${payload};\n`;
 
@@ -129,6 +129,27 @@ const speaker = {
     ),
   },
 };
+// Moteur tinyasr : WebAssembly (variante rapide et variante courante), sa détection de parole (le même
+// Silero, mais avec des noms de poids qu'il sait lire), et un extrait fictif pour mesurer la vitesse
+const tinyCache = (id, file) => readFile(join(cache, id, file));
+const sampleWav = await readFile(join(here, 'test', 'corpus', 'meeting-fr.wav'));
+const tinyasr = {
+  wasm: await writeBinary(
+    engineDir,
+    'engine',
+    'tinyasr-relaxed',
+    await tinyCache('tinyasr-engine', 'web/tinyasr-relaxed.wasm')
+  ),
+  wasmPlain: await writeBinary(engineDir, 'engine', 'tinyasr', await tinyCache('tinyasr-engine', 'web/tinyasr.wasm')),
+  vad: await writeBinary(
+    engineDir,
+    'engine',
+    'tinyasr-vad',
+    await tinyCache('tinyasr-vad', 'models/silero_vad.onnx.gz')
+  ),
+  // 8 s de voix de synthèse, 16 kHz, 16 bits, sans l'en-tête WAV
+  sample: await writeBinary(engineDir, 'engine', 'essai-vitesse', sampleWav.subarray(44, 44 + 8 * 32000)),
+};
 const runtimeCode = { length: runtimes.cpu.bytes };
 const wasmBuf = { length: runtimes.cpu.wasm.reduce((n, p) => n + p.bytes, 0) };
 const wasmParts = runtimes.cpu.wasm;
@@ -138,6 +159,7 @@ const MIT_ORT = `MIT License\n\nCopyright (c) Microsoft Corporation.\n\nPermissi
 const licenseParts = [
   `==== Silero VAD (MIT) : https://github.com/snakers4/silero-vad ====\n\n${(await readFile(join(cache, 'silero-vad', 'LICENSE.txt'), 'utf8')).trim()}\n`,
   `==== WeSpeaker ResNet34-LM, conversion onnx-community/wespeaker-voxceleb-resnet34-LM ====\n\nModèle publié sous licence Creative Commons Attribution 4.0 (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/\nAuteurs : projet WeSpeaker (https://github.com/wenet-e2e/wespeaker), entraîné sur VoxCeleb.\n`,
+  `==== tinyasr (Apache-2.0) : https://github.com/dkaraush/tinyasr ====\n\nModèles entraînés principalement sur YODAS v3 (ESPnet, CC BY 3.0) : https://huggingface.co/datasets/espnet/yodas3\n\n${(await tinyCache('tinyasr-engine', 'LICENSE')).toString('utf8').trim()}\n`,
 ];
 for (const pkg of ['@huggingface/transformers', '@huggingface/tokenizers', '@huggingface/jinja', 'onnxruntime-web']) {
   const dir = join(here, 'node_modules', pkg);
@@ -161,6 +183,7 @@ for (const id of CATALOG) {
     repo: model.repo,
     revision: meta.revision,
     dtype: model.dtype,
+    ...(model.engine ? { engine: model.engine, languages: model.languages } : {}),
     files: model.files.map((path) => ({ path, size: meta.files[path].size, sha256: meta.files[path].sha256 })),
   });
 }
@@ -185,7 +208,7 @@ for (const id of embedIds) {
       files[file] = await writeBinary(
         out,
         `models/${id}`,
-        file.replace(/^onnx\//, '').replace(/\.onnx$/, ''),
+        file.replace(/^.*\//, '').replace(/\.onnx$/, ''),
         buf,
         'txt'
       );
@@ -196,6 +219,7 @@ for (const id of embedIds) {
     label: model.label,
     dtype: model.dtype,
     device: model.device,
+    ...(model.engine ? { engine: model.engine, languages: model.languages } : {}),
     revision: meta.revision,
     config: `models/${id}/config.txt`,
     files,
@@ -222,12 +246,16 @@ const manifest = {
   runtimes,
   vad,
   speaker,
+  tinyasr,
   catalog,
 };
 await writeFile(join(appDir, 'manifest.js'), `${header}self.LOWSPER_MANIFEST=${JSON.stringify(manifest, null, 2)};\n`);
 
 const total = async (d) =>
   (await readdir(d, { recursive: true, withFileTypes: true })).filter((e) => e.isFile()).length;
+// Page téléphone : sa liste de fichiers dépend de ceux qui viennent d'être écrits
+const { precache } = await import('./telephone.mjs');
+await writeFile(join(here, '..', 'telephone', 'fichiers.js'), await precache());
 console.log(`Runtime : ${(runtimeCode.length / 1e6).toFixed(2)} Mo`);
 console.log(`WASM    : ${(wasmBuf.length / 1e6).toFixed(1)} Mo en ${wasmParts.length} morceau(x)`);
 console.log(

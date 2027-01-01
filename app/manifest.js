@@ -1,6 +1,6 @@
 /* Fichier généré par tools/build.mjs : ne pas modifier à la main. */
 self.LOWSPER_MANIFEST={
-  "builtAt": "2026-10-12",
+  "builtAt": "2027-01-01",
   "runtime": {
     "src": "engine/runtime.js",
     "bytes": 500261
@@ -54,6 +54,32 @@ self.LOWSPER_MANIFEST={
         }
       ]
     }
+  },
+  "tinyasr": {
+    "wasm": [
+      {
+        "src": "engine/tinyasr-relaxed.part0.js",
+        "bytes": 881201
+      }
+    ],
+    "wasmPlain": [
+      {
+        "src": "engine/tinyasr.part0.js",
+        "bytes": 885977
+      }
+    ],
+    "vad": [
+      {
+        "src": "engine/tinyasr-vad.part0.js",
+        "bytes": 1936861
+      }
+    ],
+    "sample": [
+      {
+        "src": "engine/essai-vitesse.part0.js",
+        "bytes": 256000
+      }
+    ]
   },
   "catalog": [
     {
@@ -253,6 +279,27 @@ self.LOWSPER_MANIFEST={
           "path": "onnx/decoder_model_merged_quantized.onnx",
           "size": 53693315,
           "sha256": "fa3ef9902734ce5ae6f9ef2bdb2ba9a6c4b5785b09f4f420ce036573dc9d090b"
+        }
+      ]
+    },
+    {
+      "id": "tinyasr-fr",
+      "label": "tinyasr",
+      "description": "Très léger et rapide. Français et allemand seulement, avec des mots anglais isolés. Plus récent, moins éprouvé que Whisper.",
+      "recommended": false,
+      "device": "wasm",
+      "repo": "TelegramMessenger/TinyASR",
+      "revision": "688bb321efd4609a4ff1378647faba0a6ce4e48e",
+      "engine": "tinyasr",
+      "languages": [
+        "fr",
+        "de"
+      ],
+      "files": [
+        {
+          "path": "models/fr-de.tzf.gz",
+          "size": 32274593,
+          "sha256": "bad824503ae2250abab9004e36e863746e540209e01200a2294314e185a6b226"
         }
       ]
     }

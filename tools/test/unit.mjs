@@ -31,6 +31,7 @@ for (const f of [
   'meeting.js',
   'browser.js',
   'engine.js',
+  'tinyasr.js',
   'capture.js',
   'soundtest.js',
   'audiofile.js',
@@ -83,6 +84,12 @@ function segment(pattern) {
   s.flush();
   return segs;
 }
+
+await test('contexte : un texte pour Whisper, trois textes séparés pour tinyasr', () => {
+  const parts = { glossary: 'RSSI', title: 'Point', vocab: 'EBIOS' };
+  assert.equal(L.promptBuilder({})(parts), 'EBIOS. Point. RSSI.');
+  assert.deepEqual([...L.promptBuilder({ tiny: {} })(parts)], ['RSSI', 'Point', 'EBIOS']);
+});
 
 await test('le silence seul ne produit aucun segment', () => {
   assert.equal(segment([[20, 'silence']]).length, 0);
@@ -2747,6 +2754,37 @@ await test('e-mail de suivi : consigne fournie en français et en anglais, avec 
       .text.includes('« ' + L.i18n.t('note.notesTitle', null, 'fr').slice(3) + ' »')
   );
   assert.ok(en.text.includes('« ' + L.i18n.t('note.notesTitle', null, 'en').slice(3) + ' »'));
+});
+
+await test('tinyasr : mots horodatés rassemblés en phrases', () => {
+  const words = [
+    { text: 'Oui,', start: 1, end: 1.2 },
+    { text: 'mardi.', start: 1.3, end: 1.8 },
+    { text: 'Merci', start: 3, end: 3.4 },
+    { text: '!', start: 3.4, end: 3.5, join: true },
+    { text: 'Et', start: 5, end: 5.2 },
+  ];
+  assert.deepEqual(plain(L.Tinyasr.toSentences(words)), [
+    { from: 1, to: 1.8, text: 'Oui, mardi.' },
+    { from: 3, to: 3.5, text: 'Merci!' },
+    { from: 5, to: 5.2, text: 'Et' },
+  ]);
+  assert.deepEqual(plain(L.Tinyasr.toSentences([])), []);
+});
+
+await test('tinyasr : langue du passage, langues non prises en charge signalées', () => {
+  assert.equal(L.Tinyasr.pickLanguage(['en', 'de'], ['fr', 'de']), 'de');
+  assert.equal(L.Tinyasr.pickLanguage('fr', ['fr', 'de']), 'fr');
+  assert.equal(L.Tinyasr.pickLanguage(['en'], ['fr', 'de']), 'fr');
+  const tiny = { languages: ['fr', 'de'] };
+  assert.deepEqual(plain(L.unsupportedLanguages(tiny, ['fr', 'en'])), ['en']);
+  assert.deepEqual(plain(L.unsupportedLanguages(tiny, ['fr'])), []);
+  // Whisper est multilingue : rien à signaler
+  assert.deepEqual(plain(L.unsupportedLanguages({ id: 'whisper-small' }, ['fr', 'ja'])), []);
+});
+
+await test('tinyasr : charge estimée depuis la vitesse mesurée', () => {
+  assert.equal(L.estimateLoad({ load: 0.4 }, 2), 0.2);
 });
 
 if (failed) {

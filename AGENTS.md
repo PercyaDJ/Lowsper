@@ -44,6 +44,17 @@ Une modification qui affaiblit l'une d'elles est refusée, quelle qu'en soit la 
    d'entreprise ou de personne réels dans le code, les tests, les exemples, les captures, les
    commits ou les descriptions de pull request.
 
+## Téléphone (`telephone/` seulement)
+
+Page hébergée en fichiers statiques, pour transcrire une réunion en salle sur un téléphone (`decision.md` §79). Dans
+`telephone/`, et nulle part ailleurs, deux contraintes sont adaptées ; toutes les autres restent entières.
+
+- **Contrainte 2** : la page est servie en HTTPS et s'ajoute à l'écran d'accueil. Toujours aucun code côté serveur, et elle
+  marche sans réseau après la préparation.
+- **Contrainte 4** : Chrome récent sur Android ; Safari sur iPhone, annoncé « non vérifié » tant qu'aucun essai réel n'a eu lieu.
+- Connexions : l'hébergeur de la page, pour ses propres fichiers, et Hugging Face pour le modèle. Rien d'autre.
+- Après tout changement dans `app/` ou `telephone/` : `npm run telephone` (fait aussi par `npm run build`), sinon la CI échoue.
+
 ## Hub (`hub/` seulement)
 
 Lowsper Hub est un service auto-hébergé (`decision.md` §60 et suivants). Dans `hub/`, et nulle part
@@ -131,6 +142,10 @@ Depuis `tools/`, Node.js 20 ou plus.
 | Test de non-fuite réseau (15 s, Chromium) | `npm run test:csp` |
 | Tout ce que lance la CI | `npm test` |
 | Bout en bout : installation, réunion, non-fuite (4 min) | `npm run test:e2e` |
+| Liste des fichiers gardés par la page téléphone, à relancer après tout changement dans `app/` ou `telephone/` | `npm run telephone` |
+| Page téléphone : non-fuite, préparation, hors ligne, anglais (15 s, Chromium) | `npm run test:telephone` |
+| Bout en bout de la page téléphone, serveur éteint (après `node fetch-model.mjs tinyasr-fr`, 3 min) ; `--captures` : images de la documentation | `npm run test:e2e-telephone` |
+| Bout en bout de la page du PC avec tinyasr (après `node build.mjs --embed tinyasr-fr`) | `node test/e2e.mjs 60 tinyasr-fr` |
 | Décodage des fichiers importés, 7 formats (10 s, Chrome) ; `--long` : 3 h, mémoire | `npm run test:import` |
 | Bout en bout de l'import de fichiers (après `--embed`, 3 min) | `npm run test:e2e-import` |
 | Bout en bout des profils et des notes, faux dossier (après `--embed`, 5 min) | `npm run test:e2e-notes` |
@@ -203,6 +218,7 @@ Changer de révision d'un modèle : `node fetch-model.mjs <id> --update`, puis r
 | `app/js/i18n.js` | Langue de l'interface : catalogues `fr` et `en`, `t(clé, variables)`, attributs `data-i18n`, chargé avant les autres scripts |
 | `app/js/browser.js` | Reconnaissance du navigateur (Brave, Edge, Chrome, Firefox) et messages quand l'écriture dans un dossier est impossible |
 | `app/js/engine.js` | Chargement des fichiers embarqués, moteur Whisper dans un Worker (glossaire, langue, reprise, boucles) |
+| `app/js/tinyasr.js` | Second moteur, tinyasr, derrière la même interface que Whisper ; langues connues d'un modèle (`decision.md` §78) |
 | `app/js/analyzer.js` | Détection de parole (Silero) et empreintes vocales (WeSpeaker), dans des Workers |
 | `app/js/capture.js` | Micro et partage d'écran (ouverts sans réglage obligatoire, plusieurs essais, son de toutes les applications d'emblée sous Windows 11, sinon après un refus de Windows, plusieurs sons additionnés, son réellement entendu, `decision.md` §46 à §48, §51 et §55), rééchantillonnage 16 kHz, découpage en blocs, son gardé en mémoire |
 | `app/js/soundtest.js` | Test du son de la réunion : signal de 1 000 Hz joué et reconnu (Goertzel) dans le son du système, ou son d'une autre application attendu (`decision.md` §56) |
@@ -221,6 +237,9 @@ Changer de révision d'un modèle : `node fetch-model.mjs <id> --update`, puis r
 | `app/css/` | Styles (thèmes clair et sombre) |
 | `app/engine/`, `app/manifest.js` | Générés par `tools/build.mjs` : ne pas modifier à la main |
 | `app/models/` | Modèles installés chez l'utilisateur (non versionnés) |
+| `telephone/` | Page pour téléphone : interface, service worker (`sw.js`), liste générée des fichiers gardés (`fichiers.js`) (`decision.md` §79) |
+| `.nojekyll` | GitHub Pages sert les fichiers tels quels |
+| `tools/telephone.mjs` | Génère et vérifie `telephone/fichiers.js` |
 | `tools/build.mjs`, `fetch-model.mjs`, `models.mjs`, `models.lock.json` | Construction et verrou des modèles |
 | `tools/test/` | Tests unitaires, non-fuite, e2e, bancs de mesure ; `corpus/` : corpus synthétiques et leurs générateurs |
 | `docs/` | Architecture, guide de déploiement (DSI, RSSI), spécifications de la refonte (`refonte.md`) et plan des lots (`lots.md`), captures d'écran (`docs/images`, régénérées par `tools/test/screenshots.mjs`) |

@@ -13,6 +13,20 @@ Les détails techniques et les mesures sont dans `decision.md`.
 
 ## [Non publié]
 
+## [4.12.0] - 2027-01-01
+
+Lowsper sur téléphone, et un second modèle de transcription sur PC. Rien à faire en passant à cette version : copiez
+`app\models`, `app\reglages.txt` et `Notes` comme d'habitude.
+
+### Ajouté
+- **Lowsper sur téléphone**, dans `telephone/` : une page à ajouter à l'écran d'accueil, qui transcrit une réunion en
+  salle sur le téléphone lui-même, sans réseau après une préparation d'environ 59 Mo. Micro avec l'écran allumé, ou fichier du
+  dictaphone. Voix distinguées, compte rendu, partage de la note. En français et en anglais. Jamais essayée sur un vrai
+  téléphone à ce stade (decision.md §79).
+- **Un second modèle de transcription, tinyasr** (32 Mo, français ou allemand), à choisir parmi les modèles : plusieurs fois
+  plus rapide que Whisper small, moins de mots faux sur nos réunions fictives, autant de répliques perdues. Whisper reste
+  recommandé, et indispensable pour les autres langues ou plusieurs langues à la fois (decision.md §78).
+
 ### Sécurité
 
 - Outils de développement : js-yaml 4.3.3 (correctif de sécurité). Rien ne change dans l'application livrée.
@@ -668,7 +682,8 @@ antérieures n'ont pas été taguées (la numérotation reprend la « version 3 
   journal technique.
 - Réglages copiés dans le dossier (`app/reglages.txt`), restaurés après un nettoyage du navigateur.
 
-[Non publié]: https://github.com/PercyaDJ/Lowsper/compare/v4.11.0...HEAD
+[Non publié]: https://github.com/PercyaDJ/Lowsper/compare/v4.12.0...HEAD
+[4.12.0]: https://github.com/PercyaDJ/Lowsper/compare/v4.11.0...v4.12.0
 [4.11.0]: https://github.com/PercyaDJ/Lowsper/compare/v4.10.1...v4.11.0
 [4.10.1]: https://github.com/PercyaDJ/Lowsper/compare/v4.10.0...v4.10.1
 [4.10.0]: https://github.com/PercyaDJ/Lowsper/compare/v4.9.1...v4.10.0

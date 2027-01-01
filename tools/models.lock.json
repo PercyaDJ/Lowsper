@@ -175,5 +175,46 @@
         "as": "model_quantized.onnx"
       }
     }
+  },
+  "tinyasr-fr": {
+    "source": "huggingface",
+    "repo": "TelegramMessenger/TinyASR",
+    "revision": "688bb321efd4609a4ff1378647faba0a6ce4e48e",
+    "files": {
+      "models/fr-de.tzf.gz": {
+        "size": 32274593,
+        "sha256": "bad824503ae2250abab9004e36e863746e540209e01200a2294314e185a6b226"
+      }
+    }
+  },
+  "tinyasr-vad": {
+    "source": "huggingface",
+    "repo": "TelegramMessenger/TinyASR",
+    "revision": "688bb321efd4609a4ff1378647faba0a6ce4e48e",
+    "files": {
+      "models/silero_vad.onnx.gz": {
+        "size": 1936861,
+        "sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"
+      }
+    }
+  },
+  "tinyasr-engine": {
+    "source": "github",
+    "repo": "dkaraush/tinyasr",
+    "revision": "82df8aaa266baacd80f54f80459028dd24e55b31",
+    "files": {
+      "web/tinyasr-relaxed.wasm": {
+        "size": 881201,
+        "sha256": "02f5b68c069a71596817992adfdfeb1657e979b39fdb9463c48ecbef7acf1e1d"
+      },
+      "web/tinyasr.wasm": {
+        "size": 885977,
+        "sha256": "feaf674f85b66ff80243397f3c10f103d5eef92ffae277490601ea45af2eb0e7"
+      },
+      "LICENSE": {
+        "size": 11358,
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      }
+    }
   }
 }

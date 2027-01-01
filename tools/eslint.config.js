@@ -18,11 +18,11 @@ export default [
   js.configs.recommended,
   {
     // Application : scripts classiques (pas de modules ES, voir decision.md §2), navigateur et Workers
-    files: ['app/js/**/*.js'],
+    files: ['app/js/**/*.js', 'telephone/*.js'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'script',
-      globals: { ...globals.browser, ...globals.worker },
+      globals: { ...globals.browser, ...globals.worker, ...globals.serviceworker },
     },
   },
   {

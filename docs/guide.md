@@ -201,6 +201,29 @@ cliquez sur **« Transcrire un fichier audio »**, ou glissez un ou plusieurs fi
 
 ![Transcription de deux fichiers fictifs : avancement, file d'attente, annulation](images/import.png)
 
+### Sur un téléphone, pour une réunion en salle
+
+Une page à part, à ajouter à l'écran d'accueil : **https://percyadj.github.io/Lowsper/telephone/**. Le son et le texte restent
+sur le téléphone. Français ou allemand, avec des mots anglais isolés.
+
+1. Ouvrez l'adresse dans Chrome (Android) ou Safari (iPhone), en Wi-Fi.
+2. Ajoutez-la à l'écran d'accueil (Android : menu de Chrome ; iPhone : bouton Partager), puis ouvrez-la depuis son icône.
+   Sur iPhone, faites-le bien avant l'étape suivante.
+3. Touchez « Préparer Lowsper » : environ 59 Mo, une seule fois. Lowsper mesure la vitesse du téléphone et la dit, dans
+   « Réglages ». Ensuite, tout marche sans réseau.
+
+Deux façons de faire :
+- **« Enregistrer la réunion »** : téléphone au milieu de la table, branché si possible. L'écran reste allumé. S'il se
+  verrouille ou si un appel arrive, le micro se coupe : Lowsper dit combien de temps, et la note aussi.
+- **« Choisir un enregistrement »** : enregistrez avec le dictaphone du téléphone, écran éteint, puis ouvrez le fichier. Le plus sûr pour
+  une longue réunion.
+
+Après « Terminer », un téléphone lent affiche la parole qui reste à transcrire ; « Arrêter là et garder le texte obtenu » évite d'attendre.
+Nommez les voix, puis « Partager la note », « Télécharger » ou « Copier ». Tant que la note n'est ni
+partagée ni copiée, la réunion est proposée à la réouverture : un téléchargement peut échouer sans que Lowsper le sache.
+
+![Lowsper sur un téléphone, réunion fictive : chronomètre, niveau du micro, texte par intervenant](images/telephone-reunion.png)
+
 ### Où vont les notes : les emplacements
 
 Un **emplacement**, c'est un dossier et un format de note. Créez-en un par usage (« Personnel »,
@@ -506,6 +529,9 @@ nombre de processeurs et la mémoire, pour que la transcription suive la réunio
 - « Whisper small (carte graphique) » et « Whisper large-v3 turbo » (le plus précis, 760 Mo) :
   utilisent la carte graphique ; grisés si le PC n'en a pas de compatible. Jamais recommandés
   d'office : leur vitesse n'a pas encore été mesurée.
+- « tinyasr » (32 Mo) : français ou allemand, une seule langue par réunion. Plusieurs fois plus rapide que Whisper small et moins
+  de mots faux sur nos réunions fictives, mais pas moins de répliques perdues : il n'est pas recommandé d'office. À
+  essayer si Whisper ne suit pas sur votre PC (`decision.md` §78).
 Un modèle plus précis n'est pas plus rapide. Pendant la réunion, l'indicateur « Charge du moteur »
 doit rester sous 100 % ; sinon, installez un modèle plus rapide (paramètres, onglet Avancé,
 « Modèle », « Installer ou ajouter des modèles », un modèle à la fois). Le choix entre les modèles
@@ -719,6 +745,10 @@ Lowsper reconnaît Brave et affiche ces explications au bon moment.
 - **Son de visio dégradé** : sur le son compressé d'une visio, Whisper small se trompe nettement
   plus que sur le micro (mesures dans `decision.md` §15.15 et §17.6). Un modèle plus gros
   (large-v3 turbo) aide, mais demande une carte graphique.
+- **Téléphone** : la page n'a encore été essayée que dans un navigateur de test au format d'un téléphone. Vitesse, batterie, micro
+  éloigné et iPhone ne sont pas vérifiés. Enregistrement écran éteint impossible : passez par le dictaphone. Sur iPhone, un long
+  enregistrement demande un navigateur qui sait décoder le son par morceaux ; sinon, 25 Mo au plus.
+- **tinyasr** : mesuré sur des voix de synthèse en français seulement. L'allemand n'a pas été mesuré.
 - **Paroles simultanées** : quand deux participants parlent en même temps, Whisper suit la voix la
   plus forte ; les réponses courtes de l'autre (« oui », « d'accord », « pardon, vas-y ») sont
   souvent perdues. Vos propres paroles, sur le micro, restent captées, surtout avec un casque
@@ -849,6 +879,7 @@ SECURITY.md           modèle de menace, signalement des failles
 
 - Code Lowsper : MIT.
 - Modèle Whisper (OpenAI) : MIT. Conversions ONNX : `onnx-community/whisper-small`, `onnx-community/whisper-base`.
+- tinyasr (moteur et modèle `TelegramMessenger/TinyASR`) : Apache 2.0 ; données d'entraînement YODAS : CC BY 3.0.
 - transformers.js (Hugging Face) : Apache 2.0. ONNX Runtime Web (Microsoft) : MIT.
 - Silero VAD (détection de parole) : MIT. WeSpeaker ResNet34 (empreintes vocales,
   `onnx-community/wespeaker-voxceleb-resnet34-LM`) : CC BY 4.0.

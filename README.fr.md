@@ -31,7 +31,7 @@ confiée à une IA pour le compte rendu. Ni le son ni le texte ne quittent l'ord
 2. Ouvrez `Lowsper.html` dans Edge ou Chrome.
 3. Premier lancement seulement : Lowsper montre ce qu'il a détecté sur votre PC et coche le
    meilleur modèle. Cliquez sur « Télécharger et installer » et choisissez le dossier Lowsper
-   affiché (ou celui qui le contient). Le modèle (80 à 330 Mo) se télécharge une seule fois ; ensuite tout fonctionne hors
+   affiché (ou celui qui le contient). Le modèle (32 à 330 Mo selon le choix) se télécharge une seule fois ; ensuite tout fonctionne hors
    ligne.
 4. Sur l'accueil, nommez la réunion, choisissez où enregistrer la note, cliquez sur « Démarrer ».
    Partagez votre écran **avec le son** et autorisez le micro.
@@ -68,6 +68,12 @@ confiée à une IA pour le compte rendu. Ni le son ni le texte ne quittent l'ord
   portugais, néerlandais, arabe, japonais ; mandarin, italien et coréen moins fiables), Lowsper
   reconnaît celle de chaque passage. **Interface en français ou en anglais**, selon le
   navigateur.
+
+## Sur un téléphone
+
+Pour une réunion en salle, Android ou iPhone : ouvrez **https://percyadj.github.io/Lowsper/telephone/**, ajoutez la page à l'écran
+d'accueil, ouvrez-la depuis son icône, puis touchez « Préparer Lowsper » (environ 59 Mo, une fois). Tout se calcule sur le téléphone, sans réseau. Français
+ou allemand. Nouveau : pas encore essayé sur un vrai téléphone ([guide](docs/guide.md)).
 
 ## Bon à savoir
 
@@ -106,5 +112,5 @@ Règles, commandes et carte du dépôt : [AGENTS.md](AGENTS.md). Contribuer :
 
 ## Licences
 
-Code Lowsper : MIT. Whisper (OpenAI) : MIT. transformers.js : Apache 2.0. ONNX Runtime Web : MIT.
+Code Lowsper : MIT. Whisper (OpenAI) : MIT. tinyasr : Apache 2.0. transformers.js : Apache 2.0. ONNX Runtime Web : MIT.
 Silero VAD : MIT. WeSpeaker ResNet34 : CC BY 4.0. Textes complets dans `app/engine/THIRD_PARTY_LICENSES.txt`.

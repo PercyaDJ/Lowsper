@@ -430,6 +430,8 @@
       this.onSegment = onSegment;
       this.analyzer = (options && options.analyzer) || null;
       this.emitEarly = (options && options.emitEarly) || null;
+      // Délai de la détection de parole, celui du direct par défaut (voir Segmenter)
+      this.vadTimeout = options && 'vadTimeout' in options ? options.vadTimeout : VAD.vadTimeout;
       this.ctx = null;
       this.sources = {}; // id -> { stream, node, segmenter, resampler }
       this.paused = false;
@@ -492,6 +494,7 @@
       const segmenter = new Segmenter((seg) => this.onSegment(id, seg), {
         vad: analyzer ? { run: (samples) => analyzer.vad(id, samples) } : null,
         emitEarly: this.emitEarly,
+        vadTimeout: this.vadTimeout,
       });
       // La source peut être branchée en cours de session : on aligne son horloge.
       segmenter.t = this.now();
@@ -655,18 +658,18 @@
    *   2. le micro par défaut sans aucun réglage (les réglages sont ensuite tentés sur la piste) ;
    *   3. chacun des autres micros, sans réglage.
    * Un refus de l'utilisateur (NotAllowedError) arrête tout. md : navigator.mediaDevices (tests).
+   * wanted : autres réglages souhaités (téléphone posé sur une table).
    */
-  Lowsper.getMicrophone = async function (md) {
+  Lowsper.getMicrophone = async function (md, wanted = MIC_WANTED) {
     md = md || navigator.mediaDevices;
     const tries = [
-      { audio: MIC_WANTED, video: false, note: 'réglages' },
+      { audio: wanted, video: false, note: 'réglages' },
       { audio: true, video: false, note: 'simple' },
     ];
     let last = null;
     const attempt = async (c) => {
       const stream = await md.getUserMedia({ audio: c.audio, video: false });
-      if (c.note !== 'réglages')
-        stream._lowsperProcessed = await tryConstraints(stream.getAudioTracks()[0], MIC_WANTED);
+      if (c.note !== 'réglages') stream._lowsperProcessed = await tryConstraints(stream.getAudioTracks()[0], wanted);
       stream._lowsperAttempt = c.note;
       return stream;
     };
