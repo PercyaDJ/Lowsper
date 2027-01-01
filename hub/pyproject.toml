@@ -62,6 +62,8 @@ addopts = "-q"
 markers = ["lent: demande un modèle ou plusieurs minutes"]
 
 [tool.uv]
+# Une version publiée depuis moins de 7 jours n'est jamais retenue : la plupart des paquets piégés sont retirés avant
+exclude-newer = "7 days"
 # « av » (exigé par faster-whisper) embarque x264 et x265, sous GPL, et des dizaines de décodeurs.
 # Le Hub décode avec son propre ffmpeg : ce paquet n'est donc pas installé (transcription/moteur).
 exclude-dependencies = ["av"]

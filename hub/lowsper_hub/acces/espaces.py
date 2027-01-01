@@ -55,6 +55,8 @@ def creer(c: sqlite3.Connection, ctx: Contexte, nom: str, langue: str = "fr") ->
         )
         creer_index(c, eid)
         # Sans ce réglage, les mots d'une réunion supprimée resteraient lisibles dans le fichier de la base
+        # Un nom de table ne se passe pas en paramètre : index_de() n'accepte que 16 chiffres hexadécimaux
+        # nosemgrep: formatted-sql-query, sqlalchemy-execute-raw-query
         c.execute(f"INSERT INTO {index_de(eid)}({index_de(eid)}, rank) VALUES ('secure-delete', 1)")  # noqa: S608
         c.execute("INSERT INTO membres VALUES (?,?,?)", (eid, uid, Role.ADMINISTRATEUR.value))
         noter(c, ctx.acteur, "espace_cree", eid)
@@ -172,6 +174,8 @@ def regler_membre(c: sqlite3.Connection, ctx: Contexte, espace_id: str, uid: str
 def indexer(c: sqlite3.Connection, espace_id: str, genre: str, objet: str, lignes: list[tuple[int, str, str]]) -> None:
     """Remplace les entrées d'un objet : (rang, titre, texte)."""
     t = index_de(espace_id)
+    # Nom contrôlé par index_de(), valeurs en paramètres
+    # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query
     c.execute(f"DELETE FROM {t} WHERE genre=? AND objet=?", (genre, objet))  # noqa: S608
     c.executemany(
         f"INSERT INTO {t} (genre, objet, rang, titre, texte) VALUES (?,?,?,?,?)",  # noqa: S608
@@ -182,6 +186,8 @@ def indexer(c: sqlite3.Connection, espace_id: str, genre: str, objet: str, ligne
 def refaire_index(c: sqlite3.Connection) -> None:
     for eid in identifiants(c):
         t = index_de(eid)
+        # Nom contrôlé par index_de()
+        # nosemgrep: formatted-sql-query, sqlalchemy-execute-raw-query
         c.execute(f"INSERT INTO {t}({t}) VALUES ('rebuild')")  # noqa: S608
 
 

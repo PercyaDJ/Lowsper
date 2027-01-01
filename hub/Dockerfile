@@ -52,4 +52,7 @@ RUN printf '#!/bin/sh\nexec python -m lowsper_hub.commandes "$@"\n' > /usr/local
 ENV PATH=/venv/bin:/usr/local/bin:/usr/bin:/bin PYTHONPATH=/app PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
     HF_HUB_OFFLINE=1 HUB_WEB=/app/web HOME=/tmp
 USER 10001:10001
+# Pour un lancement sans compose. compose.yaml donne son propre contrôle à chaque service.
+HEALTHCHECK --interval=30s --start-period=30s --timeout=6s \
+  CMD ["python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/sante', timeout=5)"]
 CMD ["lowsper-hub", "api"]

@@ -26,6 +26,9 @@ on:
     paths:
       - "tools/package.json"
       - "tools/package-lock.json"
+      - "hub/pyproject.toml"
+      - "hub/uv.lock"
+      - ".semgrepignore"
       - ".github/workflows/**"
 
 permissions:

@@ -5,6 +5,7 @@ app/engine/
 # Modèles, tests et jeux d'essai (non livrés : exclus aussi de Syft et Trivy dans le workflow)
 app/models/
 tools/test/
+hub/tests/
 tools/.cache/
 tools/node_modules/
 tools/dist/
