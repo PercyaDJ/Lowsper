@@ -13,6 +13,10 @@ Les détails techniques et les mesures sont dans `decision.md`.
 
 ## [Non publié]
 
+### Sécurité
+
+- Outils de développement : js-yaml 4.3.3 (correctif de sécurité). Rien ne change dans l'application livrée.
+
 ## [4.11.0] - 2026-12-31
 
 Le compte rendu se relit et se corrige sur l'écran de fin. Rien à faire en passant à cette version : copiez
