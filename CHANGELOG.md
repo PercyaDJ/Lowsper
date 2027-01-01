@@ -13,7 +13,6 @@ Les détails techniques et les mesures sont dans `decision.md`.
 
 ## [Non publié]
 
-<<<<<<< HEAD
 ## [4.12.0] - 2027-01-01
 
 Lowsper sur téléphone, et un second modèle de transcription sur PC. Rien à faire en passant à cette version : copiez
@@ -27,11 +26,10 @@ Lowsper sur téléphone, et un second modèle de transcription sur PC. Rien à f
 - **Un second modèle de transcription, tinyasr** (32 Mo, français ou allemand), à choisir parmi les modèles : plusieurs fois
   plus rapide que Whisper small, moins de mots faux sur nos réunions fictives, autant de répliques perdues. Whisper reste
   recommandé, et indispensable pour les autres langues ou plusieurs langues à la fois (decision.md §77).
-=======
+
 ### Sécurité
 
 - Outils de développement : js-yaml 4.3.3 (correctif de sécurité). Rien ne change dans l'application livrée.
->>>>>>> origin/main
 
 ## [4.11.0] - 2026-12-31
 
