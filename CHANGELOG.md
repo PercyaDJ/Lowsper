@@ -22,10 +22,10 @@ Lowsper sur téléphone, et un second modèle de transcription sur PC. Rien à f
 - **Lowsper sur téléphone**, dans `telephone/` : une page à ajouter à l'écran d'accueil, qui transcrit une réunion en
   salle sur le téléphone lui-même, sans réseau après une préparation d'environ 59 Mo. Micro avec l'écran allumé, ou fichier du
   dictaphone. Voix distinguées, compte rendu, partage de la note. En français et en anglais. Jamais essayée sur un vrai
-  téléphone à ce stade (decision.md §78).
+  téléphone à ce stade (decision.md §79).
 - **Un second modèle de transcription, tinyasr** (32 Mo, français ou allemand), à choisir parmi les modèles : plusieurs fois
   plus rapide que Whisper small, moins de mots faux sur nos réunions fictives, autant de répliques perdues. Whisper reste
-  recommandé, et indispensable pour les autres langues ou plusieurs langues à la fois (decision.md §77).
+  recommandé, et indispensable pour les autres langues ou plusieurs langues à la fois (decision.md §78).
 
 ### Sécurité
 

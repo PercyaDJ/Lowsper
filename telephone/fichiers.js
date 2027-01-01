@@ -1,8 +1,8 @@
 // Généré par tools/telephone.mjs : ne pas modifier à la main.
 self.LOWSPER_TELEPHONE = {
-  "version": "a753f4fe63daf9ef",
+  "version": "7d39643b61143e41",
   "files": {
-    "./": "331bcec27b963f7649d7fd7f1e1e2f9fd0376eb41e9bbda6300211a83f4b5564",
+    "./": "3b18aacaa133f629ec6768d42296499f52726a105bebb2215765252ebf809635",
     "manifest.webmanifest": "85ee389be08bf1ded56f399789688fddb384124d2d48ccc856b10be6e36d3ce4",
     "icone-192.png": "1060d1c9c20ad39190eb1583f7b6ee3bb34b5e9834d07d395c22de11695c20e9",
     "icone-180.png": "d9a75bd93720345c00ed3f64015e9a170acbcc5dd3c4b8b3fba747e8639b8f62",
@@ -12,7 +12,7 @@ self.LOWSPER_TELEPHONE = {
     "../app/manifest.js": "b58e5caef394acc9b0f9625b8bbcf108f8a2c26efa7d7e8a00ae8ab0e29cb7be",
     "../app/js/i18n.js": "af6cf3899c13bf23b9cf7605203b4672697e261c8c6f4ca1a7df931587c6aa95",
     "../app/js/engine.js": "87bd3ae458a3aae3f74b2b3b95c4c8caf78955f9d758dd666bc69857818e7b32",
-    "../app/js/tinyasr.js": "bc1cc83de19b122e84041b4fd63c6e896fe5afcea8d7bdbe26f62a97b902b783",
+    "../app/js/tinyasr.js": "29a15202c08170164ae5ce2d44c23891cadd15e39014febc5e8ae4d0f2913b50",
     "../app/js/analyzer.js": "ea48b4e82e99047677d5a8eb1e21ddde0e8f7d69bebc5ee8ee47b32842171a17",
     "../app/js/speakers.js": "ce6d2629f6912e13816c42d1f1a42f09455151aff01e05d7082f61ed5101115f",
     "../app/js/installer.js": "fef276f9c1a8265c1afb6b6ec18ff0fabf6ea99dc75b722212572dcaf8451df3",
@@ -23,7 +23,7 @@ self.LOWSPER_TELEPHONE = {
     "../app/js/vocabulary.js": "e0276c8180ca4b72411c1afb6866895e89533cf9862b20190c23bab1d6b25706",
     "../app/js/extract.js": "d3d79e76cee7b9645cb9f1160bffeffe7f6882f7d44fc18618ba73bb240979b9",
     "../app/js/transcript.js": "10880d2a7cfb44ead6b196b74d24a150464f4c00c4179c7be571a1f700b74d43",
-    "telephone.js": "1b8704367801b02fb5813427b744ff7dad3000e42ff2239a13b31df27b47bd17",
+    "telephone.js": "69653701adf49611ded3eb131889ef1224278866df90fe400f7645040882f3e8",
     "icone-512.png": "390fb8db92bad9e1ea974c300afa0b72d8c0a74a2dfd827cacbb6075d8a3e031",
     "../app/engine/runtime.js": "285d36f125a1bfba97f98fda20ffc5277c7201f09bd31ed12d9b57fc071d01df",
     "../app/engine/wespeaker-config.js": "0451b52527d064c11060d7058d5e87c789c2fd99320e9b1f30052a3c056a847f",

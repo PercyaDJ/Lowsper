@@ -55,7 +55,7 @@ de nouveau affiché à l'installation, dossier parent accepté ; `decision.md` �
 ### Lot tinyasr et téléphone (janvier 2027, livré)
 
 Second moteur en option sur PC et page pour téléphone, en une seule pull request à la demande du mainteneur
-(`decision.md` §77 et §78). Reste à faire, sur du matériel réel : une réunion en salle avec un téléphone Android, par
+(`decision.md` §78 et §79). Reste à faire, sur du matériel réel : une réunion en salle avec un téléphone Android, par
 chacun des deux chemins ; un essai sur iPhone ; puis l'étude des répliques perdues.
 
 ### Feuille de route suivante (validée par le mainteneur le 7 novembre 2026)

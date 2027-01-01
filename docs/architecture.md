@@ -69,11 +69,11 @@ flowchart LR
 
 Whisper (`engine.js`) et tinyasr (`tinyasr.js`) répondent à la même demande, comme deux traducteurs assis au même bureau : on
 leur tend un passage, ils rendent des phrases horodatées. `Lowsper.createTranscriber` choisit selon le modèle installé
-(decision.md §77).
+(decision.md §78).
 
 La page pour téléphone (`telephone/`) est un autre écran sur la même chaîne : elle charge les scripts de `app/js`, lit le modèle dans
 le stockage du navigateur, et n'utilise que tinyasr. Un seul micro sert à tous, traité comme un fichier importé
-(decision.md §78).
+(decision.md §79).
 
 ## Fichiers importés
 

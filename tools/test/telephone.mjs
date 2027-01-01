@@ -1,4 +1,4 @@
-// Page téléphone (telephone/), servie en HTTP local comme le fera l'hébergement (decision.md §78).
+// Page téléphone (telephone/), servie en HTTP local comme le fera l'hébergement (decision.md §79).
 //
 // Sans modèle (CI) :
 //   - politique de sécurité : Hugging Face seulement ; code réseau : sw.js, pour les fichiers de la page ;

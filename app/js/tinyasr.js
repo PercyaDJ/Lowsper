@@ -1,5 +1,5 @@
 /*
- * Lowsper : moteur de transcription tinyasr, plus léger et plus rapide que Whisper (decision.md §77).
+ * Lowsper : moteur de transcription tinyasr, plus léger et plus rapide que Whisper (decision.md §78).
  *
  * Même interface que Transcriber (engine.js) : ready, transcribe(audio, langue, contexte), bench(),
  * dispose(). Le reste de Lowsper (découpage, voix, glossaire, note) ne voit pas la différence.
@@ -50,7 +50,7 @@
   };
 
   function workerMain() {
-    // Réglages mesurés (decision.md §77) : largeur de recherche, et poids donné aux termes du glossaire
+    // Réglages mesurés (decision.md §78) : largeur de recherche, et poids donné aux termes du glossaire
     const BEAM = 4;
     const CONTEXT_SCORE = 2.5;
     const STEP = 160000; // son donné par morceaux de 10 s
@@ -215,7 +215,7 @@
   /**
    * Contexte d'un passage, selon le moteur. Whisper lit un seul texte, le plus important à la fin
    * (vocabulary.js). tinyasr classe lui-même 32 expressions au plus : mêlés en un seul texte, les
-   * vocabulaires chassent le glossaire de l'utilisateur et font perdre des mots (decision.md §77).
+   * vocabulaires chassent le glossaire de l'utilisateur et font perdre des mots (decision.md §78).
    */
   Lowsper.promptBuilder = (assets) =>
     assets && assets.tiny

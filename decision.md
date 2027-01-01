@@ -4173,7 +4173,21 @@ après V, taper M avant l'arrivée de la proposition suivante ouvrait un formula
 « Modifier » et « Rejeter » attendent maintenant que la bonne proposition soit affichée. Un test ralentit le réseau de
 1,5 seconde pour le reproduire à chaque fois. De même, la question d'un son partagé attend que l'accueil soit affiché.
 
-## 77. Un second moteur, tinyasr, en option sur PC (janvier 2027)
+## 77. Agent Lysbor : version du 29 décembre relue, empreinte remplacée (janvier 2027)
+
+**Contexte.** Le workflow Lysbor échoue sur `main` le 1er janvier 2027, au passage mensuel puis à la
+fusion de la mise à jour de js-yaml : `sha256sum: WARNING: 1 computed checksum did NOT match`. Le
+script servi par l'instance a changé. Comme aux §54 et §59, le refus est le comportement voulu.
+
+**Relecture.** Cette fois la comparaison ligne à ligne a été possible, dans le dépôt de Lysbor, entre
+la version figée (`86745059...e773`) et celle servie (`c790487c...400f`, identique dans le dépôt, sur
+l'instance et par Internet). Une seule instruction change : le comptage des composants npm de
+développement ne fait plus échouer le script quand il n'y en a aucun. Aucun hôte, aucune commande et
+aucune donnée envoyée en plus.
+
+**Décision.** Empreinte remplacée, contrôle conservé.
+
+## 78. Un second moteur, tinyasr, en option sur PC (janvier 2027)
 
 **Contexte.** Whisper small calcule plus lentement que la parole sur un PC modeste et ne tient pas sur un téléphone.
 [tinyasr](https://github.com/dkaraush/tinyasr) (Apache 2.0) est un moteur WebAssembly avec un modèle de 32 Mo pour le
@@ -4237,7 +4251,7 @@ Le tableau vient d'avant la séparation des textes, mesurée ensuite avec le mot
 **Limites.** Non vérifié : vraies voix, allemand, réunion de plus de trois minutes. Le début d'un enregistrement
 coupé net peut perdre sa première syllabe (« Jour à tous »).
 
-## 78. Lowsper sur téléphone : une page hébergée (janvier 2027)
+## 79. Lowsper sur téléphone : une page hébergée (janvier 2027)
 
 **Contexte.** Besoin du mainteneur : une réunion en salle, téléphone posé sur la table, Android et iPhone, sans serveur.
 
@@ -4266,7 +4280,7 @@ pas. Les contraintes 2 et 4 d'`AGENTS.md` sont adaptées pour cette page seuleme
   de l'ajouter avant de la préparer.
 - **Publication.** GitHub Pages, depuis la racine de `main`. Le paquet de release ne contient pas cette page.
 
-**Décision de séquence.** La conception prévoyait une page d'essai jetable et attendait les critères du §77 avant la page
+**Décision de séquence.** La conception prévoyait une page d'essai jetable et attendait les critères du §78 avant la page
 téléphone. Le mainteneur a demandé de tout livrer en une fois. Les critères restent non remplis, et le disent ici.
 
 **Mesures.** `npm run test:e2e-telephone`, format d'un Pixel 7, micro simulé, serveur éteint après la préparation : réunion, panne

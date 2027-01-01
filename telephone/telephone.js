@@ -1,5 +1,5 @@
 /*
- * Lowsper sur téléphone : contrôleur de la page (decision.md §78).
+ * Lowsper sur téléphone : contrôleur de la page (decision.md §79).
  *
  * Même chaîne que sur PC (app/js) : détection de parole, tinyasr, voix, glossaire, compte rendu.
  * Ici, une seule file et un seul moteur, un passage à la fois. Le modèle est gardé dans le stockage

@@ -86,7 +86,7 @@ check(
 );
 check(!!m4a && /\*\*Durée\*\* : 20 s/.test(m4a[1]), 'durée du fichier');
 check(
-  // L'extrait commence au milieu de « Bonjour » : tinyasr écrit « Jour » (decision.md §77)
+  // L'extrait commence au milieu de « Bonjour » : tinyasr écrit « Jour » (decision.md §78)
   !!m4a &&
     (/tinyasr/.test(m4a[1]) ? /jour à tous/i : /bonjour à tous/i).test(m4a[1]) &&
     /centre de service/i.test(m4a[1]),

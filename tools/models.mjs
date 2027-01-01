@@ -86,7 +86,7 @@ export const MODELS = Object.fromEntries(
       false,
       'webgpu'
     ),
-    // Moteur tinyasr (app/js/tinyasr.js), un seul fichier pour le français et l'allemand (decision.md §77)
+    // Moteur tinyasr (app/js/tinyasr.js), un seul fichier pour le français et l'allemand (decision.md §78)
     {
       id: 'tinyasr-fr',
       repo: 'TelegramMessenger/TinyASR',

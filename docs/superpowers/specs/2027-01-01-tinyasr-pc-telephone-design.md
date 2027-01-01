@@ -2,7 +2,7 @@
 
 État : validé, puis réalisé en une seule pull request à la demande du mainteneur. Ce qui a changé par rapport à ce texte :
 pas de page d'essai jetable (la vraie page mesure la vitesse), page téléphone livrée sans attendre les critères du §4,
-tinyasr en option sur PC et non par défaut. Résultats et limites : `decision.md` §77 et §78.
+tinyasr en option sur PC et non par défaut. Résultats et limites : `decision.md` §78 et §79.
 
 Repères : **[décidé]** vient du mainteneur, **[proposé]** est un choix de rédaction à corriger si besoin.
 

@@ -531,7 +531,7 @@ nombre de processeurs et la mémoire, pour que la transcription suive la réunio
   d'office : leur vitesse n'a pas encore été mesurée.
 - « tinyasr » (32 Mo) : français ou allemand, une seule langue par réunion. Plusieurs fois plus rapide que Whisper small et moins
   de mots faux sur nos réunions fictives, mais pas moins de répliques perdues : il n'est pas recommandé d'office. À
-  essayer si Whisper ne suit pas sur votre PC (`decision.md` §77).
+  essayer si Whisper ne suit pas sur votre PC (`decision.md` §78).
 Un modèle plus précis n'est pas plus rapide. Pendant la réunion, l'indicateur « Charge du moteur »
 doit rester sous 100 % ; sinon, installez un modèle plus rapide (paramètres, onglet Avancé,
 « Modèle », « Installer ou ajouter des modèles », un modèle à la fois). Le choix entre les modèles

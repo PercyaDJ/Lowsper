@@ -1,6 +1,6 @@
 # Lot T1, essai sur téléphone : plan de réalisation
 
-> **Abandonné.** Remplacé par la vraie page `telephone/`, qui mesure elle-même la vitesse (`decision.md` §78). Gardé pour mémoire.
+> **Abandonné.** Remplacé par la vraie page `telephone/`, qui mesure elle-même la vitesse (`decision.md` §79). Gardé pour mémoire.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 

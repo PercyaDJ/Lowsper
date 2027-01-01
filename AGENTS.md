@@ -46,7 +46,7 @@ Une modification qui affaiblit l'une d'elles est refusée, quelle qu'en soit la 
 
 ## Téléphone (`telephone/` seulement)
 
-Page hébergée en fichiers statiques, pour transcrire une réunion en salle sur un téléphone (`decision.md` §78). Dans
+Page hébergée en fichiers statiques, pour transcrire une réunion en salle sur un téléphone (`decision.md` §79). Dans
 `telephone/`, et nulle part ailleurs, deux contraintes sont adaptées ; toutes les autres restent entières.
 
 - **Contrainte 2** : la page est servie en HTTPS et s'ajoute à l'écran d'accueil. Toujours aucun code côté serveur, et elle
@@ -218,7 +218,7 @@ Changer de révision d'un modèle : `node fetch-model.mjs <id> --update`, puis r
 | `app/js/i18n.js` | Langue de l'interface : catalogues `fr` et `en`, `t(clé, variables)`, attributs `data-i18n`, chargé avant les autres scripts |
 | `app/js/browser.js` | Reconnaissance du navigateur (Brave, Edge, Chrome, Firefox) et messages quand l'écriture dans un dossier est impossible |
 | `app/js/engine.js` | Chargement des fichiers embarqués, moteur Whisper dans un Worker (glossaire, langue, reprise, boucles) |
-| `app/js/tinyasr.js` | Second moteur, tinyasr, derrière la même interface que Whisper ; langues connues d'un modèle (`decision.md` §77) |
+| `app/js/tinyasr.js` | Second moteur, tinyasr, derrière la même interface que Whisper ; langues connues d'un modèle (`decision.md` §78) |
 | `app/js/analyzer.js` | Détection de parole (Silero) et empreintes vocales (WeSpeaker), dans des Workers |
 | `app/js/capture.js` | Micro et partage d'écran (ouverts sans réglage obligatoire, plusieurs essais, son de toutes les applications d'emblée sous Windows 11, sinon après un refus de Windows, plusieurs sons additionnés, son réellement entendu, `decision.md` §46 à §48, §51 et §55), rééchantillonnage 16 kHz, découpage en blocs, son gardé en mémoire |
 | `app/js/soundtest.js` | Test du son de la réunion : signal de 1 000 Hz joué et reconnu (Goertzel) dans le son du système, ou son d'une autre application attendu (`decision.md` §56) |
@@ -237,7 +237,7 @@ Changer de révision d'un modèle : `node fetch-model.mjs <id> --update`, puis r
 | `app/css/` | Styles (thèmes clair et sombre) |
 | `app/engine/`, `app/manifest.js` | Générés par `tools/build.mjs` : ne pas modifier à la main |
 | `app/models/` | Modèles installés chez l'utilisateur (non versionnés) |
-| `telephone/` | Page pour téléphone : interface, service worker (`sw.js`), liste générée des fichiers gardés (`fichiers.js`) (`decision.md` §78) |
+| `telephone/` | Page pour téléphone : interface, service worker (`sw.js`), liste générée des fichiers gardés (`fichiers.js`) (`decision.md` §79) |
 | `.nojekyll` | GitHub Pages sert les fichiers tels quels |
 | `tools/telephone.mjs` | Génère et vérifie `telephone/fichiers.js` |
 | `tools/build.mjs`, `fetch-model.mjs`, `models.mjs`, `models.lock.json` | Construction et verrou des modèles |
