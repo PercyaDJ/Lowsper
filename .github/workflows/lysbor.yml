@@ -39,8 +39,8 @@ env:
   LYSBOR_URL: https://lysbor.com
   # Agent servi par l'instance, figé par son empreinte : une version modifiée n'est pas exécutée.
   # Pour passer à une nouvelle version : vérifier le script, puis remplacer l'empreinte.
-  # Version relue le 16 décembre 2026, remplacement validé par le mainteneur (decision.md §59).
-  AGENT_SHA256: 86745059ace976a91190fc84c890753f25b8221884a3342b99f85653d209e773
+  # Version relue le 1er janvier 2027, validée par le mainteneur à la fusion (decision.md §77).
+  AGENT_SHA256: c790487ce1bddb06231376071d4d035b7219173b473d8011b04bdee11170400f
   SEMGREP_VERSION: 1.177.0
 
 jobs:
