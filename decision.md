@@ -4290,3 +4290,24 @@ Une minute de parole, voix comprises : 17 à 23 s de calcul sur la machine de me
 **Limites.** Non vérifié : **tout téléphone réel**, iPhone et Safari, micro éloigné, vraies voix, chauffe et batterie, longue
 réunion. Le §72 montre que le bruit et la distance peuvent rendre faux jusqu'à deux mots sur trois avec Whisper small : c'est
 le premier risque d'un téléphone posé sur une table.
+
+## 80. Alertes de l'analyse de code du Hub, traitées une par une (janvier 2027)
+
+**Contexte.** Lysbor affichait 20 alertes sur ce dépôt, toutes dans `hub/` : 19 de Semgrep, une de Trivy. Relues une par une :
+aucune n'est exploitable.
+
+**Corrigé.**
+- `hub/pyproject.toml` : `exclude-newer = "7 days"`. Une version de moins de 7 jours n'est plus retenue par `uv lock`. Le
+  verrou a été refait : aucune version ne change.
+- `hub/Dockerfile` : un contrôle de santé, pour un lancement sans compose. `compose.yaml` donne déjà le sien à chaque service.
+- Restauration : trois suppressions écrites en entier, au lieu d'un nom de table assemblé.
+- `savoir.suivre` : la colonne à modifier est contrôlée à l'entrée. Les appels ne passaient déjà que des constantes.
+
+**Exclu.** `hub/tests/`, comme `tools/test/` : ces fichiers ne sont pas livrés.
+
+**Justifié sur la ligne** (`nosemgrep`, avec la raison). SQLite n'accepte ni nom de table ni nom de colonne en paramètre. Ceux qui
+restent viennent de `index_de()`, qui n'accepte que 16 chiffres hexadécimaux, ou d'une liste fermée. Les valeurs passent toujours en
+paramètres. L'alerte sur `importlib.resources` vise Python 3.6 ; le Hub exige Python 3.12.
+
+**Limite.** Les règles `p/default` n'ont pas pu être téléchargées sur la machine de travail : les exceptions sont vérifiées avec
+trois règles locales de même nom, et le compte final se lira dans Lysbor après la fusion.

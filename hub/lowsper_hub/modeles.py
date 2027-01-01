@@ -7,7 +7,7 @@ Révision figée, empreinte SHA-256 vérifiée avant que le fichier porte son no
 import hashlib
 import json
 import sys
-from importlib import resources
+from importlib import resources  # nosemgrep: python.lang.compatibility.python37.python37-compatibility-importlib2
 from pathlib import Path
 from typing import Any
 

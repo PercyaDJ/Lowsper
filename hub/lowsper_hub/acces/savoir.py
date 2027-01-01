@@ -19,6 +19,7 @@ ELEMENTS = ("decision", "action", "risque", "question")
 Suivie = tuple[str, str, str, dict[str, tuple[str, str]]]
 # Ce qu'une personne corrige dans une fiche déjà validée
 MODIFIABLES = ("titre", "responsable", "echeance", "projet")
+SUIVIS = ("projet", "date", "reunion", "responsable")  # ce que suivre() recopie de la réunion vers ses fiches
 
 
 def _entier(v: Any) -> int:
@@ -165,6 +166,8 @@ def suivre(
 ) -> None:
     """Un nom, un projet ou un titre changé dans la réunion est suivi par ses fiches déjà écrites."""
     ctx.exiger(espace_id, Role.MEMBRE)
+    if champ not in SUIVIS:
+        raise Invalide("contenu_invalide")
     if avant == apres:
         return
     with transaction(c):
@@ -174,6 +177,8 @@ def suivre(
         ).fetchall():
             if f[champ] == avant and (not rangs or f["rang"] in rangs):
                 # Tout de suite dans l'index : un second changement, avant le travailleur, compare au premier
+                # Colonne contrôlée à l'entrée de la fonction, valeurs en paramètres
+                # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query
                 c.execute(
                     f"UPDATE fiches SET {champ}=? WHERE espace_id=? AND chemin=?",  # noqa: S608
                     (apres, espace_id, f["chemin"]),
@@ -244,6 +249,8 @@ def signaler(
             indexer(c, ctx, espace_id, f)
         for k in ("statut", "reports", *MODIFIABLES) if not f else ():
             if k in avant:
+                # Colonne prise dans la liste fermée de la boucle, valeurs en paramètres
+                # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query
                 c.execute(f"UPDATE fiches SET {k}=? WHERE espace_id=? AND chemin=?", (avant[k], espace_id, chemin))  # noqa: S608
         c.execute("UPDATE fiches SET erreur=? WHERE espace_id=? AND chemin=?", (code, espace_id, chemin))
 

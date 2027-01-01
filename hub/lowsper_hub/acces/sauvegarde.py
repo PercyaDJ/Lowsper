@@ -137,8 +137,9 @@ def restaurer(cfg: Config, entree: IO[bytes], remplacer: bool) -> str:
             sys.exit("Sauvegarde modifiée : la structure de sa base n'est pas celle du Hub. Rien n'a été changé.")
         espaces.refaire_index(c)
         # Déjà retirés à la sauvegarde : s'il y en a, quelqu'un les a ajoutés
-        for table in ("sessions", "jetons_uniques", "envois"):
-            c.execute(f"DELETE FROM {table}")  # noqa: S608
+        c.execute("DELETE FROM sessions")
+        c.execute("DELETE FROM jetons_uniques")
+        c.execute("DELETE FROM envois")
         intacte = c.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
         v = chaine.verifier(c, json.loads((Path(d) / INFOS).read_text())["journal"])
         c.execute("PRAGMA journal_mode=DELETE")

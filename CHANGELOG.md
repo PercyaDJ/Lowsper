@@ -13,6 +13,11 @@ Les détails techniques et les mesures sont dans `decision.md`.
 
 ## [Non publié]
 
+### Sécurité
+
+- Hub : une dépendance publiée depuis moins de 7 jours n'est plus jamais retenue, l'image porte son propre contrôle de santé,
+  et les alertes de l'analyse de code sont traitées une par une (decision.md §80). Rien ne change dans la page.
+
 ## [4.12.0] - 2027-01-01
 
 Lowsper sur téléphone, et un second modèle de transcription sur PC. Rien à faire en passant à cette version : copiez

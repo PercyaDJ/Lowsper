@@ -70,6 +70,8 @@ def _colonnes(c: sqlite3.Connection, table: str) -> set[str]:
     # Une vue qui porterait le nom d'une table est refusée
     if not c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
         return set()
+    # Un PRAGMA n'a pas de paramètre : le nom vient des constantes ci-dessus et la table existe, vérifié juste avant
+    # nosemgrep: formatted-sql-query, sqlalchemy-execute-raw-query
     return {r["name"] for r in c.execute(f"PRAGMA table_info({table})")}
 
 
