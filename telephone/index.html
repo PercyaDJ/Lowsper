@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!--
+    Même garantie que Lowsper.html : la page ne peut joindre que Hugging Face, pour le
+    téléchargement initial du modèle. Ses propres fichiers viennent du site qui l'héberge, puis du
+    téléphone (sw.js). Ni le son ni le texte ne sont envoyés (decision.md §78).
+  -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: data: 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; img-src 'self' data:; manifest-src 'self'; connect-src https://huggingface.co https://*.huggingface.co https://*.hf.co; media-src 'none'; font-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#f4f6f5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121815" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-title" content="Lowsper">
+  <title>Lowsper</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icone-192.png">
+  <link rel="apple-touch-icon" href="icone-180.png">
+  <link rel="stylesheet" href="../app/css/lowsper.css">
+  <link rel="stylesheet" href="telephone.css">
+  <script src="../app/js/theme.js"></script>
+</head>
+<body class="tel">
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="brand-bg"/><rect x="12" y="6" width="8" height="14" rx="4" fill="#fff"/><path d="M9 15a7 7 0 0 0 14 0M16 22v4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+      <span>Lowsper</span>
+    </div>
+    <span class="engine" id="engine" data-state="idle"><span class="dot"></span><span id="engine-text"></span></span>
+  </header>
+
+  <main>
+    <p class="tel-notice" id="notice" role="alert" hidden></p>
+
+    <!-- Première ouverture : téléchargement du modèle -->
+    <section class="card" id="view-setup" hidden>
+      <h1 data-i18n="tel.setupTitle">Vos réunions, transcrites sur ce téléphone</h1>
+      <p data-i18n="tel.setupText">Le son et le texte restent sur ce téléphone. Un seul téléchargement au départ, ensuite Lowsper marche sans réseau.</p>
+      <button class="tel-main" id="setup" type="button"></button>
+      <div id="setup-progress" hidden>
+        <progress id="setup-bar" max="1" value="0" aria-labelledby="setup-step"></progress>
+        <p class="fine" id="setup-step" role="status"></p>
+      </div>
+      <p class="fine" data-i18n="tel.setupWifi">En Wi-Fi de préférence. Français ou allemand, avec des mots anglais isolés.</p>
+    </section>
+
+    <!-- Réunion récupérée -->
+    <section class="card" id="recover" hidden>
+      <h2 data-i18n="tel.recoverTitle">Une réunion n'a pas été enregistrée</h2>
+      <p id="recover-text"></p>
+      <div class="tel-row">
+        <button class="tel-btn" id="recover-open" type="button" data-i18n="tel.recoverOpen">La retrouver</button>
+        <button class="tel-btn quiet" id="recover-drop" type="button" data-i18n="tel.recoverDrop">L'effacer</button>
+      </div>
+    </section>
+
+    <section id="view-idle" hidden>
+      <div class="card">
+        <label class="tel-field"><span data-i18n="tel.title">Nom de la réunion</span>
+          <input id="title" type="text" maxlength="120" autocomplete="off" enterkeyhint="done"></label>
+        <button class="tel-main" id="start" type="button" data-i18n="tel.start">Enregistrer la réunion</button>
+        <p class="fine" data-i18n="tel.startHint">Posez le téléphone au milieu de la table et gardez Lowsper ouvert : l'écran reste allumé.</p>
+      </div>
+      <div class="card">
+        <h2 data-i18n="tel.fileTitle">Déjà enregistré avec le dictaphone ?</h2>
+        <p class="fine" data-i18n="tel.fileText">Le plus sûr pour une longue réunion : le dictaphone continue écran éteint. Ouvrez ensuite son fichier ici.</p>
+        <button class="tel-btn" id="pick" type="button" data-i18n="tel.filePick">Choisir un enregistrement</button>
+        <input type="file" id="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.opus,.webm,.flac" hidden>
+      </div>
+      <details class="card" id="options">
+        <summary data-i18n="tel.options">Réglages</summary>
+        <label class="tel-field"><span data-i18n="tel.lang">Langue parlée</span>
+          <select id="lang"></select></label>
+        <label class="tel-field"><span data-i18n="tel.people">Nombre de personnes (facultatif)</span>
+          <input id="people" type="number" min="1" max="30" inputmode="numeric"></label>
+        <label class="tel-field"><span data-i18n="tel.glossary">Sigles et noms propres, séparés par des virgules</span>
+          <textarea id="glossary" rows="3" autocapitalize="off" spellcheck="false"></textarea></label>
+        <fieldset class="tel-field"><legend data-i18n="tel.vocab">Vocabulaires métier</legend>
+          <div id="vocab"></div></fieldset>
+        <label class="tel-field"><span data-i18n="set.uiLang">Langue de l'interface</span>
+          <select id="ui-lang"><option value="fr" lang="fr">Français</option><option value="en" lang="en">English</option></select></label>
+        <div class="tel-field"><span data-i18n="tel.speed">Vitesse de ce téléphone</span>
+          <p class="fine" id="speed" role="status"></p>
+          <button class="tel-btn quiet" id="speed-test" type="button" data-i18n="tel.speedTest">Mesurer</button></div>
+      </details>
+    </section>
+
+    <section id="view-rec" hidden>
+      <div class="card tel-rec">
+        <p class="tel-clock" id="clock" role="timer">00:00:00</p>
+        <div class="tel-meter" aria-hidden="true"><span id="meter"></span></div>
+        <p class="fine" id="rec-state" role="status"></p>
+        <div class="tel-row">
+          <button class="tel-btn" id="pause" type="button"></button>
+          <button class="tel-btn stop" id="stop" type="button" data-i18n="tel.stop">Terminer</button>
+        </div>
+      </div>
+      <div class="card"><div class="tel-lines" id="live" aria-live="off"></div></div>
+    </section>
+
+    <section class="card" id="view-work" hidden>
+      <h2 id="work-title"></h2>
+      <progress id="work-bar" max="1" aria-labelledby="work-title"></progress>
+      <p class="fine" id="work-text" role="status"></p>
+      <button class="tel-btn quiet" id="work-cancel" type="button" data-i18n="tel.cancel">Annuler</button>
+    </section>
+
+    <section id="view-done" hidden>
+      <div class="card">
+        <label class="tel-field"><span data-i18n="tel.title">Nom de la réunion</span>
+          <input id="done-title" type="text" maxlength="120" autocomplete="off" enterkeyhint="done"></label>
+        <p class="fine" id="done-info"></p>
+        <button class="tel-main" id="share" type="button" data-i18n="tel.share">Partager la note</button>
+        <div class="tel-row">
+          <button class="tel-btn" id="download" type="button" data-i18n="tel.download">Télécharger</button>
+          <button class="tel-btn" id="copy" type="button" data-i18n="tel.copy">Copier</button>
+        </div>
+        <p class="fine" id="done-status" role="status"></p>
+      </div>
+      <div class="card" id="voices-card" hidden>
+        <h2 data-i18n="tel.voices">Qui parle ?</h2>
+        <div id="voices"></div>
+      </div>
+      <div class="card">
+        <h2 data-i18n="tel.summary">Compte rendu</h2>
+        <div id="summary"></div>
+      </div>
+      <div class="card">
+        <h2 data-i18n="tel.transcript">Transcript</h2>
+        <div class="tel-lines" id="done-lines"></div>
+      </div>
+      <button class="tel-btn quiet" id="again" type="button" data-i18n="tel.again">Nouvelle réunion</button>
+    </section>
+  </main>
+
+  <footer class="foot" data-i18n="tel.foot">Transcription sur ce téléphone : ni le son ni le texte n'en sortent</footer>
+  <noscript><p class="card">Lowsper a besoin de JavaScript pour fonctionner. <span lang="en">Lowsper needs JavaScript to work.</span></p></noscript>
+
+  <script src="../app/manifest.js"></script>
+  <script src="../app/js/i18n.js"></script>
+  <script src="../app/js/engine.js"></script>
+  <script src="../app/js/tinyasr.js"></script>
+  <script src="../app/js/analyzer.js"></script>
+  <script src="../app/js/speakers.js"></script>
+  <script src="../app/js/installer.js"></script>
+  <script src="../app/js/capture.js"></script>
+  <script src="../app/js/audiofile.js"></script>
+  <script src="../app/js/languages.js"></script>
+  <script src="../app/js/vocabularies.js"></script>
+  <script src="../app/js/vocabulary.js"></script>
+  <script src="../app/js/extract.js"></script>
+  <script src="../app/js/transcript.js"></script>
+  <script src="telephone.js"></script>
+</body>
+</html>

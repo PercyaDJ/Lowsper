@@ -173,10 +173,14 @@ await test('carte graphique présente : ses modèles utilisables, mais pas recom
 });
 
 await test('ajout d’un modèle depuis les paramètres : modèle installé marqué, retour possible', async () => {
-  const { context, page, errors } = await open({ threads: 8, memory: 8, installed: ['whisper-small', 'whisper-base'] });
+  const { context, page, errors } = await open({
+    threads: 8,
+    memory: 8,
+    installed: ['whisper-small', 'whisper-base', 'tinyasr-fr'],
+  });
   const s = await state(page);
   assert.equal(await page.textContent('#install-title'), 'Ajouter un modèle');
-  for (const id of ['whisper-small', 'whisper-base']) {
+  for (const id of ['whisper-small', 'whisper-base', 'tinyasr-fr']) {
     const r = s.rows.find((x) => x.id === id);
     assert.ok(r.disabled && !r.checked && /installé/.test(r.text), id);
   }
@@ -262,6 +266,8 @@ await test('installation : le modèle choisi seulement, et un seul accord au dos
   for (const [choice, expected] of [
     ['whisper-small', ['whisper-small', 'whisper-base']],
     ['whisper-base', ['whisper-base']],
+    // tinyasr suit le direct partout : pas de modèle de secours à télécharger
+    ['tinyasr-fr', ['tinyasr-fr']],
   ]) {
     const { context, page, errors } = await open({ threads: 8, memory: 8 });
     await page.check(`input[name="model-choice"][value="${choice}"]`);

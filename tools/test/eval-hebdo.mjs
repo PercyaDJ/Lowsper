@@ -47,6 +47,7 @@ const scripts = [
   'js/i18n.js',
   'js/languages.js',
   'js/engine.js',
+  'js/tinyasr.js',
   'js/analyzer.js',
   'js/capture.js',
   'js/transcript.js',
@@ -66,7 +67,7 @@ ${scripts}
 window.runHebdo = async (modelId, glossary, opts) => {
   const toF32 = (b64) => { const b = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)); return Float32Array.from(new Int16Array(b.buffer), (v) => v / 32768); };
   const assets = await Lowsper.loadAssets(null, modelId);
-  const tr = new Lowsper.Transcriber(assets);
+  const tr = Lowsper.createTranscriber(assets);
   await tr.ready;
   const an = assets.analysis && !opts.energy ? new Lowsper.Analyzer(assets.analysis) : null;
   if (an) await an.ready;

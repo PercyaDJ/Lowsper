@@ -82,6 +82,9 @@
       const model = installed.find((m) => m.id === modelId) || installed[0];
       if (!model) throw new Error(tx('err.noModel'));
       const device = model.device === 'webgpu' ? 'webgpu' : 'wasm';
+      // tinyasr (tinyasr.js) a son propre WebAssembly ; le runtime commun ne sert qu'à l'analyse audio
+      const tinyParts = model.engine === 'tinyasr' ? manifest.tinyasr : null;
+      if (model.engine === 'tinyasr' && !tinyParts) throw new Error(tx('err.noManifest'));
       const runtimes = manifest.runtimes || {
         cpu: { src: manifest.runtime.src, bytes: manifest.runtime.bytes, wasm: manifest.wasm },
       };
@@ -90,7 +93,8 @@
       const sum = (parts) => parts.reduce((n, p) => n + p.bytes, 0);
       const total =
         needed.reduce((n, r) => n + r.bytes + sum(r.wasm), 0) +
-        sum(Object.values(model.files).flat()) +
+        (model.read ? 0 : sum(Object.values(model.files).flat())) +
+        (tinyParts ? sum(Object.values(tinyParts).flat()) : 0) +
         (manifest.vad ? sum(manifest.vad) : 0) +
         (manifest.speaker ? sum(Object.values(manifest.speaker.files).flat()) : 0);
       let done = 0;
@@ -109,10 +113,21 @@
       const cpu = loaded[0];
       const main = loaded[loaded.length - 1];
 
-      await loadScript(model.config);
-      const texts = takeAsset(model.config);
-      const files = {};
-      for (const [name, parts] of Object.entries(model.files)) files[name] = await loadBinary(parts, tick);
+      let texts;
+      let files = {};
+      if (model.read) {
+        // Page téléphone : le modèle est lu dans le stockage du navigateur (telephone/telephone.js)
+        ({ texts, files } = await model.read());
+      } else {
+        await loadScript(model.config);
+        texts = takeAsset(model.config);
+        for (const [name, parts] of Object.entries(model.files)) files[name] = await loadBinary(parts, tick);
+      }
+      let tiny = null;
+      if (tinyParts) {
+        tiny = { languages: model.languages, model: Object.values(files)[0] };
+        for (const [name, parts] of Object.entries(tinyParts)) tiny[name] = await loadBinary(parts, tick);
+      }
 
       // Analyse audio (détection de parole, empreintes vocales) : toujours sur le processeur
       let analysis = null;
@@ -133,6 +148,7 @@
         runtime: main.code,
         wasm: main.wasm,
         device,
+        tiny,
         model: { id: model.id, label: model.label, dtype: model.dtype, device, texts, files },
         analysis,
       };
@@ -650,6 +666,8 @@
    */
   Lowsper.decodePlan = decodePlan;
   Lowsper.estimateLoad = function (bench, workers) {
+    // tinyasr : vitesse mesurée directement sur de la parole
+    if (bench.load != null) return bench.load / Math.max(1, workers);
     const block = 18;
     const ms = bench.encMs + block * 6 * bench.tokMs;
     return ms / 1000 / block / Math.max(1, workers);

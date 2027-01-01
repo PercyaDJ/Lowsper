@@ -1,0 +1,38 @@
+// Généré par tools/telephone.mjs : ne pas modifier à la main.
+self.LOWSPER_TELEPHONE = {
+  "version": "a775816573b3c0f0",
+  "files": [
+    "./",
+    "manifest.webmanifest",
+    "icone-192.png",
+    "icone-180.png",
+    "../app/css/lowsper.css",
+    "telephone.css",
+    "../app/js/theme.js",
+    "../app/manifest.js",
+    "../app/js/i18n.js",
+    "../app/js/engine.js",
+    "../app/js/tinyasr.js",
+    "../app/js/analyzer.js",
+    "../app/js/speakers.js",
+    "../app/js/installer.js",
+    "../app/js/capture.js",
+    "../app/js/audiofile.js",
+    "../app/js/languages.js",
+    "../app/js/vocabularies.js",
+    "../app/js/vocabulary.js",
+    "../app/js/extract.js",
+    "../app/js/transcript.js",
+    "telephone.js",
+    "icone-512.png",
+    "../app/engine/runtime.js",
+    "../app/engine/wespeaker-config.js",
+    "../app/engine/ort-wasm.part0.js",
+    "../app/engine/silero-vad.part0.js",
+    "../app/engine/wespeaker.part0.js",
+    "../app/engine/tinyasr-relaxed.part0.js",
+    "../app/engine/tinyasr.part0.js",
+    "../app/engine/tinyasr-vad.part0.js",
+    "../app/engine/essai-vitesse.part0.js"
+  ]
+};

@@ -107,7 +107,7 @@
       pump();
       // Voie rapide de secours (Whisper base), si installé et si le modèle principal est plus lent
       const fastModel = installed.find((m) => m.id === 'whisper-base');
-      if (fastModel && model.id !== 'whisper-base' && assets.device !== 'webgpu') {
+      if (fastModel && model.id !== 'whisper-base' && assets.device !== 'webgpu' && !assets.tiny) {
         L.loadAssets(null, fastModel.id)
           .then((fa) => {
             const w = newWorker(fa);
@@ -177,7 +177,7 @@
   }
 
   function newWorker(assets) {
-    const w = new L.Transcriber(assets);
+    const w = L.createTranscriber(assets);
     w.assets = assets;
     w.idle = true;
     w.jobs = 0;
@@ -518,6 +518,30 @@
     return L.Languages.read((k) => store.get(k));
   }
 
+  /** Langues de la réunion : un modèle qui ne devine pas la langue (tinyasr) n'en a qu'une. */
+  function meetingLanguages() {
+    const model = (self.LOWSPER_INSTALLED || []).find((m) => m.id === app.modelId);
+    const spoken = spokenLanguages();
+    return model && model.languages ? [L.Tinyasr.pickLanguage(spoken, model.languages)] : spoken;
+  }
+
+  /**
+   * Un modèle limité à quelques langues (tinyasr) refuse une réunion dont aucune langue cochée n'est
+   * connue de lui, et prévient si une partie seulement l'est : il écrirait des mots sans rapport.
+   */
+  function languagesReady() {
+    const model = (self.LOWSPER_INSTALLED || []).find((m) => m.id === app.modelId);
+    const spoken = spokenLanguages();
+    const used = meetingLanguages();
+    const missing = model && model.languages ? spoken.filter((c) => !used.includes(c)) : [];
+    if (!missing.length) return true;
+    const names = (codes) => codes.map((c) => tr('lang.' + c)).join(', ');
+    const vars = { model: modelLabel(model), known: names(model.languages), langs: names(missing) };
+    const none = L.unsupportedLanguages(model, spoken).length === spoken.length;
+    toast(tr(none ? 'start.langNone' : 'start.langSome', vars), 9000);
+    return !none;
+  }
+
   function selectedVocab() {
     return (store.get('lowsper.vocab') || '').split(',').filter((id) => id && L.Vocabulary.PRESETS[id]);
   }
@@ -614,6 +638,7 @@
       toast(tr('start.engineDown', { error: app.engineError }), 8000);
       return;
     }
+    if (!languagesReady()) return;
     const withOthers = $('with-others').checked && !!navigator.mediaDevices.getDisplayMedia;
     app.othersWanted = withOthers;
     $('start').disabled = true;
@@ -731,7 +756,7 @@
     const t = new L.Transcript({
       title,
       startedAt: Date.now(),
-      language: spokenLanguages(),
+      language: meetingLanguages(),
       glossary: $('glossary').value.trim(),
       vocab: selectedVocab(),
       fixes: learnedFixes(),
@@ -778,7 +803,7 @@
     const t = new L.Transcript({
       title: title || file.name.replace(/\.[^.]+$/, ''),
       startedAt: Date.now(),
-      language: spokenLanguages(),
+      language: meetingLanguages(),
       glossary: $('glossary').value.trim(),
       vocab: selectedVocab(),
       fixes: learnedFixes(),
@@ -815,6 +840,7 @@
       toast(tr('start.engineDown', { error: app.engineError }), 8000);
       return;
     }
+    if (!languagesReady()) return;
     if (app.state === 'done') reset();
     L.Transcript.clearSaved();
     $('recover').hidden = true;
@@ -2838,8 +2864,8 @@
   const modelLabel = (m) =>
     L.t('model.label.' + m.id) !== 'model.label.' + m.id ? tr('model.label.' + m.id) : m.label;
 
-  // Modèle « processeur » autre que Whisper base : Whisper base l'accompagne (voie rapide de secours)
-  const needsBackup = (m) => m.device !== 'webgpu' && m.id !== 'whisper-base';
+  // Modèle Whisper « processeur » autre que Whisper base : Whisper base l'accompagne (voie rapide de secours)
+  const needsBackup = (m) => m.device !== 'webgpu' && m.id !== 'whisper-base' && !m.engine;
 
   /**
    * Écran de bienvenue (premier lancement), ou ajout d'un modèle depuis les paramètres : ce qui a

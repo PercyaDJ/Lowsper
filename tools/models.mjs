@@ -86,6 +86,20 @@ export const MODELS = Object.fromEntries(
       false,
       'webgpu'
     ),
+    // Moteur tinyasr (app/js/tinyasr.js), un seul fichier pour le français et l'allemand (decision.md §77)
+    {
+      id: 'tinyasr-fr',
+      repo: 'TelegramMessenger/TinyASR',
+      revision: 'main',
+      label: 'tinyasr',
+      description:
+        'Très léger et rapide. Français et allemand seulement, avec des mots anglais isolés. Plus récent, moins éprouvé que Whisper.',
+      recommended: false,
+      device: 'wasm',
+      engine: 'tinyasr',
+      languages: ['fr', 'de'],
+      files: ['models/fr-de.tzf.gz'],
+    },
     // Variante processeur, uniquement pour les mesures de qualité (trop lente en usage réel)
     def('whisper-turbo-cpu', 'onnx-community/whisper-large-v3-turbo', 'Whisper large-v3 turbo (processeur)', {
       encoder_model: 'q4',

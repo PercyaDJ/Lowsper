@@ -199,6 +199,14 @@
     return same;
   };
 
+  /** Télécharge un fichier d'un modèle du catalogue, à la révision figée, et vérifie son empreinte. */
+  Lowsper.downloadModelFile = async function (entry, f, onBytes, signal) {
+    const url = `${Lowsper.hfBase || 'https://huggingface.co'}/${entry.repo}/resolve/${entry.revision}/${f.path}`;
+    const bytes = await download(url, f.size, onBytes, signal);
+    if ((await sha256(bytes)) !== f.sha256) throw installError('CHECKSUM', tx('err.checksum', { path: f.path }));
+    return bytes;
+  };
+
   /**
    * Télécharge et installe un modèle du catalogue dans le dossier fourni.
    * onProgress({ ratio, done, total, file }) ; signal : AbortSignal facultatif.
@@ -214,24 +222,20 @@
     const files = {};
 
     for (const f of entry.files) {
-      const url = `${Lowsper.hfBase || 'https://huggingface.co'}/${entry.repo}/resolve/${entry.revision}/${f.path}`;
-      const bytes = await download(
-        url,
-        f.size,
+      const bytes = await Lowsper.downloadModelFile(
+        entry,
+        f,
         (n) => {
           done += n;
           if (onProgress) onProgress({ ratio: done / total, done, total, file: f.path });
         },
         signal
       );
-      if ((await sha256(bytes)) !== f.sha256) {
-        throw installError('CHECKSUM', tx('err.checksum', { path: f.path }));
-      }
       if (f.path.endsWith('.json')) {
         texts[f.path] = new TextDecoder().decode(bytes);
         continue;
       }
-      const base = f.path.replace(/^onnx\//, '').replace(/\.onnx$/, '');
+      const base = f.path.replace(/^.*\//, '').replace(/\.onnx$/, '');
       const parts = [];
       for (let i = 0, n = 0; i < bytes.length; i += CHUNK, n++) {
         const name = `${base}.part${n}.txt`;
@@ -250,6 +254,8 @@
       label: entry.label,
       dtype: entry.dtype,
       device: entry.device || 'wasm',
+      // Moteur et langues : seulement pour un modèle qui n'est pas Whisper (tinyasr.js)
+      ...(entry.engine ? { engine: entry.engine, languages: entry.languages } : {}),
       revision: entry.revision,
       config: `models/${entry.id}/config.txt`,
       files,

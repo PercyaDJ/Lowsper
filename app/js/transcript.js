@@ -743,7 +743,11 @@
       const hm = (d) => d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' });
       // Langues parlées : « fr », « en », « auto » (sessions d'avant la 4.1) ou liste de codes
       const spoken = Lowsper.Languages ? Lowsper.Languages.noteLabel(m.language, lang, 'note.langs.') : m.language;
-      const sources = m.sources.map((s) => (s === 'me' ? tl('note.srcMe') : tl('note.srcOthers'))).join(', ');
+      const sources = m.room
+        ? tl('note.srcRoom')
+        : m.sources.map((s) => (s === 'me' ? tl('note.srcMe') : tl('note.srcOthers'))).join(', ');
+      // Une seule source pour tout le monde (fichier, téléphone sur la table) : pas de « Vous »
+      const shared = !!(m.file || m.room);
 
       const out = [];
       const title = tl('note.title', { title: m.title });
@@ -768,7 +772,8 @@
         out.push(tl('note.date', { date }));
         out.push(tl('note.hours', { from: hm(start), to: hm(end), min: durationMin }));
         out.push(tl('note.sources', { sources: sources || tl('note.noSource') }));
-        if (m.people) out.push(tl('note.people', { n: m.people }));
+        if (m.people) out.push(tl(m.room ? 'note.peopleFile' : 'note.people', { n: m.people }));
+        for (const c of m.cuts || []) out.push(tl('note.cut', { at: fmt(c.at), dur: fmtDur(c.seconds) }));
       }
       out.push(tl('note.language', { lang: spoken }));
       out.push(tl('note.model', { model: m.model || 'Whisper' }));
@@ -794,14 +799,14 @@
       const header = out.splice(0);
       const notice =
         tl('note.notice') +
-        (m.file ? '' : tl('note.noticeMe')) +
+        (shared ? '' : tl('note.noticeMe')) +
         (this.hasVoices()
-          ? (m.file ? tl('note.noticeVoicesFile') : tl('note.noticeVoices')) +
+          ? (shared ? tl('note.noticeVoicesFile') : tl('note.noticeVoices')) +
             (this.meta.names && Object.keys(this.meta.names).length
               ? tl('note.noticeNamed')
               : tl('note.noticeNumbered')) +
             tl('note.noticeLimits')
-          : m.file
+          : shared
             ? tl('note.noticeAllFile')
             : tl('note.noticeAll')) +
         tl('note.noticeTimes');
