@@ -71,8 +71,8 @@ confiée à une IA pour le compte rendu. Ni le son ni le texte ne quittent l'ord
 
 ## Sur un téléphone
 
-Pour une réunion en salle, Android ou iPhone : ouvrez **https://percyadj.github.io/Lowsper/telephone/**, touchez « Préparer
-Lowsper » (environ 59 Mo, une fois), puis ajoutez la page à l'écran d'accueil. Tout se calcule sur le téléphone, sans réseau. Français
+Pour une réunion en salle, Android ou iPhone : ouvrez **https://percyadj.github.io/Lowsper/telephone/**, ajoutez la page à l'écran
+d'accueil, ouvrez-la depuis son icône, puis touchez « Préparer Lowsper » (environ 59 Mo, une fois). Tout se calcule sur le téléphone, sans réseau. Français
 ou allemand. Nouveau : pas encore essayé sur un vrai téléphone ([guide](docs/guide.md)).
 
 ## Bon à savoir

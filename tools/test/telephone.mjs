@@ -10,6 +10,7 @@
 //   - aucune requête vers un autre site après la préparation, et tout marche serveur éteint.
 // Usage : node test/telephone.mjs [--e2e] [--captures]   (CHROMIUM_PATH si besoin)
 import { chromium, devices } from 'playwright-core';
+import { createHash } from 'node:crypto';
 import http from 'node:http';
 import { mkdir, readFile } from 'node:fs/promises';
 import { dirname, extname, join, normalize } from 'node:path';
@@ -27,6 +28,7 @@ const captures = process.argv.includes('--captures');
 
 let failed = 0;
 async function test(name, fn) {
+  if (failed && e2e) return console.log('       ' + name + ' : non lancé'); // chaque étape suit la précédente
   try {
     await fn();
     console.log('OK    ' + name);
@@ -59,8 +61,11 @@ await test('code réseau : aucun dans la page, fichiers de la page seulement dan
   const sw = code(await read('telephone/sw.js'));
   assert.deepEqual(
     [...sw.matchAll(NET)].map((m) => m[1]),
-    ['fetch']
+    ['fetch', 'fetch'] // les fichiers de la liste, et ce que la page demande à son propre site
   );
+  assert.match(sw, /fetch\(path, \{ cache: 'reload' \}\)/);
+  const { files } = JSON.parse((await read('telephone/fichiers.js')).replace(/^[^]*?= /, '').replace(/;\s*$/, ''));
+  for (const f of Object.keys(files)) assert.match(f, /^(\.\/|\.\.\/app\/|[a-z])[\w./-]*$/);
   assert.match(sw, /url\.origin !== self\.location\.origin\) return;/);
   for (const f of ['telephone.js', 'sw.js', 'telephone.css'])
     assert.ok(!/['"`(]https?:/.test(code(await read('telephone/' + f))), f);
@@ -105,12 +110,18 @@ const hf = await listen(async (req, res) => {
 });
 const hfBase = `http://127.0.0.1:${hf.address().port}`;
 let up = true;
+let stale = ''; // fichier servi dans une autre version que celle de la liste
+const sha256 = (b) => createHash('sha256').update(b).digest('hex');
+const adapt = (page) => String(page).replace('connect-src ', `connect-src ${hfBase} `);
 const site = await listen(async (req, res) => {
   if (!up) return req.socket.destroy();
   let path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^\/Lowsper\//, '/');
   if (path.endsWith('/')) path += 'index.html';
   let body = await readFile(join(root, path));
-  if (path === '/telephone/index.html') body = String(body).replace('connect-src ', `connect-src ${hfBase} `);
+  if (path === '/telephone/index.html') body = adapt(body);
+  if (path === '/telephone/fichiers.js')
+    body = String(body).replace(/"\.\/": "\w+"/, `"./": "${sha256(adapt(html.replace(/\r\n/g, '\n')))}"`);
+  if (path === stale) body = body + '\n';
   res.writeHead(200, { 'content-type': TYPES[extname(path)] || 'application/octet-stream' }).end(body);
 });
 const url = `http://127.0.0.1:${site.address().port}/Lowsper/telephone/`;
@@ -134,7 +145,12 @@ async function open(locale = 'fr-FR') {
     // Écran gardé allumé : absent du navigateur sans affichage, on compte les demandes
     window.__wake = 0;
     Object.defineProperty(navigator, 'wakeLock', {
-      value: { request: async () => (window.__wake++, { released: false, release: async () => {} }) },
+      value: {
+        request: async () => {
+          window.__wake++;
+          return (window.__lock = { released: false, release: async () => {} });
+        },
+      },
     });
     navigator.canShare = (d) => !d.files || d.files.every((f) => f.type === 'text/plain');
     navigator.share = async (d) => {
@@ -169,6 +185,8 @@ await test('préparation : modèle altéré refusé, rien de gardé, nouvel essa
   assert.equal(await state(page), 'setup');
   assert.equal(await page.isEnabled('#setup'), true);
   assert.equal(await page.evaluate(async () => (await (await caches.open('lowsper-modele')).keys()).length), 0);
+  const pages = () => page.evaluate(async () => (await caches.keys()).filter((k) => k.startsWith('lowsper-page-')));
+  assert.equal((await pages()).length, 1);
   // La page, elle, est déjà gardée : elle s'ouvre serveur éteint
   up = false;
   await page.reload();
@@ -177,6 +195,33 @@ await test('préparation : modèle altéré refusé, rien de gardé, nouvel essa
   up = true;
   assert.deepEqual(errors, []);
   corrupt = false;
+  await context.close();
+});
+
+await test('fichier de la page d’une autre version : jamais gardé, puis rattrapé', async () => {
+  corrupt = true;
+  stale = '/telephone/telephone.css';
+  const { context, page } = await open();
+  const pages = () => page.evaluate(async () => (await caches.keys()).filter((k) => k.startsWith('lowsper-page-')));
+  await page.click('#setup');
+  await page.waitForSelector('#notice:not([hidden])', { timeout: 120000 });
+  assert.deepEqual(await pages(), []);
+  stale = '';
+  await page.click('#setup');
+  await page.waitForFunction(() => document.getElementById('setup').disabled);
+  await page.waitForSelector('#setup:enabled', { timeout: 120000 });
+  assert.equal((await pages()).length, 1);
+  corrupt = false;
+  await context.close();
+});
+
+await test('iPhone : page ouverte dans Safari, l’écran d’accueil d’abord', async () => {
+  const { context, page } = await open();
+  await page.waitForSelector('#view-setup:not([hidden])');
+  assert.equal(await page.isHidden('#ios-first'), true); // Android
+  await context.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: false }));
+  await page.reload();
+  await page.waitForSelector('#ios-first:not([hidden])');
   await context.close();
 });
 
@@ -231,16 +276,42 @@ if (e2e) {
     await page.waitForTimeout(18000);
     assert.ok(await noOverflow(page));
     await shot(page, 'telephone-reunion');
-    // Écran verrouillé simulé : la capture s'arrête 4 s, puis reprend
+    const cuts = () =>
+      page.evaluate(() => (window.LowsperTel.transcript.meta.cuts || []).map((c) => Math.round(c.seconds)));
+    // Son arrêté par le téléphone, page toujours à l'écran : reprise sans aucun geste
     await page.evaluate(() => window.LowsperTel.capture.ctx.suspend());
+    await page.waitForFunction(() => window.LowsperTel.capture.ctx.state === 'running', null, { timeout: 8000 });
+    await page.waitForTimeout(3000);
+    // Micro fermé par le téléphone : rouvert, et le temps perdu est compté
+    await page.evaluate(() => {
+      window.LowsperTel.resumedAt = Date.now() + 2000;
+      window.LowsperTel.mic.getTracks().forEach((t) => t.stop());
+    });
+    await page.waitForFunction(() => window.LowsperTel.mic.getAudioTracks()[0].readyState === 'live', null, {
+      timeout: 12000,
+    });
+    await page.waitForTimeout(1500);
+    const closed = await cuts();
+    assert.ok(closed.length === 1 || closed.length === 2, 'coupures : ' + closed); // l'arrêt du son, s'il a duré 2 s, et le micro
+    const last = closed[closed.length - 1];
+    assert.ok(last >= 3 && last <= 8, 'coupures : ' + closed);
+    assert.match(await page.textContent('#notice'), /Le micro a été coupé environ \d s/);
+    // Micro rendu muet par un appel
+    await page.evaluate(() => {
+      const t = window.LowsperTel.mic.getAudioTracks()[0];
+      Object.defineProperty(t, 'muted', { value: true, configurable: true });
+      t.dispatchEvent(new Event('mute'));
+    });
     await page.waitForTimeout(4000);
-    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-    await page.waitForFunction(() => window.LowsperTel.capture.ctx.state === 'running');
-    assert.match(await page.textContent('#notice'), /coupé environ [3-5] s/);
+    assert.match(await page.textContent('#rec-state'), /^Micro coupé/);
+    await page.evaluate(() => delete window.LowsperTel.mic.getAudioTracks()[0].muted);
+    await page.waitForTimeout(500);
+    assert.match(await page.textContent('#rec-state'), /^Enregistrement en cours/);
+    assert.equal((await cuts()).length, closed.length + 1);
     await page.click('#pause');
     await page.waitForTimeout(1500);
     await page.click('#pause');
-    await page.waitForTimeout(20000);
+    await page.waitForTimeout(12000);
     const kept = await page.evaluate(() => window.LowsperTel.capture.recorders.others.parts.length);
     assert.ok(kept < 120, `son gardé en mémoire : ${kept} morceaux`);
     await page.click('#stop');
@@ -252,7 +323,7 @@ if (e2e) {
     assert.deepEqual(t.gaps, [], 'passage perdu après la panne');
     assert.match(t.md, /conformité/);
     assert.match(t.md, /SLA/);
-    assert.match(t.md, /\*\*Coupure\*\* : micro coupé [3-5] s/);
+    assert.match(t.md, /\*\*Coupure\*\* : micro coupé \d s/);
     assert.match(t.md, /Enregistrement en pause/);
     assert.match(t.md, /micro du téléphone/);
     assert.ok(!/« Vous »|vous compris/.test(t.md), 'pas de « Vous » : un seul micro pour tous');
@@ -285,6 +356,69 @@ if (e2e) {
     assert.equal(await page.isHidden('#recover'), true);
   });
 
+  await test('moteur en panne : son gardé et rattrapé à la fin ; écran rallumé ; « Arrêter là »', async () => {
+    const begin = async () => {
+      await page.click('#start');
+      await page.waitForSelector('#view-rec:not([hidden])');
+    };
+    const broken = () =>
+      page.evaluate(() => {
+        window.__create = window.__create || window.Lowsper.createTranscriber;
+        const bad = { ready: Promise.resolve(), transcribe: () => Promise.reject(new Error('panne')), dispose() {} };
+        window.Lowsper.createTranscriber = () => bad;
+        window.LowsperTel.worker = bad;
+      });
+    const repaired = () =>
+      page.evaluate(() => {
+        window.Lowsper.createTranscriber = window.__create;
+        window.LowsperTel.worker = window.__create(window.LowsperTel.assets);
+      });
+    const gaps = () => page.evaluate(() => (window.LowsperTel.transcript.meta.gaps || []).length);
+    await begin();
+    await broken();
+    await page.waitForFunction(() => window.LowsperTel.failed.length > 0, null, { timeout: 40000 });
+    assert.match(await page.textContent('#notice'), /Son gardé/);
+    await repaired();
+    // Fin de réunion : l'écran, éteint puis rallumé, est de nouveau gardé allumé
+    await page.evaluate(() => {
+      window.__asked = window.__wake;
+      const w = window.LowsperTel.worker;
+      const run = w.transcribe.bind(w);
+      w.transcribe = async (...a) => (await new Promise((ok) => setTimeout(ok, 3000)), run(...a));
+    });
+    await page.click('#stop');
+    await page.waitForSelector('#view-work:not([hidden])');
+    await page.evaluate(() => {
+      window.__lock.released = true;
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await page.waitForFunction(() => window.__wake > window.__asked);
+    await page.waitForFunction(() => /de parole à transcrire/.test(document.getElementById('work-text').textContent));
+    await page.waitForSelector('#view-done:not([hidden])', { timeout: 60000 });
+    assert.equal(await gaps(), 0);
+    assert.ok(await page.evaluate(() => window.LowsperTel.transcript.lines.length > 0));
+    await page.click('#again');
+
+    // Téléphone trop lent : le texte obtenu est gardé, le reste est signalé manquant
+    await begin();
+    await page.evaluate(() => {
+      const w = window.LowsperTel.worker;
+      window.__run = w.transcribe;
+      w.transcribe = () => new Promise((ok) => (window.__free = () => ok({ chunks: [], text: '', language: 'fr' })));
+    });
+    await page.waitForFunction(() => window.LowsperTel.queue.length > 0, null, { timeout: 50000 });
+    await page.click('#stop');
+    await page.click('#work-cancel:visible');
+    await page.evaluate(() => {
+      window.LowsperTel.worker.transcribe = window.__run;
+      window.__free();
+    });
+    await page.waitForSelector('#view-done:not([hidden])', { timeout: 10000 });
+    assert.ok((await gaps()) > 0);
+    assert.match(await page.textContent('#done-info'), /n'ont pas été transcrites/);
+    await page.click('#again');
+  });
+
   await test('enregistrement du dictaphone : transcrit, voix distinguées', async () => {
     await page.setInputFiles('#file', join(here, 'fixtures', 'import', 'extrait.webm'));
     await page.waitForSelector('#view-done:not([hidden])', { timeout: 120000 });
@@ -307,6 +441,8 @@ if (e2e) {
     await page.waitForFunction(() => !window.LowsperTel.busy && !window.LowsperTel.queue.length, null, {
       timeout: 60000,
     });
+    await page.reload(); // le passage en cours au moment d'annuler n'a rien écrit
+    await page.waitForSelector('#start:enabled', { timeout: 60000 });
     assert.equal(await page.isHidden('#recover'), true);
   });
 

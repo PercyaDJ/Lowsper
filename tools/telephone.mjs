@@ -1,5 +1,5 @@
-// Liste des fichiers de la page téléphone à garder sur l'appareil (telephone/fichiers.js), avec une
-// version calculée sur leur contenu : sans elle, un téléphone garderait l'ancienne page.
+// Liste des fichiers de la page téléphone à garder sur l'appareil (telephone/fichiers.js), avec leur
+// empreinte et une version calculée sur leur contenu : sans elle, un téléphone garderait l'ancienne page.
 // Lancé par npm run build ; à relancer seul après tout changement dans app/ ou telephone/.
 // Usage : node telephone.mjs [--check]   (--check : échoue si la liste n'est pas à jour)
 import { createHash } from 'node:crypto';
@@ -26,15 +26,18 @@ export async function precache() {
   ].map((src) => '../app/' + src);
   const page = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((m) => m[1]);
   const files = [...new Set([...page, 'icone-512.png', ...engine])];
-  const hash = createHash('sha256');
-  // Fins de ligne neutralisées : la version ne dépend pas du système qui a extrait le dépôt
-  for (const f of ['index.html', 'sw.js', ...files]) {
+  // Fins de ligne du dépôt (LF) : ce que sert l'hébergeur, quel que soit le système qui lance ce script
+  const sha256 = async (f) => {
     const data = await readFile(join(tel, f));
-    hash.update(f + '\0');
-    hash.update(/\.png$/.test(f) ? data : data.toString('utf8').replace(/\r\n/g, '\n'));
-  }
-  const list = { version: hash.digest('hex').slice(0, 16), files: ['./', ...files] };
-  return `// Généré par tools/telephone.mjs : ne pas modifier à la main.\nself.LOWSPER_TELEPHONE = ${JSON.stringify(list, null, 2)};\n`;
+    const sent = /\.png$/.test(f) ? data : data.toString('utf8').replace(/\r\n/g, '\n');
+    return createHash('sha256').update(sent).digest('hex');
+  };
+  const list = { './': await sha256('index.html') };
+  for (const f of files) list[f] = await sha256(f);
+  const version = createHash('sha256')
+    .update(JSON.stringify(list) + (await sha256('sw.js')))
+    .digest('hex');
+  return `// Généré par tools/telephone.mjs : ne pas modifier à la main.\nself.LOWSPER_TELEPHONE = ${JSON.stringify({ version: version.slice(0, 16), files: list }, null, 2)};\n`;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

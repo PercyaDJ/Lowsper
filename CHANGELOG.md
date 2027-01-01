@@ -13,6 +13,11 @@ Les détails techniques et les mesures sont dans `decision.md`.
 
 ## [Non publié]
 
+## [4.12.0] - 2027-01-01
+
+Lowsper sur téléphone, et un second modèle de transcription sur PC. Rien à faire en passant à cette version : copiez
+`app\models`, `app\reglages.txt` et `Notes` comme d'habitude.
+
 ### Ajouté
 - **Lowsper sur téléphone**, dans `telephone/` : une page à ajouter à l'écran d'accueil, qui transcrit une réunion en
   salle sur le téléphone lui-même, sans réseau après une préparation d'environ 59 Mo. Micro avec l'écran allumé, ou fichier du

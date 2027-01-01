@@ -207,8 +207,10 @@ Une page à part, à ajouter à l'écran d'accueil : **https://percyadj.github.i
 sur le téléphone. Français ou allemand, avec des mots anglais isolés.
 
 1. Ouvrez l'adresse dans Chrome (Android) ou Safari (iPhone), en Wi-Fi.
-2. Touchez « Préparer Lowsper » : environ 59 Mo, une seule fois. Lowsper mesure la vitesse du téléphone et la dit.
-3. Menu du navigateur, « Ajouter à l'écran d'accueil ». Ensuite, tout marche sans réseau.
+2. Ajoutez-la à l'écran d'accueil (Android : menu de Chrome ; iPhone : bouton Partager), puis ouvrez-la depuis son icône.
+   Sur iPhone, faites-le bien avant l'étape suivante.
+3. Touchez « Préparer Lowsper » : environ 59 Mo, une seule fois. Lowsper mesure la vitesse du téléphone et la dit, dans
+   « Réglages ». Ensuite, tout marche sans réseau.
 
 Deux façons de faire :
 - **« Enregistrer la réunion »** : téléphone au milieu de la table, branché si possible. L'écran reste allumé. S'il se
@@ -216,7 +218,8 @@ Deux façons de faire :
 - **« Choisir un enregistrement »** : enregistrez avec le dictaphone du téléphone, écran éteint, puis ouvrez le fichier. Le plus sûr pour
   une longue réunion.
 
-À la fin, nommez les voix, puis « Partager la note », « Télécharger » ou « Copier ». Tant que vous n'avez rien fait, la
+Après « Terminer », un téléphone lent affiche la parole qui reste à transcrire ; « Arrêter là et garder le texte obtenu » évite d'attendre.
+Nommez les voix, puis « Partager la note », « Télécharger » ou « Copier ». Tant que vous n'avez rien fait, la
 réunion est proposée à la réouverture.
 
 ![Lowsper sur un téléphone, réunion fictive : chronomètre, niveau du micro, texte par intervenant](images/telephone-reunion.png)

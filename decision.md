@@ -4191,6 +4191,8 @@ n'est pas atteint : 6 sur 20. Il n'a pas été déplacé.
 - Le WebAssembly et sa détection de parole sont dans `app/engine`, révision et empreinte figées. Le modèle vient de
   Hugging Face, comme les autres : `connect-src` ne change pas.
 - Une seule langue par réunion. Si une langue cochée n'est pas connue du modèle, Lowsper le dit avant de commencer.
+- Glossaire, nom de la réunion et vocabulaires lui sont donnés dans trois textes séparés. Il ne garde que 32 expressions : mêlées
+  en un seul texte, les listes métier chassaient le glossaire, et une phrase entière pouvait disparaître sans être signalée.
 - Ni voie rapide ni modèle de secours avec tinyasr : il va plus vite qu'eux.
 
 **Mesures.** Chaîne complète, corpus fictifs à voix de synthèse, conteneur de 4 cœurs, Chromium. Erreurs : mots faux, côté
@@ -4213,7 +4215,19 @@ Réunion de 55 s, moteur seul : 10,9 s de calcul contre 73,0 s ; démarrage en 0
 Chemin du direct avec Whisper, avant et après ce lot (`npm run bench`, 25 s de son, deux passages alternés) : 20,6 s en
 moyenne avant, 19,9 s après. L'écart est inférieur à la dispersion (17 à 23 s) : ni gain, ni perte.
 
+Le tableau vient d'avant la séparation des textes, mesurée ensuite avec le moteur seul, passage par passage :
+
+| Vocabulaires cochés | Erreurs, un seul texte | Erreurs, trois textes |
+|---|---|---|
+| Courte réunion, « cybersécurité » | 9,1 % | 5,3 % |
+| Courte réunion, quatre listes | 7,6 % | 5,3 % |
+| Courte réunion, les treize listes | non mesuré | 5,3 % |
+| Hebdo en son de visio, deux listes | 23,0 % | 24,0 % |
+| Entretien en son de visio, « cybersécurité » | 37,5 % | 37,2 % |
+
 **Écarté, sur mesures.**
+
+- Limiter les listes à 8 ou 16 termes : jamais mieux que trois textes séparés sur ces corpus.
 
 - Poids du glossaire à 3,5 : les erreurs de l'hebdo passent de 24,2 à 30,1 %. À 30 : texte sans aucun sens. Retenu : 2,5.
 - Recherche plus large (8 au lieu de 4) : pas mieux, plus lente.
@@ -4237,21 +4251,25 @@ pas. Les contraintes 2 et 4 d'`AGENTS.md` sont adaptées pour cette page seuleme
   (`sw.js`) ne demande que les fichiers de la page, à son propre site, et ignore tout le reste. Il échappe à la politique
   de la page : un test lit donc son code.
 - **Hors ligne.** La liste des fichiers gardés (`fichiers.js`) est générée, avec une empreinte par fichier : un changement
-  dans `app/` change la version. Le modèle est vérifié par son empreinte, puis gardé par le navigateur.
-- **Son.** En mémoire seulement, et libéré au fur et à mesure : pas de rattrapage de fin de réunion sur téléphone. Le menu « Partager vers »
+  dans `app/` change la version. Un fichier d'une autre version est refusé, et l'ancienne page continue de servir. Le modèle est vérifié par son empreinte, puis gardé par le navigateur.
+- **Son.** En mémoire seulement, et libéré au fur et à mesure. Un passage en échec est gardé et retenté à la fin. Le menu « Partager vers »
   d'Android n'est pas repris, car il obligerait à écrire le son.
 - **Deux chemins.** Micro avec écran gardé allumé, ou fichier du dictaphone. Un navigateur ne peut pas enregistrer écran éteint :
-  une coupure est mesurée, affichée, et écrite dans la note.
+  une coupure est mesurée, affichée, et écrite dans la note, que la page soit suspendue ou que le micro seul soit coupé. Le son est relancé
+  toutes les trois secondes tant que la page est à l'écran.
 - **Pas de « Vous ».** Un seul micro pour tous : les voix sont distinguées comme pour un fichier importé.
-- **Vitesse.** Mesurée pendant la préparation sur un extrait fictif, et affichée : chacun sait si son téléphone suit.
+- **Vitesse.** Mesurée pendant la préparation sur un extrait fictif, distinction des voix comprise, et affichée. Les voix d'un passage se
+  calculent pendant la transcription du suivant. Si le téléphone ne suit pas, la fin affiche ce qui reste et permet de s'arrêter là.
+- **iPhone.** L'icône de l'écran d'accueil aurait son propre stockage, séparé de Safari (documentation publique, non essayé) : la page demande
+  de l'ajouter avant de la préparer.
 - **Publication.** GitHub Pages, depuis la racine de `main`. Le paquet de release ne contient pas cette page.
 
 **Décision de séquence.** La conception prévoyait une page d'essai jetable et attendait les critères du §77 avant la page
 téléphone. Le mainteneur a demandé de tout livrer en une fois. Les critères restent non remplis, et le disent ici.
 
 **Mesures.** `npm run test:e2e-telephone`, format d'un Pixel 7, micro simulé, serveur éteint après la préparation : réunion, panne
-du moteur, coupure, pause, compte rendu, partage, réunion retrouvée, import, annulation. Aucune requête après la préparation.
-Une minute de parole : 18 à 19 s de calcul sur la machine de mesure, pas sur un téléphone.
+du moteur, coupure, pause, compte rendu, partage, réunion retrouvée, import, annulation. Aucune requête vers un autre site après la préparation.
+Une minute de parole, voix comprises : 17 à 23 s de calcul sur la machine de mesure, pas sur un téléphone.
 
 **Limites.** Non vérifié : **tout téléphone réel**, iPhone et Safari, micro éloigné, vraies voix, chauffe et batterie, longue
 réunion. Le §72 montre que le bruit et la distance peuvent rendre faux jusqu'à deux mots sur trois avec Whisper small : c'est

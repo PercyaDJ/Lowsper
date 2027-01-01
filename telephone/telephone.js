@@ -27,6 +27,8 @@
     busy: false,
     transcript: null,
     capture: null,
+    failed: [], // passages en échec, gardés pour un dernier essai à la fin
+    voicing: [], // passages transcrits dont les voix sont en cours de calcul
     seq: 0,
     assets: null,
     worker: null,
@@ -247,7 +249,14 @@
     $('speed').textContent = tr('speed.measuring');
     $('speed-test').disabled = true;
     try {
-      store.set('lowsper.tel.speed', String((await app.worker.bench()).load));
+      // Comme pendant une réunion : transcription et voix calculées en même temps
+      const audio = toFloat(new Int16Array(app.worker.sample.slice(0)));
+      const t0 = performance.now();
+      await Promise.all([
+        app.worker.transcribe(audio.slice(), $('lang').value, null),
+        app.voices ? new L.SpeakerTracker(app.voices).label(audio, [], null) : null,
+      ]);
+      store.set('lowsper.tel.speed', String(((performance.now() - t0) / 1000) * (L.AUDIO_RATE / audio.length)));
       showSpeed();
     } catch (e) {
       $('speed').textContent = tr('speed.failed', { error: e.message });
@@ -261,57 +270,101 @@
   // ---------------------------------------------------------------------------
   function enqueue(t, seg) {
     seg.id = ++app.seq;
-    app.queue.push({ t, seg, tries: 0 });
+    // En attente, le son tient deux fois moins de place en 16 bits
+    const pcm = Int16Array.from(seg.audio, (v) => Math.max(-32768, Math.min(32767, Math.round(v * 32768))));
+    seg.audio = { length: pcm.length };
+    app.queue.push({ t, seg, pcm, tries: 0 });
     t.markQueued('others', seg);
     pump();
   }
 
-  const pendingFor = (t) => app.queue.filter((j) => j.t === t).length + (app.busy === t ? 1 : 0);
+  const toFloat = (pcm) => Float32Array.from(pcm, (v) => v / 32768);
+  const pendingFor = (t) =>
+    app.queue.filter((j) => j.t === t).length +
+    app.voicing.filter((j) => j.t === t).length +
+    (app.busy && app.busy.t === t ? 1 : 0);
+  const secondsOf = (jobs) => jobs.reduce((n, j) => n + j.pcm.length / L.AUDIO_RATE, 0);
 
   function promptFor(t) {
     const lang = t.spokenLanguages()[0];
-    return L.Vocabulary.prompt({ vocab: t.promptVocab(lang), title: t.meta.title, glossary: t.meta.glossary });
+    return L.promptBuilder(app.assets)({ vocab: t.promptVocab(lang), title: t.meta.title, glossary: t.meta.glossary });
   }
 
   async function pump() {
-    if (app.busy || !app.queue.length) return;
+    // Voix en retard de deux passages : la transcription les attend, la mémoire reste bornée
+    if (app.busy || app.hurry || !app.queue.length || app.voicing.length > 1) return;
     const job = app.queue.shift();
     const { t, seg } = job;
-    app.busy = t;
-    const seconds = seg.audio.length / L.AUDIO_RATE;
+    app.busy = job;
+    const audio = toFloat(job.pcm);
     let timer;
     try {
       const late = new Promise((_, reject) => {
-        timer = setTimeout(() => reject(new Error(tr('err.notResponding'))), Math.max(60, seconds * 15) * 1000);
+        const limit = Math.max(60, (audio.length / L.AUDIO_RATE) * 15) * 1000;
+        timer = setTimeout(() => reject(new Error(tr('err.notResponding'))), limit);
       });
-      const res = await Promise.race([app.worker.transcribe(seg.audio.slice(), t.meta.language, promptFor(t)), late]);
-      let voices = null;
-      if (t.tracker)
-        voices = await t.tracker.label(seg.audio, res.chunks, seg).catch((e) => {
-          console.warn('Distinction des voix impossible pour ce passage', e);
-          return null;
-        });
-      t.addSegment('others', seg, res, voices, { block: seg.id });
-      t.markDone('others', seg);
+      const res = await Promise.race([app.worker.transcribe(audio.slice(), t.meta.language, promptFor(t)), late]);
+      addVoices(job, audio, res);
     } catch (e) {
       console.warn('Passage en échec', e);
-      // Moteur neuf et un second essai ; ensuite, le passage est signalé manquant dans la note
+      // Moteur neuf et un second essai ; ensuite, le son est gardé pour un dernier essai à la fin
       app.worker.dispose();
       app.worker = L.createTranscriber(app.assets);
       app.worker.ready.catch(() => {});
-      if (!app.cancelled && ++job.tries < 2) app.queue.unshift(job);
-      else t.markGap('others', seg);
+      if (t.dropped) return;
+      if (++job.tries < 2) app.queue.unshift(job);
+      else if (job.last) t.markGap('others', seg);
+      else {
+        app.failed.push(job);
+        notice(tr('tel.engineTrouble'));
+      }
     } finally {
       clearTimeout(timer);
-      app.busy = false;
+      app.busy = null;
       pump();
     }
   }
 
-  async function settle(t, signal) {
-    while (pendingFor(t)) {
-      if (signal && signal.aborted) throw Object.assign(new Error(tr('import.aborted')), { code: 'ABORT' });
-      await sleep(150);
+  /** Voix d'un passage, pendant que le moteur passe au suivant. Dans l'ordre : chaque voix dépend des précédentes. */
+  let voicesTurn = Promise.resolve();
+  function addVoices(job, audio, res) {
+    const { t, seg } = job;
+    app.voicing.push(job);
+    voicesTurn = voicesTurn.then(async () => {
+      try {
+        let voices = null;
+        if (t.tracker && !t.dropped)
+          voices = await t.tracker.label(audio, res.chunks, seg).catch((e) => {
+            console.warn('Distinction des voix impossible pour ce passage', e);
+            return null;
+          });
+        if (t.dropped) return; // import annulé : rien n'en est gardé
+        t.addSegment('others', seg, res, voices, { block: seg.id });
+        t.markDone('others', seg);
+      } catch (e) {
+        console.warn('Passage non ajouté', e);
+        if (!t.dropped) t.markGap('others', seg);
+      } finally {
+        app.voicing = app.voicing.filter((j) => j !== job);
+        pump();
+      }
+    });
+  }
+
+  /** Attend la fin des passages d'une réunion, puis retente une fois ceux en échec. */
+  async function settle(t, { signal, onTick } = {}) {
+    for (let last = false; ; last = true) {
+      while (pendingFor(t)) {
+        if (signal && signal.aborted) throw Object.assign(new Error(tr('import.aborted')), { code: 'ABORT' });
+        if (app.hurry) for (const j of app.queue.splice(0)) t.markGap('others', j.seg);
+        if (onTick) onTick();
+        await sleep(150);
+      }
+      const again = app.failed.splice(0);
+      if (app.hurry || last) again.forEach((j) => t.markGap('others', j.seg));
+      if (app.hurry || last || !again.length) return;
+      for (const j of again) app.queue.push({ ...j, tries: 0, last: true });
+      pump();
     }
   }
 
@@ -352,12 +405,16 @@
   let wake = null;
   async function keepAwake() {
     if (!['recording', 'working'].includes(app.state) || document.hidden || (wake && !wake.released)) return;
+    if (app.waking) return;
+    app.waking = true;
     try {
       wake = await navigator.wakeLock.request('screen');
     } catch {
       // Dit une fois par réunion : le message ne doit pas cacher une coupure signalée ensuite
       if (app.state === 'recording' && !app.wakeTold) notice(tr('tel.noWake'));
       app.wakeTold = true;
+    } finally {
+      app.waking = false;
     }
   }
   function letSleep() {
@@ -365,45 +422,75 @@
     wake = null;
   }
 
+  /** Son perdu, à cet instant de la réunion : écrit dans la note, et dit à l'écran. */
+  function addCut(seconds) {
+    const now = app.capture.now();
+    let cut = app.cut;
+    if (!cut || now - app.cutEnd > 1) cut = app.cut = { at: now, seconds: 0 };
+    const before = Math.floor(cut.seconds);
+    cut.seconds += seconds;
+    app.cutEnd = now;
+    if (Math.floor(cut.seconds) === before) return; // moins d'une seconde de plus : rien à redire
+    const cuts = (app.transcript.meta.cuts = app.transcript.meta.cuts || []);
+    if (!cuts.includes(cut)) cuts.push(cut);
+    app.transcript.emit();
+    if (!app.micDown) notice(tr('tel.cut', { s: Math.round(cut.seconds) }));
+  }
+
+  const micOff = () => {
+    const track = app.mic.getAudioTracks()[0];
+    return !track || track.readyState === 'ended' || track.muted;
+  };
+
   /**
-   * Le téléphone suspend le micro quand Lowsper n'est plus à l'écran. L'horloge de la capture
-   * s'arrête alors, pas celle du téléphone : l'écart est le son perdu, écrit dans la note.
+   * Deux façons de perdre le son. Le téléphone suspend la page : l'horloge de la capture s'arrête,
+   * pas celle du téléphone, et l'écart est le son perdu. Ou il coupe le micro seul (appel, autre
+   * application) : l'horloge continue, sur du silence.
    */
   function watchCuts() {
     const c = app.capture;
-    const t = app.transcript;
-    const lost = (Date.now() - t.meta.startedAt) / 1000 - c.now() - app.drift;
-    const cuts = (t.meta.cuts = t.meta.cuts || []);
-    const last = cuts[cuts.length - 1];
-    const same = last && c.now() - last.at < 1; // la coupure signalée dure encore
-    if (lost < (same ? 0.2 : 2)) {
-      // Léger retard d'horloge de la carte son : absorbé, ce n'est pas une coupure
-      if (lost > 0) app.drift += Math.min(lost, 0.001);
-      return;
-    }
-    app.drift += lost;
-    if (same) last.seconds += lost;
-    else cuts.push({ at: c.now(), seconds: lost });
-    t.emit();
-    notice(tr('tel.cut', { s: Math.round(cuts[cuts.length - 1].seconds) }));
+    const now = c.now();
+    const lost = (Date.now() - app.transcript.meta.startedAt) / 1000 - now - app.drift;
+    const same = app.cut && now - app.cutEnd < 1; // la coupure signalée dure encore
+    if (lost >= (same ? 0.2 : 2)) {
+      app.drift += lost;
+      if (!c.paused) addCut(lost);
+    } else if (lost > 0) app.drift += Math.min(lost, 0.001); // léger retard de la carte son : absorbé
+    const off = micOff();
+    if (app.lostFrom == null && off) app.lostFrom = now;
+    if (app.lostFrom == null) return;
+    if (!c.paused && now > app.lostFrom) addCut(now - app.lostFrom);
+    app.lostFrom = off ? now : null;
   }
 
-  /** Retour à l'écran : le son reprend, avec un micro rouvert si le téléphone l'a fermé. */
+  /** Le son reprend, avec un micro rouvert si le téléphone l'a fermé. Retenté tant qu'il le faut. */
   async function resume() {
+    keepAwake();
     if (app.state !== 'recording' || document.hidden || app.resuming) return;
+    const c = app.capture;
+    const stopped = c.ctx.state !== 'running';
+    if (!stopped && app.mic.getAudioTracks()[0].readyState !== 'ended') return;
     app.resuming = true;
+    app.resumedAt = Date.now();
+    let mic = null;
     try {
-      keepAwake();
-      const c = app.capture;
-      if (c.ctx && c.ctx.state !== 'running') await c.ctx.resume();
-      const track = app.mic.getAudioTracks()[0];
-      if (track.readyState === 'ended') {
-        app.mic = await openMic();
-        c.attach('others', app.mic);
+      // Peut ne jamais répondre tant que l'appel dure : sans limite, plus aucun essai ne suivrait
+      if (stopped) await Promise.race([c.ctx.resume(), sleep(2000)]);
+      if (app.mic.getAudioTracks()[0].readyState === 'ended') {
+        mic = await openMic();
+        if (app.capture !== c || app.state !== 'recording') throw new Error('réunion terminée');
+        watchCuts();
+        app.mic = mic;
+        c.attach('others', mic);
       }
+      app.micDown = false;
     } catch (e) {
       console.warn('Reprise du micro impossible', e);
-      notice(tr('tel.micLost'));
+      if (mic && app.mic !== mic) mic.getTracks().forEach((x) => x.stop());
+      if (app.state === 'recording') {
+        app.micDown = true;
+        notice(tr('tel.micLost'));
+      }
     } finally {
       app.resuming = false;
     }
@@ -411,7 +498,15 @@
 
   async function openMic() {
     const mic = await L.getMicrophone(null, MIC);
-    mic.getAudioTracks()[0].addEventListener('ended', resume);
+    const track = mic.getAudioTracks()[0];
+    const lost = () => {
+      if (app.state === 'recording' && app.mic === mic && app.lostFrom == null) app.lostFrom = app.capture.now();
+    };
+    track.addEventListener('mute', lost);
+    track.addEventListener('ended', () => {
+      lost();
+      resume();
+    });
     return mic;
   }
 
@@ -448,9 +543,11 @@
       return;
     }
     app.unfinished = null;
-    app.cancelled = false;
+    app.hurry = false;
+    app.failed = [];
     app.drift = 0;
-    app.wakeTold = false;
+    app.cut = app.lostFrom = null;
+    app.micDown = app.wakeTold = false;
     app.pausedAt = null;
     app.transcript.onChange(renderLive);
     setState('recording');
@@ -464,18 +561,22 @@
     const c = app.capture;
     if (!c) return;
     watchCuts();
+    // Son arrêté alors que la page est à l'écran : nouvel essai toutes les 3 secondes
+    if (Date.now() - (app.resumedAt || 0) > 3000) resume();
     // Filet de sécurité de la capture du PC, inutile ici : le son déjà découpé est oublié
     const rec = c.recorders.others;
     if (rec) rec.trim(c.now() - 5);
     $('clock').textContent = L.formatTime(c.now());
     $('meter').style.transform = `scaleX(${c.level('others')})`;
     $('pause').textContent = tr(c.paused ? 'tel.resume' : 'tel.pause');
-    const waiting = app.queue.reduce((n, j) => n + j.seg.audio.length / L.AUDIO_RATE, 0);
+    const waiting = secondsOf(app.queue);
     $('rec-state').textContent = c.paused
       ? tr('tel.paused')
-      : waiting > 45
-        ? tr('tel.behind', { s: Math.round(waiting) })
-        : tr('tel.recording');
+      : micOff() || (c.ctx && c.ctx.state !== 'running')
+        ? tr('tel.micOff')
+        : waiting > 45
+          ? tr('tel.behind', { s: Math.round(waiting) })
+          : tr('tel.recording');
   }
 
   function renderLive() {
@@ -489,6 +590,7 @@
     c.setPaused(!c.paused);
     if (c.paused) app.pausedAt = c.now();
     else endPause();
+    resume(); // un geste de l'utilisateur : certains téléphones ne rendent le son qu'à ce moment
     renderRec();
   }
 
@@ -510,10 +612,19 @@
     $('work-bar').removeAttribute('value');
     $('work-text').textContent = tr('tel.finishingText');
     $('work-cancel').hidden = true;
+    $('work-cancel').textContent = tr('tel.finishNow');
     notice('');
-    await app.capture.stop();
+    await app.capture.stop().catch((e) => console.warn('Arrêt de la capture', e));
     app.capture = null;
-    await settle(t);
+    let most = 0;
+    const onTick = () => {
+      const left = secondsOf([...app.queue, ...app.voicing, ...(app.busy ? [app.busy] : [])]);
+      most = Math.max(most, left);
+      $('work-bar').value = 1 - left / most;
+      $('work-text').textContent = tr('tel.finishingLeft', { t: L.formatTime(left) });
+      $('work-cancel').hidden = app.hurry || !app.queue.length;
+    };
+    await settle(t, { onTick });
     letSleep();
     $('start').disabled = false;
     finish(t);
@@ -526,7 +637,8 @@
     if (!file || app.state !== 'idle' || $('pick').disabled || !canForget()) return;
     notice('');
     app.unfinished = null;
-    app.cancelled = false;
+    app.hurry = false;
+    app.failed = [];
     const abort = (app.abort = new AbortController());
     const signal = abort.signal;
     const t = (app.transcript = createTranscript($('title').value.trim() || file.name.replace(/\.[^.]+$/, ''), {
@@ -538,6 +650,7 @@
     $('work-bar').value = 0;
     $('work-text').textContent = tr('tel.importingText');
     $('work-cancel').hidden = false;
+    $('work-cancel').textContent = tr('tel.cancel');
     keepAwake();
     const ID = 'fichier';
     try {
@@ -561,15 +674,19 @@
         while (pendingFor(t) > FILE_AHEAD && !signal.aborted) await sleep(100);
       }
       await segmenter.flush();
-      await settle(t, signal);
+      await settle(t, { signal });
       t.meta.endedAt = Date.now();
       finish(t);
     } catch (e) {
+      // Le passage en cours finira son calcul : il ne doit plus rien écrire
+      t.dropped = true;
       app.queue = app.queue.filter((j) => j.t !== t);
+      app.failed = [];
       L.Transcript.clearSaved(t);
       setState('idle');
       if (e.code !== 'ABORT') notice(tr('tel.importFailed', { name: file.name, error: e.message }));
     } finally {
+      app.abort = null;
       letSleep();
     }
   }
@@ -723,6 +840,8 @@
       el('span', L.Vocabulary.label(id, L.i18n.lang()), label);
     }
     $('ui-lang').value = L.i18n.lang();
+    // iPhone, page ouverte dans Safari : l'icône de l'écran d'accueil a son propre stockage
+    $('ios-first').hidden = navigator.standalone !== false;
     $('setup').textContent = tr('tel.setup', {
       mb: Math.round(setupBytes() / 1e6),
     });
@@ -755,8 +874,9 @@
     $('file').value = '';
   });
   $('work-cancel').addEventListener('click', () => {
-    app.cancelled = true;
-    app.abort.abort();
+    if (app.abort) return app.abort.abort();
+    // Réunion au micro : le texte obtenu est gardé, le reste est signalé manquant dans la note
+    if (window.confirm(tr('tel.finishNowConfirm'))) app.hurry = true;
   });
   $('share').addEventListener('click', share);
   $('download').addEventListener('click', download);

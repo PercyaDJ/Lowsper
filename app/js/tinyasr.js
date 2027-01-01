@@ -108,9 +108,10 @@
       const words = [];
       try {
         if (msg.prompt) {
-          const context = putText(msg.prompt);
-          x.tinyasr_file_set_context(file, context.p, 0, 0, CONTEXT_SCORE);
-          release(context);
+          // Trois textes, du plus important au moins important (Lowsper.promptBuilder)
+          const texts = [0, 1, 2].map((i) => putText(msg.prompt[i] || ''));
+          x.tinyasr_file_set_context(file, texts[0].p, texts[1].p, texts[2].p, CONTEXT_SCORE);
+          texts.forEach(release);
         }
         const drain = () => {
           for (let r = x.tinyasr_file_next(file); r; r = x.tinyasr_file_next(file)) words.push(...JSON.parse(str(r)));
@@ -179,8 +180,9 @@
     async transcribe(audio, language, prompt) {
       await this.ready;
       const lang = pickLanguage(language, this.languages);
-      const text = prompt && typeof prompt === 'object' ? prompt[lang] : prompt;
-      const r = await this.call({ type: 'transcribe', audio, language: lang, prompt: text || '' }, [audio.buffer]);
+      const own = prompt && typeof prompt === 'object' && !Array.isArray(prompt) ? prompt[lang] : prompt;
+      const text = own ? [].concat(own) : null;
+      const r = await this.call({ type: 'transcribe', audio, language: lang, prompt: text }, [audio.buffer]);
       const chunks = toSentences(r.words);
       return {
         chunks,
@@ -209,6 +211,16 @@
 
   Lowsper.Tinyasr = { toSentences, pickLanguage };
   Lowsper.TinyTranscriber = TinyTranscriber;
+
+  /**
+   * Contexte d'un passage, selon le moteur. Whisper lit un seul texte, le plus important à la fin
+   * (vocabulary.js). tinyasr classe lui-même 32 expressions au plus : mêlés en un seul texte, les
+   * vocabulaires chassent le glossaire de l'utilisateur et font perdre des mots (decision.md §77).
+   */
+  Lowsper.promptBuilder = (assets) =>
+    assets && assets.tiny
+      ? ({ glossary, title, vocab }) => [glossary || '', title || '', vocab || '']
+      : Lowsper.Vocabulary.prompt;
 
   /** Moteur qui correspond au modèle chargé (loadAssets, engine.js). */
   Lowsper.createTranscriber = (assets) => (assets.tiny ? new TinyTranscriber(assets) : new Lowsper.Transcriber(assets));

@@ -85,6 +85,12 @@ function segment(pattern) {
   return segs;
 }
 
+await test('contexte : un texte pour Whisper, trois textes séparés pour tinyasr', () => {
+  const parts = { glossary: 'RSSI', title: 'Point', vocab: 'EBIOS' };
+  assert.equal(L.promptBuilder({})(parts), 'EBIOS. Point. RSSI.');
+  assert.deepEqual([...L.promptBuilder({ tiny: {} })(parts)], ['RSSI', 'Point', 'EBIOS']);
+});
+
 await test('le silence seul ne produit aucun segment', () => {
   assert.equal(segment([[20, 'silence']]).length, 0);
 });

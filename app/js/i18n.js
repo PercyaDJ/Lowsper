@@ -973,6 +973,14 @@
       'Le son et le texte restent sur ce téléphone. Un seul téléchargement au départ, ensuite Lowsper marche sans réseau.',
     'tel.setup': 'Préparer Lowsper (environ {mb} Mo)',
     'tel.setupWifi': 'En Wi-Fi de préférence. Français ou allemand, avec des mots anglais isolés.',
+    'tel.iosFirst':
+      "Sur iPhone : touchez d'abord Partager, puis « Sur l'écran d'accueil ». Ouvrez Lowsper depuis son icône, et préparez-le là.",
+    'tel.micOff': "Micro coupé : rien n'est enregistré pour le moment",
+    'tel.engineTrouble':
+      "Un passage n'a pas pu être transcrit. Son gardé : Lowsper réessaiera à la fin. Si ce message revient, enregistrez aussi avec le dictaphone.",
+    'tel.finishingLeft': "Encore {t} de parole à transcrire. Gardez Lowsper ouvert, l'écran reste allumé.",
+    'tel.finishNow': 'Arrêter là et garder le texte obtenu',
+    'tel.finishNowConfirm': 'La parole pas encore transcrite sera perdue. Arrêter là ?',
     'tel.stepPage': "Lowsper s'installe sur ce téléphone…",
     'tel.stepModel': 'Modèle de transcription : {pct} %',
     'tel.setupFailed': "La préparation n'a pas abouti : {error} Vérifiez la connexion, puis recommencez.",
@@ -1973,6 +1981,14 @@
       'Sound and text stay on this phone. One download to begin with, then Lowsper works without a network.',
     'tel.setup': 'Set up Lowsper (about {mb} MB)',
     'tel.setupWifi': 'Preferably on Wi-Fi. French or German, with isolated English words.',
+    'tel.iosFirst':
+      'On iPhone: first tap Share, then « Add to Home Screen ». Open Lowsper from its icon, and set it up there.',
+    'tel.micOff': 'Microphone off: nothing is being recorded right now',
+    'tel.engineTrouble':
+      'One passage could not be transcribed. Its sound is kept: Lowsper will try again at the end. If this message returns, also record with your voice recorder.',
+    'tel.finishingLeft': '{t} of speech left to transcribe. Keep Lowsper open, the screen stays on.',
+    'tel.finishNow': 'Stop here and keep the text so far',
+    'tel.finishNowConfirm': 'Speech not transcribed yet will be lost. Stop here?',
     'tel.stepPage': 'Installing Lowsper on this phone…',
     'tel.stepModel': 'Transcription model: {pct}%',
     'tel.setupFailed': 'Setup did not complete: {error} Check the connection, then try again.',

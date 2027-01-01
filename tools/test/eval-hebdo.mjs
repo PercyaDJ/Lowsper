@@ -93,7 +93,7 @@ window.runHebdo = async (modelId, glossary, opts) => {
     {
       const keep = b.audio.slice();
       // Même contexte que l'application (app.js, promptFor) : vocabulaires alternés, nom, glossaire
-      const prompt = V ? V.prompt({ vocab: transcript.promptVocab('fr'), title: opts.title, glossary: transcript.meta.glossary, context: opts.context ? transcript.contextFor(ch, b.start) : '' }) : glossary;
+      const prompt = V ? Lowsper.promptBuilder(assets)({ vocab: transcript.promptVocab('fr'), title: opts.title, glossary: transcript.meta.glossary, context: opts.context ? transcript.contextFor(ch, b.start) : '' }) : glossary;
       const r = await tr.transcribe(b.audio, 'fr', prompt, (b.map || []).map((m) => m.at));
       ms += r.ms;
       blocks.push({ ch, dur: +(keep.length / 16000).toFixed(1), ms: Math.round(r.ms), capped: r.capped, retried: r.retried });

@@ -67,8 +67,8 @@ to an AI for the minutes. Neither the sound nor the text leaves the computer.
 
 ## On a phone
 
-For a meeting in a room, Android or iPhone: open **https://percyadj.github.io/Lowsper/telephone/**, tap « Set up Lowsper » (about
-59 MB, once), then add the page to your home screen. Everything is computed on the phone, offline. French or German. New: not
+For a meeting in a room, Android or iPhone: open **https://percyadj.github.io/Lowsper/telephone/**, add the page to your
+home screen, open it from its icon, then tap « Set up Lowsper » (about 59 MB, once). Everything is computed on the phone, offline. French or German. New: not
 tried on a real phone yet ([guide, in French](docs/guide.md)).
 
 ## Good to know

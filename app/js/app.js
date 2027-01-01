@@ -550,8 +550,8 @@
   // Plusieurs langues parlées : un contexte par langue, le moteur prend celui de la langue
   // reconnue (les termes d'une liste espagnole n'aident pas un passage en français).
   function promptFor(t) {
-    const one = (lang) =>
-      L.Vocabulary.prompt({ vocab: t.promptVocab(lang), title: t.meta.title, glossary: t.meta.glossary });
+    const build = L.promptBuilder(app.assets);
+    const one = (lang) => build({ vocab: t.promptVocab(lang), title: t.meta.title, glossary: t.meta.glossary });
     const langs = t.spokenLanguages();
     if (langs.length === 1) return one(langs[0]);
     const byLang = {};
