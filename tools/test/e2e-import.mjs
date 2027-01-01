@@ -4,7 +4,7 @@
 //      texte reconnu, voix distinguées ; l'échec du fichier invalide est signalé ;
 //   3. annulation en cours de route : retour à l'accueil, rien de téléchargé ;
 //   4. aucune requête réseau.
-// Prérequis : node build.mjs --embed whisper-small   (CHROMIUM_PATH si besoin)
+// Prérequis : node build.mjs --embed whisper-small (ou tinyasr-fr)   (CHROMIUM_PATH si besoin)
 // Usage : node test/e2e-import.mjs
 import { chromium } from 'playwright-core';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -86,7 +86,10 @@ check(
 );
 check(!!m4a && /\*\*Durée\*\* : 20 s/.test(m4a[1]), 'durée du fichier');
 check(
-  !!m4a && /bonjour à tous/i.test(m4a[1]) && /centre de service/i.test(m4a[1]),
+  // L'extrait commence au milieu de « Bonjour » : tinyasr écrit « Jour » (decision.md §77)
+  !!m4a &&
+    (/tinyasr/.test(m4a[1]) ? /jour à tous/i : /bonjour à tous/i).test(m4a[1]) &&
+    /centre de service/i.test(m4a[1]),
   'texte reconnu',
   m4a && (m4a[1].match(/\*\*\[00:00:\d\d\][^\n]*/) || [''])[0].slice(0, 90)
 );

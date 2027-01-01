@@ -1,5 +1,7 @@
 # Lot T1, essai sur téléphone : plan de réalisation
 
+> **Abandonné.** Remplacé par la vraie page `telephone/`, qui mesure elle-même la vitesse (`decision.md` §78). Gardé pour mémoire.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **But :** une page jetable qui dit, sur le téléphone Android du mainteneur, si tinyasr traite 30 min de réunion en moins de 30 min et si une vraie voix posée sur la table reste lisible.
