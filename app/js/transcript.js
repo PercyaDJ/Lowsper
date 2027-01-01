@@ -1001,7 +1001,10 @@
           other ? PREVIOUS_KEY : STORAGE_KEY,
           JSON.stringify({ meta: this.meta, lines: this.lines })
         );
-      } catch {}
+        this.saveFailed = false;
+      } catch {
+        this.saveFailed = true; // stockage plein ou refusé : la page téléphone le dit
+      }
     }
 
     /** Réunion terminée, note pas encore enregistrée : à proposer si le navigateur se ferme d'ici là. */

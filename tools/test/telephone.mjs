@@ -343,6 +343,12 @@ if (e2e) {
     assert.match(await page.textContent('#recover-text'), /Point sécurité/);
     await page.click('#recover-open');
     assert.match(await page.textContent('#done-lines'), /Camille/);
+    // Téléchargée seulement : le navigateur ne dit pas si le fichier est arrivé, la réunion reste proposée
+    await Promise.all([page.waitForEvent('download'), page.click('#download')]);
+    assert.match(await page.textContent('#done-status'), /vérifiez/);
+    await page.reload();
+    await page.waitForSelector('#recover:not([hidden])');
+    await page.click('#recover-open');
     await page.click('#share');
     await page.waitForFunction(() => window.__shared);
     const shared = await page.evaluate(() => window.__shared);
@@ -444,6 +450,30 @@ if (e2e) {
     await page.reload(); // le passage en cours au moment d'annuler n'a rien écrit
     await page.waitForSelector('#start:enabled', { timeout: 60000 });
     assert.equal(await page.isHidden('#recover'), true);
+  });
+
+  await test('stockage du navigateur plein : dit à l’écran', async () => {
+    await page.evaluate(() => {
+      Storage.prototype.setItem = () => {
+        throw new DOMException('plein', 'QuotaExceededError');
+      };
+    });
+    await page.setInputFiles('#file', join(here, 'fixtures', 'import', 'extrait.webm'));
+    await page.waitForSelector('#view-done:not([hidden])', { timeout: 120000 });
+    assert.match(await page.textContent('#notice'), /Mémoire du navigateur pleine/);
+  });
+
+  await test('modèle plus récent, sans réseau : l’ancien sert encore', async () => {
+    await page.evaluate(async () => {
+      const cache = await caches.open('lowsper-modele');
+      const [key] = await cache.keys();
+      await cache.put(key.url.replace(/[0-9a-f]{40}/, 'ancienne'), await cache.match(key));
+      await cache.delete(key);
+    });
+    await page.reload();
+    await page.waitForSelector('#view-setup:not([hidden])');
+    await page.click('#setup-later');
+    await page.waitForSelector('#start:enabled', { timeout: 60000 });
   });
 
   await test('aucune requête vers un autre site, aucune erreur de page', () => {

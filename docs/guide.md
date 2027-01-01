@@ -219,8 +219,8 @@ Deux façons de faire :
   une longue réunion.
 
 Après « Terminer », un téléphone lent affiche la parole qui reste à transcrire ; « Arrêter là et garder le texte obtenu » évite d'attendre.
-Nommez les voix, puis « Partager la note », « Télécharger » ou « Copier ». Tant que vous n'avez rien fait, la
-réunion est proposée à la réouverture.
+Nommez les voix, puis « Partager la note », « Télécharger » ou « Copier ». Tant que la note n'est ni
+partagée ni copiée, la réunion est proposée à la réouverture : un téléchargement peut échouer sans que Lowsper le sache.
 
 ![Lowsper sur un téléphone, réunion fictive : chronomètre, niveau du micro, texte par intervenant](images/telephone-reunion.png)
 

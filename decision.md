@@ -4260,6 +4260,8 @@ pas. Les contraintes 2 et 4 d'`AGENTS.md` sont adaptées pour cette page seuleme
 - **Pas de « Vous ».** Un seul micro pour tous : les voix sont distinguées comme pour un fichier importé.
 - **Vitesse.** Mesurée pendant la préparation sur un extrait fictif, distinction des voix comprise, et affichée. Les voix d'un passage se
   calculent pendant la transcription du suivant. Si le téléphone ne suit pas, la fin affiche ce qui reste et permet de s'arrêter là.
+- **Ne rien perdre en silence.** Un téléchargement ne compte pas comme une sortie (le navigateur ne dit pas s'il a abouti) : la réunion reste
+  proposée. Un stockage plein est dit à l'écran. Après un changement de révision du modèle, l'ancien sert encore, au choix de l'utilisateur.
 - **iPhone.** L'icône de l'écran d'accueil aurait son propre stockage, séparé de Safari (documentation publique, non essayé) : la page demande
   de l'ajouter avant de la préparer.
 - **Publication.** GitHub Pages, depuis la racine de `main`. Le paquet de release ne contient pas cette page.

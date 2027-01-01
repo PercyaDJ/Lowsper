@@ -109,6 +109,14 @@
     return entry.files.reduce((n, f) => n + f.size, 0) + parts.reduce((n, p) => n + p.bytes, m.runtimes.cpu.bytes);
   }
 
+  /** Modèle d'une révision précédente, encore utilisable tant que le nouveau n'est pas téléchargé. */
+  async function olderModel() {
+    const cache = await caches.open(MODEL_CACHE);
+    const old = (await cache.keys()).filter((r) => r.url.includes(`/modele/${entry.id}/`));
+    if (entry.files.length !== 1 || !old.length) return null;
+    return [await (await cache.match(old[0])).arrayBuffer()];
+  }
+
   async function savedModel() {
     const cache = await caches.open(MODEL_CACHE);
     const files = [];
@@ -194,15 +202,17 @@
     return ok ? '' : tr('tel.unsupported');
   }
 
-  async function boot() {
+  async function boot(older) {
     const problem = unsupported();
     if (problem) {
       setEngine('error', 'tel.engineOff');
       notice(problem);
       return;
     }
-    const files = await savedModel();
+    const files = older || (await savedModel());
     if (!files) {
+      app.older = await olderModel();
+      $('setup-older').hidden = !app.older;
       setEngine('idle', 'tel.engineSetup');
       setState('setup');
       return;
@@ -381,6 +391,7 @@
       ...more,
     });
     L.Transcript.current = t;
+    t.onChange(watchStorage);
     if (app.voices) {
       t.tracker = new L.SpeakerTracker(app.voices);
       const people = parseInt($('people').value, 10);
@@ -706,6 +717,7 @@
       (cov.missing >= 1 ? ' ' + tr('tel.doneMissing', { s: Math.round(cov.missing) }) : '');
     renderVoices();
     renderNote();
+    if (t.saveFailed) notice(tr('tel.storageFull'));
   }
 
   function renderVoices() {
@@ -752,6 +764,12 @@
     }
   }
 
+  /** Copie de secours impossible (stockage plein) : dit une fois pendant la réunion, puis à la fin. */
+  function watchStorage(t) {
+    if (t.saveFailed && !t.saveTold) notice(tr('tel.storageFull'));
+    if (t.saveFailed) t.saveTold = true;
+  }
+
   function saved(key) {
     app.transcript.markSaved();
     $('done-status').textContent = tr(key);
@@ -786,7 +804,12 @@
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
-    saved('tel.downloaded');
+    // Le navigateur ne dit pas si le fichier est arrivé : la réunion reste gardée jusqu'à confirmation
+    if (t.meta.unsaved) {
+      t.meta.downloaded = true;
+      t.markUnsaved();
+    }
+    $('done-status').textContent = tr('tel.downloaded');
   }
 
   async function copy() {
@@ -798,11 +821,13 @@
     }
   }
 
+  const forgetKey = (t) => (t.meta.downloaded ? 'tel.confirmDownloaded' : 'tel.confirmForget');
+
   /** Une note jamais sortie de Lowsper ne s'efface pas sans accord. */
   function canForget() {
     const t = app.state === 'done' ? app.transcript : app.unfinished;
     if (!t || !t.meta.unsaved) return true;
-    return window.confirm(tr('tel.confirmForget', { title: t.meta.title }));
+    return window.confirm(tr(forgetKey(t), { title: t.meta.title }));
   }
 
   function again() {
@@ -864,6 +889,7 @@
   }
 
   $('setup').addEventListener('click', setup);
+  $('setup-later').addEventListener('click', () => boot(app.older));
   $('start').addEventListener('click', start);
   $('pause').addEventListener('click', togglePause);
   $('stop').addEventListener('click', stop);
@@ -899,7 +925,7 @@
     showDone(t);
   });
   $('recover-drop').addEventListener('click', () => {
-    if (!window.confirm(tr('tel.confirmForget', { title: app.unfinished.meta.title }))) return;
+    if (!window.confirm(tr(forgetKey(app.unfinished), { title: app.unfinished.meta.title }))) return;
     L.Transcript.clearSaved(app.unfinished);
     app.unfinished = null;
     $('recover').hidden = true;

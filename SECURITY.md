@@ -22,7 +22,7 @@ Seule la dernière version publiée (voir `CHANGELOG.md`) reçoit des correctifs
 sécurité, son en mémoire seulement, modèle vérifié par son empreinte. Trois différences :
 - la page vient d'un hébergeur (GitHub Pages), qui voit l'adresse IP comme tout site, et dont dépend l'intégrité du code servi ;
 - un service worker garde les fichiers de la page et ne demande qu'eux, à ce même site (`tools/test/telephone.mjs` lit son code) ;
-- le texte de la dernière réunion reste dans le navigateur du téléphone tant que la note n'est ni partagée, ni téléchargée, ni copiée.
+- le texte de la dernière réunion reste dans le navigateur du téléphone tant que la note n'est ni partagée, ni copiée, ni effacée (même téléchargée).
 
 ## Ce que Lowsper ne protège pas
 
