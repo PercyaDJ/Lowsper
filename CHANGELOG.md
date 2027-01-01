@@ -13,6 +13,11 @@ Les détails techniques et les mesures sont dans `decision.md`.
 
 ## [Non publié]
 
+## [4.11.0] - 2026-12-31
+
+Le compte rendu se relit et se corrige sur l'écran de fin. Rien à faire en passant à cette version : copiez
+`app\models`, `app\reglages.txt` et `Notes` comme d'habitude. Le Hub, dans `hub/`, ne fait pas partie du paquet.
+
 ### Ajouté
 - **Lowsper Hub**, dans `hub/` : un service auto-hébergé, séparé de la page, qui transforme une
   réunion (son, note Lowsper, export Meetily) en décisions, actions, risques et questions à valider,
@@ -30,6 +35,10 @@ Les détails techniques et les mesures sont dans `decision.md`.
   Téléchargements, l'écran dit quand elle n'a pas vos dernières retouches et en propose une copie à jour.
 - **Une réunion interrompue se rouvre sur l'écran de fin** (« Relire et enregistrer la note ») ; les passages restés en
   version rapide sont comptés à l'écran et dans la note.
+- **Compte rendu : plus de phrases repérées dans une conversation naturelle** (« il faut que je les rappelle », « tant pis
+  pour le parking », « je les monte la semaine du 12 »). Sur des réunions
+  fictives jamais vues : 41 éléments sur 88 au lieu de 35, mais une phrase retenue sur trois l'est à tort (moins de
+  trois sur dix avant). Relire reste nécessaire (decision.md §74).
 - Hub : **relecture en une page**, passages peut-être oubliés, texte corrigeable (l'original est gardé),
   fiches modifiables, reportables et retirables, réunion supprimée avec ses fiches (sauf celles retouchées à
   la main), export d'une réunion (texte, notes, texte d'origine) ou d'un espace, import de sous-titres (.vtt, .srt) et de texte, moments marqués pendant
@@ -45,13 +54,27 @@ Les détails techniques et les mesures sont dans `decision.md`.
   remonté ; alerte pendant la réunion si le micro n'entend presque rien (decision.md §72). Un passage parlé que
   Whisper a sauté est relu (decision.md §73).
 - Hub : **IA à la demande** pour une seule réunion ; la mémoire du modèle est rendue ensuite.
+- Hub : passages « peut-être oubliés » plus parlants (ennuis, conséquences, refus), huit au plus.
+
+### Corrigé
+- **Navigateur fermé pendant la finalisation** : la réunion est proposée au lancement suivant. Elle restait invisible, puis
+  était effacée. Vaut aussi pour la réunion précédente quand on enchaîne (decision.md §75).
+- **Dossier de notes qui refuse l'écriture** : l'écran le dit et propose une copie. Il affichait « Note enregistrée ».
+- Nouvelle version ouverte sans le modèle : « Relire et enregistrer la note » fonctionne. Il ne faisait rien.
+- Modèle de note sans `{{compte_rendu}}` : un compte rendu relu est ajouté à la fin, il n'est plus perdu.
+- Réunion ou import interrompu : l'écran et la note disent que la fin manque ; durée d'un import juste.
+- « Vous » compte dans le nombre de personnes ; « Enregistrer une copie » lève l'alerte des retouches.
+- Hub : une voix normale qui parle peu n'est plus saturée ; un passage retrouvé reste à sa place dans le texte.
+- Hub : un son partagé n'est plus effacé si l'envoi échoue, il reste visible tant qu'il attend, et sa date est demandée.
+- Hub : plus d'écran blanc quand une mise à jour arrive sur un réseau lent (decision.md §76).
+- Hub, « À valider » : sur un réseau lent, la proposition suivante n'efface plus une correction en cours de frappe.
+- Test du son de la réunion : échec intermittent expliqué (montage du test, pas l'application) et supprimé.
+- README du paquet : liens et images mènent à la version publiée, plus à des fichiers absents. Guide corrigé.
 
 ### Sécurité
 - Agent Lysbor mis à jour par son éditeur (version du 3 décembre 2026) : le suivi des
   vulnérabilités s'arrêtait sur l'empreinte figée. Nouveau script relu en entier, empreinte
   remplacée après accord du mainteneur (decision.md §59). Rien ne change pour l'utilisateur.
-
-### Sécurité
 - Outils de développement : `semver` 7.8.5 vers 7.8.6 (CVE-2026-137201, déni de service par
   expression régulière, plan de correction Lysbor). Dépendance indirecte de `sharp` et
   `global-agent`, utilisés seulement pour construire et tester : rien ne change pour l'utilisateur.
@@ -641,7 +664,18 @@ antérieures n'ont pas été taguées (la numérotation reprend la « version 3 
   journal technique.
 - Réglages copiés dans le dossier (`app/reglages.txt`), restaurés après un nettoyage du navigateur.
 
-[Non publié]: https://github.com/PercyaDJ/Lowsper/compare/v4.4.0...HEAD
+[Non publié]: https://github.com/PercyaDJ/Lowsper/compare/v4.11.0...HEAD
+[4.11.0]: https://github.com/PercyaDJ/Lowsper/compare/v4.10.1...v4.11.0
+[4.10.1]: https://github.com/PercyaDJ/Lowsper/compare/v4.10.0...v4.10.1
+[4.10.0]: https://github.com/PercyaDJ/Lowsper/compare/v4.9.1...v4.10.0
+[4.9.1]: https://github.com/PercyaDJ/Lowsper/compare/v4.9.0...v4.9.1
+[4.9.0]: https://github.com/PercyaDJ/Lowsper/compare/v4.8.0...v4.9.0
+[4.8.0]: https://github.com/PercyaDJ/Lowsper/compare/v4.7.0...v4.8.0
+[4.7.0]: https://github.com/PercyaDJ/Lowsper/compare/v4.6.0...v4.7.0
+[4.6.0]: https://github.com/PercyaDJ/Lowsper/compare/v4.5.2...v4.6.0
+[4.5.2]: https://github.com/PercyaDJ/Lowsper/compare/v4.5.1...v4.5.2
+[4.5.1]: https://github.com/PercyaDJ/Lowsper/compare/v4.5.0...v4.5.1
+[4.5.0]: https://github.com/PercyaDJ/Lowsper/compare/v4.4.0...v4.5.0
 [4.4.0]: https://github.com/PercyaDJ/Lowsper/compare/v4.3.0...v4.4.0
 [4.3.0]: https://github.com/PercyaDJ/Lowsper/compare/v4.2.2...v4.3.0
 [4.2.2]: https://github.com/PercyaDJ/Lowsper/compare/v4.2.1...v4.2.2

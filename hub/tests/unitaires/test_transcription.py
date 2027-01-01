@@ -51,6 +51,16 @@ def test_son_presque_muet_remonte_et_son_normal_intact():
         assert remonter(vide) is vide
 
 
+def test_voix_breve_dans_un_long_silence_jamais_saturee():
+    rng = np.random.default_rng(0)
+    t = np.arange(16000 * 4) / 16000
+    son = rng.normal(0, 0.0005, 16000 * 300).astype(np.float32)
+    son[16000 * 100 : 16000 * 104] += (0.1 * np.sin(2 * np.pi * 200 * t)).astype(np.float32)
+    assert remonter(son) is son, "une voix normale, quatre secondes sur cinq minutes, n'est pas un son muet"
+    remonte = remonter(son * 0.01)
+    assert remonte is not son and np.abs(remonte).max() <= 0.901, "remonté sans écrêter"
+
+
 def test_coupes_dans_le_silence_et_reproductibles():
     son = (np.random.default_rng(1).normal(0, 3000, 16000 * 700)).astype(np.int16)
     son[16000 * 285 : 16000 * 287] = 0
@@ -109,6 +119,24 @@ def test_passage_saute_relu_une_fois_et_remis_a_sa_place():
     # Rien ne manque : rien n'est relu
     complet = [_dit(0, 5)]
     assert completer(complet, [(0, 5)], son, lire) is complet and len(lus) == 1
+
+
+def test_passage_retrouve_au_milieu_d_un_segment_reste_dans_l_ordre():
+    enjambe = Segment(
+        0, 22, "Bonjour. On livre.", ((0.0, 5.8, " Bonjour."), (20.0, 20.5, " On"), (20.5, 22.0, " livre."))
+    )
+    lu = [Segment(0, 3, "Budget refusé.", ((0.0, 1.0, " Budget"), (1.0, 3.0, " refusé.")))]
+    son = np.zeros(16000 * 23, np.float32)
+    r = en_repliques(completer([enjambe], [(0, 1), (6, 12), (20, 22)], son, lambda x: lu), 0)
+    assert [x.texte for x in r] == ["Bonjour.", "Budget refusé.", "On livre."]
+    assert all(x.debut <= x.fin for x in r) and [x.debut for x in r] == sorted(x.debut for x in r)
+
+
+def test_bloc_entier_sans_texte_relu_par_fenetres():
+    fenetres = trous([(0, 120)], [])
+    assert fenetres[0][0] == 0 and fenetres[-1][1] == 120
+    assert all(0 < f - d <= 25 for d, f in fenetres)
+    assert len(completer([], [(0, 10)], np.zeros(16000 * 10, np.float32), lambda x: [_dit(0, 9)])) == 1
 
 
 def test_relecture_stricte_et_boucles_ecartees():

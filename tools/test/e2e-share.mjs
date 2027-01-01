@@ -68,8 +68,6 @@ async function open(restrictKnown, windows11, mutedApps) {
         }
         return setItem.call(this, k, v);
       };
-      // Pas de mini-fenêtre automatique : la mini-barre reste dans la page, où le test la lit
-      localStorage.setItem('lowsper.opt.autopip', '0');
       if (win11)
         Object.defineProperty(navigator, 'userAgentData', {
           value: { platform: 'Windows', getHighEntropyValues: async () => ({ platformVersion: '19.0.0' }) },
@@ -108,6 +106,9 @@ async function open(restrictKnown, windows11, mutedApps) {
   );
   await page.goto(pathToFileURL(join(root, 'Lowsper.html')).href);
   await page.waitForSelector('#engine[data-state="ready"]', { timeout: 180000 });
+  // Pas de mini-fenêtre automatique : la mini-barre reste dans la page, où le test la lit. Jamais depuis
+  // addInitScript : Chromium perd alors, une fois sur sept, tout ce que la page enregistre (decision.md §76)
+  await page.evaluate(() => localStorage.setItem('lowsper.opt.autopip', '0'));
   return { context, page, network };
 }
 

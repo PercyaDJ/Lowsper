@@ -104,8 +104,8 @@ Les fichiers produits ne sont pas chiffrés par Lowsper : leur protection relèv
 
 ## Conformité
 
-- **Information des participants** : un bandeau rappelle de prévenir les participants avant
-  chaque enregistrement ; le recueil de leur accord reste de la responsabilité de l'utilisateur.
+- **Information des participants** : la fenêtre « Avant de commencer » rappelle de prévenir les
+  participants. L'utilisateur peut la masquer (« Ne plus afficher ») ; le recueil de leur accord reste de la responsabilité de l'utilisateur.
 - **Données biométriques** : la mémoire des voix (empreintes vocales) est désactivée par défaut,
   activée seulement après une confirmation qui rappelle sa nature (RGPD, article 9), et limitée
   dans le temps.

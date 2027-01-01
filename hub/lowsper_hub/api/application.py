@@ -11,7 +11,7 @@ from typing import Any
 
 from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from .. import __version__
@@ -85,7 +85,10 @@ def creer(cfg: Config, client: ClientIA | None = None, web: Path | None = None) 
         rep: Response
         longueur = requete.headers.get("content-length", "0")
         maxi = _corps_max(requete.url.path)
-        if "transfer-encoding" in requete.headers or not longueur.isdigit() or int(longueur) > maxi:
+        if requete.method == "POST" and requete.url.path == "/partage":
+            # Normalement reçu par le service worker, sur l'appareil. S'il manque, le son n'est pas lu : on explique
+            rep = RedirectResponse("/#/partage/absent", 303)
+        elif "transfer-encoding" in requete.headers or not longueur.isdigit() or int(longueur) > maxi:
             rep = _erreur(413, "requete_trop_grande")
         else:
             try:

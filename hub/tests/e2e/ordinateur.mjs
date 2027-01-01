@@ -127,6 +127,24 @@ try {
   );
   await p.getByRole('button', { name: 'Cancel' }).click();
 
+  // Réseau lent : M tapé avant l'arrivée de la proposition suivante n'ouvre pas un formulaire qu'elle effacerait
+  await p.waitForFunction(() => document.activeElement?.classList.contains('detail'));
+  await p.route(/\/api\/propositions\/[0-9a-f]+$/, async (r) => {
+    await new Promise((ok) => setTimeout(ok, 1500));
+    await r.continue();
+  });
+  await p.keyboard.press('ArrowRight');
+  await p.keyboard.press('m');
+  await p.waitForFunction(() => /TEXTAREA|INPUT/.test(document.activeElement?.tagName));
+  await p.keyboard.type('zzz');
+  await p.waitForTimeout(2500);
+  verifier(
+    'réseau lent : le texte en cours de frappe reste',
+    await p.evaluate(() => /TEXTAREA|INPUT/.test(document.activeElement?.tagName) && document.activeElement.value.includes('zzz')) // prettier-ignore
+  );
+  await p.unroute(/\/api\/propositions\/[0-9a-f]+$/);
+  await p.getByRole('button', { name: 'Cancel' }).click();
+
   await aller(p, '');
   await p.getByRole('link', { name: /Budget review/ }).click();
   await p.getByText(/<img src=x/).first().waitFor(); // prettier-ignore

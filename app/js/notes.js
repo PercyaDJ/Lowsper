@@ -347,6 +347,12 @@
     // Modèle modifié sans {{notes}} : vos notes sont ajoutées à la fin, jamais perdues
     // ({{transcript_complet}} les contient déjà)
     if (vars.notes && !/\{\{\s*(notes|transcript_complet)\s*\}\}/.test(template)) body += '\n' + vars.notes + '\n';
+    // Compte rendu relu sur l'écran de fin : jamais perdu non plus si le modèle n'a pas sa variable
+    if (t.meta.review && vars.compte_rendu && !/\{\{\s*(compte_rendu|transcript_complet)\s*\}\}/.test(template))
+      body += // placé après le transcript : la phrase « le transcript est dessous » n'y aurait pas de sens
+        '\n' +
+        vars.compte_rendu.replace(/ (Le transcript complet est dessous|The full transcript is below)\./, '') +
+        '\n';
     const front = frontMatter(p.front, vars);
     return {
       name: safeFileName(render(p.fileName || DEFAULT_FILENAME, vars), t.noteLang()),

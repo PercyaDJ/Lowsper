@@ -88,7 +88,7 @@
   // Proposition encore discutée, souhait sans responsable
   const PROPOSAL = any([
     '\\bje (propose|suggère)\\b',
-    '\\b(il faudrait|il faut que|faudrait-il|on devrait|ce serait bien)\\b',
+    "\\b(il faudrait|il faut que(?! je\\b| j')|faudrait-il|on devrait|ce serait bien)\\b",
     '\\b(i suggest|i propose|we should|someone should|it would be|maybe we)\\b',
   ]);
 
@@ -110,6 +110,14 @@
     '\\bpas de dérogation\\b',
     '\\bprochaine? (réunion|point|comité|séance|rendez-vous)\\b.{0,40}\\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|le \\p{L}+|à \\p{L}+ heures?)\\b',
     // Anglais
+    '^(\\p{L}+,? ){0,2}plus aucune?\\b',
+    "\\bon n'(y revient|en (re)?parle) plus\\b",
+    "\\bpersonne (n'y |n'|ne |y )?(touche|bouge|sort|entre|signe|commande)\\b",
+    '\\b(nobody|no one) (touches|drives|moves|uses|opens|signs|orders|goes)\\b',
+    '\\btant pis pour\\b',
+    "^(\\p{L}+,? ){0,3}d'accord pour (le|la|les|l'|un|une|ce|cette|\\d)",
+    '\\b(on|nous) (part|partons|reste|restons) (là-dessus|comme ça)\\b',
+    '\\b(on|nous) ne \\p{L}+ que d(u|e|es)\\b',
     "\\b(it's|it is|that's) (decided|settled|agreed|final|confirmed)\\b",
     "\\b(we|we've|we have) (decided|agreed|settled|chosen|opted)\\b",
     "\\blet's (go with|go for|drop|book|keep|cancel|postpone|stick with|use|pick|choose|skip|freeze|ship|launch|move the|push the)\\b",
@@ -122,6 +130,8 @@
     '\\b(meeting|call|sync|session|review) (moves|is moved|is moving) to\\b',
     '\\b(is|are|will be) (set|fixed|scheduled|confirmed|moved|postponed|cancelled|canceled|frozen) (for|to|on|until)\\b',
     '\\bwill (close|open|start|end|stay) (at|on|until|closed|open)\\b',
+    "\\blet's (do|make it|stay|leave|put|split|say (monday|tuesday|wednesday|thursday|friday|saturday|sunday|\\p{L}+ (o'clock|percent)))\\b(?! (a (quick )?(round|check|recap)|it like|see))",
+    '\\b(no more|that settles)\\b',
     '\\bnext (meeting|sync|call|review|session) (is|on|will)\\b',
   ]);
   // Récapitulatif de fin de réunion : retenu tel quel (décisions, actions, points ouverts mêlés)
@@ -135,7 +145,7 @@
   // Actions : engagement de la personne qui parle, ou tâche confiée à quelqu'un
   // ---------------------------------------------------------------------------
   const WHEN = rx(
-    "\\b(aujourd'hui|demain|ce soir|ce matin|cet après-midi|cette semaine|la semaine prochaine|semaine prochaine|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|d'ici|avant (le|la|les|de|lundi|mardi|mercredi|jeudi|vendredi|fin)|dès|tout de suite|prochaine?|fin du mois|après la réunion|today|tomorrow|tonight|this (week|afternoon|morning|evening)|next (week|month|monday|tuesday|wednesday|thursday|friday)|monday|tuesday|wednesday|thursday|friday|saturday|sunday|by (the|end|next|tomorrow|tonight)|right after|asap)\\b"
+    "\\b(aujourd'hui|demain|ce soir|ce matin|cet après-midi|cette semaine|la semaine prochaine|semaine prochaine|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|d'ici|avant (le|la|les|de|lundi|mardi|mercredi|jeudi|vendredi|fin)|dès|tout de suite|prochaine?|fin du mois|après la réunion|tout à l'heure|la semaine d[ue]|en sortant|dans la (journée|matinée|soirée|semaine)|today|tomorrow|tonight|this (week|afternoon|morning|evening)|next (week|month|monday|tuesday|wednesday|thursday|friday)|monday|tuesday|wednesday|thursday|friday|saturday|sunday|by (the|end|next|tomorrow|tonight)|right after|asap)\\b"
   );
   // Verbes de tâche, à la première personne du présent ou du futur proche
   const TASK_FR =
@@ -145,8 +155,11 @@
     "\\b(je m'en (charge|occupe)|je (m'|me) (charge|occupe) de|je peux m'en (charger|occuper)|je prends (ça|le sujet|ce point))\\b",
     "\\b(on|nous|mon équipe|l'équipe|notre équipe) s'en (charge|occupe)\\b",
     "\\bje vais (m'|me |le |la |les |lui |leur |vous |l')?\\p{L}+(er|ir|re)\\b",
-    "\\b(je|j') ?(l'|le |la |les |lui |leur |vous |te |en |y )?\\p{L}{2,}(rai)\\b",
-    "\\bje (l'|le |la |les |lui |leur |vous |te |en |y |leur en |vous en )?" + TASK_FR + '\\b(?! qu)',
+    "\\b(je|j') ?(l'|le |la |les |lui |leur |vous |te |en |y )?(?!(serai|dirai|saurai|aurai|pourrai|voudrai|reparlerai)\\b)(ir|\\p{L}{2,}r)ai\\b",
+    "\\bje (l'|le |la |les |lui |leur |vous |te |en |y |leur en |vous en )?" + TASK_FR + '\\b(?! (qu|pas\\b|plus\\b))',
+    "\\b(il )?faut que j(e |')(?!(dise|sache|comprenne|avoue|vous dise)\\b)(m'|me |le |la |les |lui |leur |vous |l'|en |y )?\\p{L}+",
+    "\\bje m'y (remets|mets|colle|attelle)\\b",
+    '\\b(laisse|laissez)(-moi| moi) (faire|voir avec|regarder)\\b',
     "\\bje l'aurai\\b",
     "\\bje (peux|veux bien|m'engage à) (m'|me |le |la |les |lui |leur |vous |l'|en )?(?!(dire|voir|comprendre|imaginer|confirmer|répondre)\\b)\\p{L}+(er|ir|re)\\b",
     "\\bje (vois|regarde|m'arrange) avec\\b",
@@ -157,6 +170,9 @@
     "\\b(i'll|i will|i'm going to|i am going to|i shall) (?!(be honest|see|say|admit|guess|be brief))\\p{L}+",
     '\\blet me (?!(think|see|be|say|ask you|know|guess|finish|explain|share my))\\p{L}+',
     "\\byou're (on|in charge of|handling|doing)\\b",
+    "\\bi('ve got to| need to| have to| gotta|'m gonna| am gonna) (?!(say|admit|go|run|be honest|ask|think|leave)\\b)\\p{L}+",
+    "\\b(?!(that|it|this)\\b)\\p{L}+('s| is) on me\\b",
+    "\\b(leave (that|this|it) (with|to) me|i've got (it|this|that)|i'm on that)\\b",
     "\\b(leave it with me|i'm on it|i'll take it|i'll take care|i can take (it|that|care))\\b",
     '\\bi can (?!(see|hear|say|imagine|tell|understand|confirm|share my|only))\\p{L}+',
     // Anglais : tâche confiée
@@ -166,6 +182,10 @@
   // « tu envoies... », « vous m'envoyez... » : tâche confiée si elle est datée ou posée en question
   const ASSIGN_FR = rx(
     "\\b(tu|vous) (m'|me |lui |leur |les |l'|nous |en |y )?(envoies|envoyez|contactes|contactez|appelles|appelez|relances|relancez|prépares|préparez|transmets|transmettez|regardes|regardez|vérifies|vérifiez|rédiges|rédigez|fais|faites|prends|prenez|organises|organisez|réserves|réservez|préviens|prévenez|passes|passez|mets|mettez|écris|écrivez|demandes|demandez|t'occupes|vous occupez|te charges|vous chargez|gères|gérez)\\b"
+  );
+  // Première personne au présent : une tâche seulement si la phrase dit quand
+  const SELF_FR = rx(
+    "\\b(je|j') ?((l'|le |la |les |lui |leur |vous |te |t'|en |y |m'|me )*)(?!(ai|avais|aurais|suis|étais|peux|pouvais|pense|crois|sais|dis|disais|voulais|voudrais|trouve|espère|ne|n'\\p{L}+|vois|comprends|parle|propose|suggère|devais|viens d|rentre|pars)\\b)\\p{L}+(e|s|x|ds|ts)\\b(?! (pas|plus|jamais|rien)\\b)"
   );
   // Formules sans contenu : rien à recopier
   const EMPTY = any([
@@ -229,6 +249,7 @@
       if (test(DECISION, s) && !interrogative) return 'decision';
       if (test(ACTION, s)) return 'action';
       if (ASSIGN_FR.test(s) && (interrogative || WHEN.test(s))) return 'action';
+      if (!interrogative && SELF_FR.test(s) && WHEN.test(s)) return 'action';
     }
     if (interrogative && wordCount(s) >= 5) return 'ask';
     return null;

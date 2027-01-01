@@ -21,7 +21,8 @@ export async function montrer(zone, { route, suite }) {
     // Une seule fois : recharger la page ne doit pas le redire
     history.replaceState(null, '', '/#/');
     remis = false;
-    if (suite[0] === 'refuse') annoncer(erreurLisible('stockage_refuse'));
+    const refus = { refuse: 'stockage_refuse', plein: 'stockage_plein', absent: 'partage_absent' }[suite[0]];
+    if (refus) annoncer(erreurLisible(refus));
   }
   const attente = h('section', { 'aria-live': 'polite' });
   const liste = h('section', { 'aria-labelledby': 't-reunions' });
@@ -29,7 +30,6 @@ export async function montrer(zone, { route, suite }) {
   zone.append(h('h1', {}, t('accueil.titre')));
   if (peut('membre')) zone.append(actions());
   zone.append(attente, jour, liste);
-  if (peut('membre')) void proposerPartages().catch(() => {}); // stockage interdit : rien n'a pu être partagé
 
   let minuteur;
   const file = async () => attente.replaceChildren(...(await fileLocale()));
@@ -61,6 +61,8 @@ export async function montrer(zone, { route, suite }) {
     if (e.code !== 'hors_ligne') throw e;
     liste.replaceChildren(h('div', { class: 'vide', role: 'status' }, h('p', {}, t('accueil.horsLigne'))));
   }
+  // Une fois l'écran prêt : posée avant, la question surgissait sur un fond vide. Stockage interdit : rien à proposer
+  if (peut('membre')) void proposerPartages().catch(() => {});
   return () => {
     fini = true;
     clearTimeout(minuteur);
@@ -99,7 +101,10 @@ function actions() {
   return boite;
 }
 
-async function deposer(f) {
+const jourDe = (d) => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+
+/** Rend faux si le fichier n'est pas en sécurité dans la file d'envoi et qu'un nouvel essai peut réussir. */
+async function deposer(f, jour) {
   const ext = f.name.split('.').pop().toLowerCase();
   const genre = NOTES.includes(ext) ? 'note' : ['sqlite', 'db', 'sqlite3'].includes(ext) ? 'meetily' : 'audio';
   const { extensions, audio_mo: mo } = etat.session.limites;
@@ -107,12 +112,12 @@ async function deposer(f) {
   if (genre === 'audio' && f.size > mo * 1024 * 1024) return annoncer(erreurLisible('fichier_trop_grand'));
   if (!f.size) return annoncer(erreurLisible('fichier_vide'));
   // Date du fichier : une indication, que l'on corrige dans la réunion
-  const d = new Date(f.lastModified);
-  const date = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+  const date = jour || jourDe(new Date(f.lastModified));
   try {
     await envois.deposer(f, genre, genre === 'audio' ? { date } : {});
   } catch (e) {
     annoncer(erreurLisible(e.code || 'stockage_refuse'));
+    return false;
   }
 }
 
@@ -124,20 +129,47 @@ async function proposerPartages() {
   const tous = await partages.lister();
   if (!tous.length || remis) return;
   remis = true;
+  // Un partage ne transporte pas la date du fichier : on la demande, d'après le nom s'il en contient une
+  const dates = tous.map(({ fichier }) =>
+    h('input', { type: 'date', max: jourDe(new Date()), value: jourDuNom(fichier.name) || jourDe(new Date()) })
+  );
   const contenu = h('div', {}, h('p', {}, t('partage.texte', { espace: etat.espace.nom })),
-    h('ul', {}, tous.map((x) => h('li', {}, x.fichier.name)))); // prettier-ignore
+    tous.map((x, i) => champ(t('partage.date', { nom: x.fichier.name }), dates[i]))); // prettier-ignore
   const r = await dialogue(t('partage.titre'), contenu, [
     [t('partage.plusTard'), ''],
     [t('partage.ignorer'), 'non', 'danger'],
     [t('partage.envoyer'), 'oui', 'principal'],
   ]);
-  // Déconnexion pendant la question : tout reste rangé
-  if (!r || !etat.session || !etat.espace) return;
-  for (const { cle, fichier } of tous) {
-    if (r.valeur === 'oui') await deposer(fichier);
-    await partages.oublier(cle);
+  // Déconnexion pendant la question : tout reste rangé, et la question revient à la connexion
+  if (!etat.session || !etat.espace) return void (remis = false);
+  dispatchEvent(new CustomEvent('hub:envois')); // « Plus tard » : le son reste visible sur l'accueil
+  if (!r) return;
+  try {
+    for (const [i, { cle, fichier }] of tous.entries())
+      if (r.valeur !== 'oui' || (await deposer(fichier, dates[i].value)) !== false) await partages.oublier(cle);
+  } finally {
+    remis = false;
+    dispatchEvent(new CustomEvent('hub:envois'));
   }
+}
+
+/** « Réunion 2026-03-02.m4a », « 20260302_1015.m4a », « 02-03-2026.wav » : la date, sinon rien. */
+function jourDuNom(nom) {
+  const m = /(?<!\d)(20\d\d)[-_. ]?([01]\d)[-_. ]?([0-3]\d)(?!\d)/.exec(nom);
+  const n = !m && /(?<!\d)([0-3]\d)[-_. ]([01]\d)[-_. ](20\d\d)(?!\d)/.exec(nom);
+  const j = m ? `${m[1]}-${m[2]}-${m[3]}` : n ? `${n[3]}-${n[2]}-${n[1]}` : '';
+  const d = new Date(`${j}T12:00`);
+  return j && jourDe(d) === j && d <= new Date() ? j : '';
+}
+
+function reprendrePartages() {
   remis = false;
+  void proposerPartages().catch(() => annoncer(erreurLisible('stockage_refuse')));
+}
+
+async function jeterPartage({ cle }) {
+  await partages.oublier(cle);
+  dispatchEvent(new CustomEvent('hub:envois'));
 }
 
 async function abandonner(e) {
@@ -163,6 +195,14 @@ async function fileLocale() {
     h('li', { class: 'carte ligne' }, h('div', {}, h('strong', {}, e.nom), h('p', { class: 'fin' }, t('envoi.interrompu'))),
       h('div', { class: 'boutons' }, h('button', { class: 'btn', type: 'button', onclick: () => abandonner(e) }, t('supprimer')),
         h('button', { class: 'btn principal', type: 'button', onclick: () => envois.terminer(e) }, t('envoi.recuperer'))))); // prettier-ignore
+  // Sons partagés sans réponse : toujours visibles, un son de réunion ne reste pas sur l'appareil à l'insu de la personne
+  for (const x of await partages.lister().catch(() => []))
+    lignes.push(
+      h('li', { class: 'carte ligne' }, h('div', {}, h('strong', {}, x.fichier.name),
+        h('p', { class: 'fin' }, t(peut('membre') ? 'partage.attente' : 'partage.lecteur'))),
+        h('div', { class: 'boutons' }, h('button', { class: 'btn', type: 'button', onclick: () => jeterPartage(x) }, t('supprimer')),
+          peut('membre') && h('button', { class: 'btn principal', type: 'button', onclick: reprendrePartages }, t('partage.envoyer')))),
+    ); // prettier-ignore
   for (const e of tous) {
     const p = envois.avancement.get(e.id);
     lignes.push(

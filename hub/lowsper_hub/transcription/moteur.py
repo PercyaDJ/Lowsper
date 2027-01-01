@@ -45,7 +45,7 @@ class Whisper:
         from faster_whisper.vad import VadOptions, get_speech_timestamps
 
         # Mêmes seuils que la lecture, mais des passages plus courts et sans marge
-        self._options = VadOptions(min_silence_duration_ms=500, speech_pad_ms=0)
+        self._options = VadOptions(min_silence_duration_ms=500, speech_pad_ms=0, max_speech_duration_s=FENETRE_S)
         self._detecter: Callable[..., list[dict[str, int]]] = get_speech_timestamps
 
         self._modele = WhisperModel(
@@ -58,12 +58,11 @@ class Whisper:
 
     def transcrire(self, son: Any, langue: str | None, vocabulaire: str) -> tuple[list[Segment], str]:
         segments, trouvee = self._lire(son, langue, vocabulaire)
-        if segments:
-            paroles = [(p["start"] / FREQUENCE, p["end"] / FREQUENCE) for p in self._detecter(son, self._options)]
-            segments = completer(
-                segments, paroles, son, lambda x: self._lire(x, trouvee, vocabulaire, relecture=True)[0]
-            )
-        return segments, trouvee
+        # Même sans aucun segment : cinq minutes de parole perdues sont le pire des cas
+        paroles = [(p["start"] / FREQUENCE, p["end"] / FREQUENCE) for p in self._detecter(son, self._options)]
+        return completer(
+            segments, paroles, son, lambda x: self._lire(x, trouvee, vocabulaire, relecture=True)[0]
+        ), trouvee
 
     def _lire(
         self, son: Any, langue: str | None, vocabulaire: str, relecture: bool = False
@@ -111,6 +110,10 @@ def trous(paroles: Sequence[tuple[float, float]], segments: Sequence[Segment]) -
             debut = max(debut, f)
         if fin - debut >= 0.3:
             morceaux_.append((debut, fin, sum(d < debut for d, _ in dits)))
+    # Une parole continue tient aussi dans la fenêtre
+    morceaux_ = [
+        (a, min(f, a + FENETRE_S), n) for d, f, n in morceaux_ for a in np.arange(d, f, FENETRE_S).tolist() if a < f
+    ]
     sortie: list[tuple[float, float]] = []
     groupe: list[tuple[float, float, int]] = []
     for m in [*morceaux_, None]:
@@ -123,16 +126,31 @@ def trous(paroles: Sequence[tuple[float, float]], segments: Sequence[Segment]) -
     return sortie
 
 
+def _couper(s: Segment, instant: float) -> list[Segment]:
+    """Un segment peut enjamber le passage sauté : coupé là, la suite reste après ce qui a été retrouvé."""
+    avant = tuple(m for m in s.mots if m[0] < instant)
+    apres = s.mots[len(avant) :]
+    if not avant or not apres or "".join(m[2] for m in s.mots).strip() != s.texte:
+        return [s]
+    # Un mot étiré jusqu'à la suite est le signe du saut : sa vraie fin est avant
+    d, f, mot = avant[-1]
+    avant = (*avant[:-1], (d, min(f, d + 1.5), mot))
+    return [Segment(g[0][0], g[-1][1], "".join(m[2] for m in g).strip(), g) for g in (avant, apres)]
+
+
 def completer(
     segments: list[Segment], paroles: Sequence[tuple[float, float]], son: Any, lire: Callable[[Any], list[Segment]]
 ) -> list[Segment]:
     """Relit une fois, seul, chaque passage parlé resté sans texte. Whisper saute parfois plusieurs phrases."""
-    ajouts = []
+    ajouts: list[Segment] = []
     for d, f in trous(paroles, segments):
         a = max(0.0, d - 0.3)
+        avant = len(ajouts)
         for s in lire(son[int(a * FREQUENCE) : int((f + 0.3) * FREQUENCE)]):
             mots = tuple((x + a, y + a, m) for x, y, m in s.mots)
             ajouts.append(Segment(s.debut + a, s.fin + a, s.texte, mots))
+        if len(ajouts) > avant:
+            segments = [x for s in segments for x in _couper(s, d)]
     return sorted([*segments, *ajouts], key=lambda s: s.debut) if ajouts else segments
 
 
@@ -144,10 +162,11 @@ def remonter(bloc: Any) -> Any:
     trames = bloc[: len(bloc) // 480 * 480].reshape(-1, 480)  # 30 ms
     if not len(trames):
         return bloc
-    niveau = float(np.percentile(np.sqrt(np.square(trames).mean(axis=1)), 95))
+    # La seconde et demie la plus forte sur cinq minutes : qui parle peu ne doit pas passer pour muet
+    niveau = float(np.percentile(np.sqrt(np.square(trames).mean(axis=1)), 99.5))
     if not 0 < niveau < SOURD:
         return bloc
-    return np.clip(bloc * min(0.1 / niveau, 100), -1, 1).astype(np.float32)
+    return (bloc * min(0.1 / niveau, 0.9 / float(np.abs(bloc).max()), 100)).astype(np.float32)
 
 
 def morceaux(son: Any) -> list[tuple[int, int]]:

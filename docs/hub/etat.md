@@ -2,8 +2,8 @@
 
 Mémoire de travail, tenue à jour à chaque étape. La mission est dans [mission.md](mission.md).
 
-**Lot en cours** : juste après la réunion, puis dans la durée (decision.md §68 et §69).
-**Prochaine action** : relecture par le mainteneur (voir « À décider » et la pull request).
+**Lot en cours** : mise à plat (decision.md §74 et suivantes). Les lots précédents sont fusionnés : pull requests 48 à 53.
+**Prochaine action** : essayer le Hub sur de vraies réunions, avec un vrai téléphone. C'est ce qui manque le plus.
 
 ## Environnement relevé (H0, 23 décembre 2026)
 
@@ -97,9 +97,19 @@ révision de Chromium). Avec `CHROMIUM_PATH=/opt/pw-browsers/chromium`, comme le
 - [x] Troisième relecture à charge, dix constats corrigés. Preuve : `tests/integration/test_suivi_des_fiches.py`.
 - [x] IA à la demande, mémoire rendue. Preuve : [mesures.md](mesures.md).
 
+### Depuis un téléphone
+- [x] Partager un son depuis Android, attente hors ligne. Preuve : `tests/e2e/partage.mjs`. Vrai téléphone : *non vérifié*.
+- [x] Modèle `turbo` au choix, bruit réduit, son faible remonté, micro muet signalé. Mesuré, voix de synthèse.
+- [x] Passages parlés sans texte relus une fois (decision.md §73).
+
+### Mise à plat
+- [x] Langue parlée mieux repérée, sans IA : 43 éléments sur 111 au lieu de 35, sur des réunions jamais lues. Preuve :
+  [mesures.md](mesures.md#repérage-dans-la-langue-parlée-sans-ia).
+- [x] Relecture à neuf de la page (decision.md §75) et relecture hostile du partage et du son (decision.md §76).
+
 ## À décider par le mainteneur
 
-1. **Fusionner ou non**, et sous quelle version : le Hub ne change pas la version de la page Lowsper.
+1. **Publier la version 4.11.0 de la page.** Le Hub ne fait pas partie du paquet et ne change pas ce numéro.
 2. **Publier les images.** Le workflow `hub-images.yml` est prêt, jamais lancé. Publier oblige à proposer le code
    source des composants LGPL et GPL : voir [installation.md](installation.md).
 3. **Règles du pilote** : qui valide, quelles réunions, critères d'arrêt (modèle prêt dans le kit).

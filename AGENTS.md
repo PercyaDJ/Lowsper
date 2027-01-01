@@ -173,12 +173,13 @@ Hub, depuis `hub/` (Python 3.12, [uv](https://docs.astral.sh/uv/), Docker, Node.
 | Prouver que rien ne sort, sur un Hub démarré | `scripts/non-fuite.sh` |
 | Failles, licences et liste des composants (Docker, réseau) | `scripts/audit.sh` |
 | Captures de la documentation, sur la démonstration fictive | `node scripts/captures.mjs` |
+| Repérage des décisions, actions, questions et risques dans la langue parlée (10 s, sans modèle, `decision.md` §74) | `.venv/bin/python tests/evals/eval_reperage.py` ; `--detail` pour les phrases ; `--final` : totaux seulement, règles figées |
 | Mesures avec de vrais modèles (longues, à la main) | `tests/evals/eval_*.py`, commandes exactes dans `docs/hub/mesures.md` |
 
-Trois jeux sont aveugles : `tools/test/corpus/compte-rendu-aveugle-2.json`,
+Quatre jeux sont aveugles : `hub/tests/evals/langue-orale-final.json`, `tools/test/corpus/compte-rendu-aveugle-2.json`,
 `hub/tests/securite/attaques_aveugles.py` et `hub/tests/securite/attaques_aveugles_2.py`. Ne les utilisez jamais pour régler une règle ou une
 consigne, sinon leur mesure ne vaut plus rien. De même, les projets `p3` et `p4` de
-`hub/tests/evals/reunions-suivies.json` ne se lisent pas : `eval_memoire.py --moitie final` n'en donne que les totaux.
+`hub/tests/evals/reunions-suivies.json` ne se lisent pas : `eval_memoire.py --moitie final` et `eval_reperage.py --final` n'en donnent que les totaux.
 
 Chromium : si Playwright ne trouve pas son navigateur, définissez `CHROMIUM_PATH`. Le test de
 décodage a besoin d'un navigateur qui lit l'AAC et le MP3 (Google Chrome en CI). Les tests e2e

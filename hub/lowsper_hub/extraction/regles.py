@@ -46,7 +46,7 @@ PAS_MAINTENANT = _motifs(
 )
 PROPOSITION = _motifs(
     r"\bje (propose|suggère)\b",
-    r"\b(il faudrait|il faut que|faudrait-il|on devrait|ce serait bien)\b",
+    r"\b(il faudrait|il faut que(?! je\b| j')|faudrait-il|on devrait|ce serait bien)\b",
     r"\b(i suggest|i propose|we should|someone should|it would be|maybe we)\b",
 )
 DECISION = _motifs(
@@ -72,6 +72,14 @@ DECISION = _motifs(
     r"\bpas de dérogation\b",
     r"\bprochaine? (réunion|point|comité|séance|rendez-vous)\b.{0,40}\b(lundi|mardi|mercredi|jeudi"
     r"|vendredi|samedi|dimanche|le \p{L}+|à \p{L}+ heures?)\b",
+    r"^(\p{L}+,? ){0,2}plus aucune?\b",
+    r"\bon n'(y revient|en (re)?parle) plus\b",
+    r"\bpersonne (n'y |n'|ne |y )?(touche|bouge|sort|entre|signe|commande)\b",
+    r"\b(nobody|no one) (touches|drives|moves|uses|opens|signs|orders|goes)\b",
+    r"\btant pis pour\b",
+    r"^(\p{L}+,? ){0,3}d'accord pour (le|la|les|l'|un|une|ce|cette|\d)",
+    r"\b(on|nous) (part|partons|reste|restons) (là-dessus|comme ça)\b",
+    r"\b(on|nous) ne \p{L}+ que d(u|e|es)\b",
     r"\b(it's|it is|that's) (decided|settled|agreed|final|confirmed)\b",
     r"\b(we|we've|we have) (decided|agreed|settled|chosen|opted)\b",
     r"\blet's (go with|go for|drop|book|keep|cancel|postpone|stick with|use|pick|choose|skip|freeze|ship"
@@ -91,6 +99,9 @@ DECISION = _motifs(
     r"\b(is|are|will be) (set|fixed|scheduled|confirmed|moved|postponed|cancelled|canceled|frozen) (for"
     r"|to|on|until)\b",
     r"\bwill (close|open|start|end|stay) (at|on|until|closed|open)\b",
+    r"\blet's (do|make it|stay|leave|put|split|say (monday|tuesday|wednesday|thursday|friday|saturday|sunday"
+    r"|\p{L}+ (o'clock|percent)))\b(?! (a (quick )?(round|check|recap)|it like|see))",
+    r"\b(no more|that settles)\b",
     r"\bnext (meeting|sync|call|review|session) (is|on|will)\b",
 )
 RECAP = _motifs(
@@ -106,7 +117,8 @@ QUAND = _motifs(
     r"\b(aujourd'hui|demain|ce soir|ce matin|cet après-midi|cette semaine|la semaine prochaine"
     r"|semaine prochaine|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|d'ici|avant (le|la|les|de"
     r"|lundi|mardi|mercredi|jeudi|vendredi|fin)|dès|tout de suite|prochaine?|fin du mois"
-    r"|après la réunion|today|tomorrow|tonight|this (week|afternoon|morning|evening)|next (week|month"
+    r"|après la réunion|tout à l'heure|la semaine d[ue]|en sortant|dans la (journée|matinée|soirée|semaine)"
+    r"|today|tomorrow|tonight|this (week|afternoon|morning|evening)|next (week|month"
     r"|monday|tuesday|wednesday|thursday|friday)|monday|tuesday|wednesday|thursday|friday|saturday"
     r"|sunday|by (the|end|next|tomorrow|tonight)|right after|asap)\b",
 )
@@ -115,12 +127,18 @@ ACTION = _motifs(
     r"|je prends (ça|le sujet|ce point))\b",
     r"\b(on|nous|mon équipe|l'équipe|notre équipe) s'en (charge|occupe)\b",
     r"\bje vais (m'|me |le |la |les |lui |leur |vous |l')?\p{L}+(er|ir|re)\b",
-    r"\b(je|j') ?(l'|le |la |les |lui |leur |vous |te |en |y )?\p{L}{2,}(rai)\b",
+    r"\b(je|j') ?(l'|le |la |les |lui |leur |vous |te |en |y )?"
+    r"(?!(serai|dirai|saurai|aurai|pourrai|voudrai|reparlerai)\b)"
+    r"(ir|\p{L}{2,}r)ai\b",
     r"\bje (l'|le |la |les |lui |leur |vous |te |en |y |leur en |vous en )?(envoie|transmets|relance"
     r"|prépare|contacte|appelle|rappelle|préviens|regarde|vérifie|rédige|mets|passe|fais|termine|finis"
     r"|organise|réserve|écris|demande|partage|corrige|reprends|planifie|cale|bloque|transfère|ajoute"
     r"|crée|installe|commande|lance|m'occupe|me charge|teste|chiffre|mets à jour|fixe|signe|contrôle"
-    r"|valide)\b(?! qu)",
+    r"|valide)\b(?! (qu|pas\b|plus\b))",
+    r"\b(il )?faut que j(e |')(?!(dise|sache|comprenne|avoue|vous dise)\b)(m'|me |le |la |les |lui |leur |vous "
+    r"|l'|en |y )?\p{L}+",
+    r"\bje m'y (remets|mets|colle|attelle)\b",
+    r"\b(laisse|laissez)(-moi| moi) (faire|voir avec|regarder)\b",
     r"\bje l'aurai\b",
     r"\bje (peux|veux bien|m'engage à) (m'|me |le |la |les |lui |leur |vous |l'|en )?(?!(dire|voir"
     r"|comprendre|imaginer|confirmer|répondre)\b)\p{L}+(er|ir|re)\b",
@@ -132,6 +150,10 @@ ACTION = _motifs(
     r"|be brief))\p{L}+",
     r"\blet me (?!(think|see|be|say|ask you|know|guess|finish|explain|share my))\p{L}+",
     r"\byou're (on|in charge of|handling|doing)\b",
+    r"\bi('ve got to| need to| have to| gotta|'m gonna| am gonna) (?!(say|admit|go|run|be honest|ask|think"
+    r"|leave)\b)\p{L}+",
+    r"\b(?!(that|it|this)\b)\p{L}+('s| is) on me\b",
+    r"\b(leave (that|this|it) (with|to) me|i've got (it|this|that)|i'm on that)\b",
     r"\b(leave it with me|i'm on it|i'll take it|i'll take care|i can take (it|that|care))\b",
     r"\bi can (?!(see|hear|say|imagine|tell|understand|confirm|share my|only))\p{L}+",
     r"\b(can|could|would) you (?!(see|hear|repeat|say|tell me what|explain))\p{L}+.*\?",
@@ -144,6 +166,12 @@ CONFIER_FR = _motifs(
     r"|vérifiez|rédiges|rédigez|fais|faites|prends|prenez|organises|organisez|réserves|réservez|préviens"
     r"|prévenez|passes|passez|mets|mettez|écris|écrivez|demandes|demandez|t'occupes|vous occupez"
     r"|te charges|vous chargez|gères|gérez)\b",
+)
+# Première personne au présent : une tâche seulement si la phrase dit quand
+SOI_FR = _motifs(
+    r"\b(je|j') ?((l'|le |la |les |lui |leur |vous |te |t'|en |y |m'|me )*)(?!(ai|avais|aurais|suis|étais|peux"
+    r"|pouvais|pense|crois|sais|dis|disais|voulais|voudrais|trouve|espère|ne|n'\p{L}+|vois|comprends|parle"
+    r"|propose|suggère|devais|viens d|rentre|pars)\b)\p{L}+(e|s|x|ds|ts)\b(?! (pas|plus|jamais|rien)\b)",
 )
 VIDE = _motifs(
     r"^(oui|non|ok|okay|d'accord|entendu|ça marche|parfait|très bien|merci|will do|got it|sure"
@@ -255,6 +283,8 @@ def classer(phrase: str) -> str | None:
         if _un(ACTION, s):
             return "action"
         if _un(CONFIER_FR, s) and (interrogative or _un(QUAND, s)):
+            return "action"
+        if not interrogative and _un(SOI_FR, s) and _un(QUAND, s):
             return "action"
     if interrogative and compter_mots(s) >= 5:
         return "demande"
